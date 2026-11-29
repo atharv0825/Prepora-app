@@ -20,7 +20,7 @@ export default async function ProfilePage() {
 
   return (
     <div className="mx-auto flex w-full max-w-6xl flex-col gap-6 pb-12">
-      <h1 className="text-h1">Your profile</h1>
+      <h1 className="text-h2">Your profile</h1>
 
       <div className="pf-grid">
         <ProfileCard name={account.name} email={account.email} avatarUrl={account.avatarUrl} canEdit={Boolean(account.profile)} />

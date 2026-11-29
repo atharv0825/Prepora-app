@@ -19,7 +19,7 @@ type Details = { title: string; test_type?: "academic" | "general"; min_plan: st
  * and opens it in the builder.
  *
  * A new test has no Title field: the database numbers it and names it ("Academic Test 3",
- * "Listening Test 2"). It can be renamed afterwards in the builder.
+ * for Listening too). It can be renamed afterwards in the builder.
  */
 export function TestDetailsForm({
   module = "reading",

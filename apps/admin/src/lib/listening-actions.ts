@@ -45,7 +45,7 @@ async function renumber(supabase: Supabase, testId: string, order?: string[]) {
 }
 
 // ── Tests ───────────────────────────────────────────────────────────────────────────────────
-// No title: the database gives the test the next number and names it ("Listening Test 3";
+// No title: the database gives the test the next number and names it ("Academic Test 3";
 // migration 20261203100000).
 export async function createListeningTest(_prev: BuilderState, form: FormData): Promise<BuilderState> {
   const input = ListeningTestCreate.safeParse({ min_plan: form.get("min_plan") });

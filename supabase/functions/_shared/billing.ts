@@ -318,9 +318,10 @@ export interface Razorpay {
   firstPayment(subscriptionId: string): Promise<{ payment_id: string; amount_minor: number; currency: string } | null>;
 }
 
-export function razorpay(f: Fetch = fetch): Razorpay {
-  const keyId = secret("RAZORPAY_KEY_ID");
-  const auth = `Basic ${btoa(`${keyId}:${secret("RAZORPAY_KEY_SECRET")}`)}`;
+/** keys: only tests pass them; functions use the secrets. */
+export function razorpay(f: Fetch = fetch, keys?: { id: string; secret: string }): Razorpay {
+  const keyId = keys?.id ?? secret("RAZORPAY_KEY_ID");
+  const auth = `Basic ${btoa(`${keyId}:${keys?.secret ?? secret("RAZORPAY_KEY_SECRET")}`)}`;
   const base = "https://api.razorpay.com/v1";
   const send = (method: string, path: string, body: unknown) =>
     call("razorpay", f, `${base}${path}`, { method, headers: { Authorization: auth, "Content-Type": "application/json" }, body: JSON.stringify(body) });

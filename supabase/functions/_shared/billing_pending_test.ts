@@ -18,8 +18,6 @@ Deno.test("findUnconfirmed: only paid-but-not-applied blocks", async () => {
 });
 
 Deno.test("razorpay: isPaid and firstPayment", async () => {
-  Deno.env.set("RAZORPAY_KEY_ID", "rzp_test_x");
-  Deno.env.set("RAZORPAY_KEY_SECRET", "x");
   const replies: Record<string, unknown> = {
     "/orders/order_a": { status: "attempted" },
     "/orders/order_b": { status: "paid" },
@@ -30,7 +28,7 @@ Deno.test("razorpay: isPaid and firstPayment", async () => {
     },
     "/invoices?subscription_id=sub_a": { items: [] },
   };
-  const rp = razorpay((url) => Promise.resolve(new Response(JSON.stringify(replies[String(url).split("/v1")[1]!]))));
+  const rp = razorpay((url) => Promise.resolve(new Response(JSON.stringify(replies[String(url).split("/v1")[1]!]))), { id: "rzp_test_x", secret: "x" });
   assertEquals([await rp.isPaid("order_a"), await rp.isPaid("order_b")], [false, true]);
   assertEquals([await rp.isPaid("sub_a"), await rp.isPaid("sub_b")], [false, true]);
   assertEquals(await rp.firstPayment("sub_b"), { payment_id: "pay_U", amount_minor: 29455, currency: "INR" });

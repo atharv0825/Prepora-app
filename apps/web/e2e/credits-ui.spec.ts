@@ -164,3 +164,45 @@ test.describe("credit dialogs (/design, sample data)", () => {
     await expect(page.getByRole("dialog")).toContainText("You've used 2 of 2 reading tests this month.");
   });
 });
+
+test.describe("credits page layout", () => {
+  test("three cards in a row; the page scrolls and so does a long history", async ({ page, context, baseURL }) => {
+    await page.setViewportSize({ width: 1229, height: 618 });
+    const u = await createTestUser("Lalit Layout", "user", ONBOARDED);
+    try {
+      await context.addCookies(u.cookies.map((c) => ({ ...c, url: baseURL! })));
+      const db = adminClient();
+      for (let i = 0; i < 6; i++) await db.rpc("spend_credits", { p_user_id: u.id, p_action_key: "ocr" });
+      for (let i = 0; i < 4; i++) {
+        const spent = await db.rpc("spend_credits", { p_user_id: u.id, p_action_key: "writing_t2" });
+        const reservation = (spent.data as { reservation_id?: string }).reservation_id;
+        if (reservation) await db.rpc("refund_credits", { p_reservation_id: reservation });
+      }
+
+      await page.goto("/app/credits");
+      const cards = ["Balance", "Your credits", "This month's tests"].map((name) => page.getByRole("region", { name }));
+      const tops = await Promise.all(cards.map(async (c) => (await c.boundingBox())!.y));
+      expect(Math.max(...tops) - Math.min(...tops)).toBeLessThan(2);
+      expect(await page.evaluate(() => document.documentElement.scrollHeight - window.innerHeight)).toBeGreaterThan(0);
+
+      // History starts below the three cards: it never covers them.
+      const bottoms = await Promise.all(cards.map(async (c) => { const b = (await c.boundingBox())!; return b.y + b.height; }));
+      const historyTop = (await page.getByRole("region", { name: "History" }).boundingBox())!.y;
+      expect(historyTop).toBeGreaterThanOrEqual(Math.max(...bottoms));
+
+      const list = page.getByRole("group", { name: "History entries" });
+      expect(await list.evaluate((e) => e.scrollHeight > e.clientHeight)).toBe(true);
+      await list.scrollIntoViewIfNeeded();
+      await list.hover();
+      await page.mouse.wheel(0, 2000);
+      await expect.poll(() => list.evaluate((e) => e.scrollTop)).toBeGreaterThan(0);
+      await page.evaluate(() => window.scrollTo(0, 0));
+      await page.mouse.move(20, 200);
+      await page.mouse.wheel(0, 2000);
+      await expect.poll(() => page.evaluate(() => window.scrollY)).toBeGreaterThan(0);
+      await page.screenshot({ path: "test-results/credits-layout.png" });
+    } finally {
+      await deleteTestUser(u);
+    }
+  });
+});

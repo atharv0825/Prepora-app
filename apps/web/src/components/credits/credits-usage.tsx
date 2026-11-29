@@ -22,7 +22,7 @@ import { routes } from "@/lib/routes";
 // "Credits & usage" (M3-F1): balance, buckets with expiry, allowance meters, history from the
 // ledger. Server components: the page loads everything in one request.
 
-const cardClass = "flex flex-col gap-5 rounded-3xl border border-border bg-card p-6";
+const cardClass = "cu-card flex flex-col gap-5 rounded-3xl border border-border bg-card p-6";
 
 export function BalanceCard({ credits, timeZone }: { credits: CreditBalance; timeZone: string | null }) {
   const today = spendableToday(credits);
@@ -100,7 +100,7 @@ export function AllowanceList({ credits }: { credits: CreditBalance }) {
         </h2>
         <p className="text-sm text-muted-foreground">Tests without AI scoring use a monthly allowance, not credits. Since {since}.</p>
       </div>
-      <ul className="flex flex-col gap-4">
+      <ul className="cu-allowances flex flex-col gap-4">
         {allowanceMeters(credits).map((a) => (
           <li key={a.type}>
             {a.included ? (
@@ -122,7 +122,7 @@ function Meter({ label, used, limit, caption }: { label: string; used: number; l
   const pct = meterPercent(used, limit);
   return (
     <div className="flex flex-col gap-2">
-      <div className="flex items-center justify-between gap-3 text-sm">
+      <div className="flex flex-wrap items-center justify-between gap-x-3 text-sm">
         <span className="font-medium">{label}</span>
         <span className="text-muted-foreground tabular-nums">{caption}</span>
       </div>
@@ -150,24 +150,27 @@ export function HistoryList({ rows, timeZone }: { rows: HistoryRow[]; timeZone: 
       {rows.length === 0 ? (
         <p className="text-muted-foreground">Nothing yet.</p>
       ) : (
-        <ul className="flex flex-col divide-y divide-border">
-          {rows.map((r) => (
-            <li key={r.key} className="flex items-center justify-between gap-4 py-3 first:pt-0 last:pb-0">
-              <div className="flex flex-col">
-                <span className="font-medium">{r.label}</span>
-                <span className="text-sm text-muted-foreground">
-                  <time dateTime={r.createdAt}>{formatDateTime(new Date(r.createdAt), timeZone)}</time>
+        // Focusable so it can be scrolled with the keyboard.
+        <div className="cu-scroll" tabIndex={0} role="group" aria-label="History entries">
+          <ul className="flex flex-col divide-y divide-border">
+            {rows.map((r) => (
+              <li key={r.key} className="flex items-center justify-between gap-4 py-3 first:pt-0 last:pb-0">
+                <div className="flex flex-col">
+                  <span className="font-medium">{r.label}</span>
+                  <span className="text-sm text-muted-foreground">
+                    <time dateTime={r.createdAt}>{formatDateTime(new Date(r.createdAt), timeZone)}</time>
+                  </span>
+                </div>
+                <span
+                  className={cn("font-medium tabular-nums", r.delta > 0 ? "text-primary" : "text-foreground")}
+                  aria-label={`${r.delta > 0 ? "plus" : "minus"} ${creditsText(Math.abs(r.delta))}`}
+                >
+                  {signedCredits(r.delta)}
                 </span>
-              </div>
-              <span
-                className={cn("font-medium tabular-nums", r.delta > 0 ? "text-primary" : "text-foreground")}
-                aria-label={`${r.delta > 0 ? "plus" : "minus"} ${creditsText(Math.abs(r.delta))}`}
-              >
-                {signedCredits(r.delta)}
-              </span>
-            </li>
-          ))}
-        </ul>
+              </li>
+            ))}
+          </ul>
+        </div>
       )}
     </section>
   );

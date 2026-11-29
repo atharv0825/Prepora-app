@@ -448,3 +448,7 @@ verify_jwt = false
 # M9-B3: Razorpay and Paddle call it with no JWT; their webhook signature authenticates them.
 [functions.billing-webhook]
 verify_jwt = false
+
+# The payment reviewer's password sign-in: called signed out. Off unless its secrets are set.
+[functions.review-login]
+verify_jwt = false

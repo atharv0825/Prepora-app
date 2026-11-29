@@ -22,13 +22,12 @@ export default async function CreditsPage() {
     <div className="cu-page">
       <div className="cu-head">
         <h1 className="text-h2">Credits &amp; usage</h1>
-        <p className="text-sm text-muted-foreground">AI scoring of Writing and Speaking uses credits. Practice tests use a monthly allowance.</p>
       </div>
 
       {credits ? (
         <>
           <div className="cu-row">
-            <BalanceCard credits={credits} timeZone={timeZone} />
+            <BalanceCard credits={credits} />
             <BucketList credits={credits} timeZone={timeZone} />
             <AllowanceList credits={credits} />
           </div>

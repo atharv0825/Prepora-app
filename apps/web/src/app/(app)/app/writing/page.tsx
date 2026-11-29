@@ -7,6 +7,7 @@ import { GroupCard } from "@/components/practice/group-card";
 import { BandTrend } from "@/components/writing/band-trend";
 import { formatDate } from "@/lib/credits";
 import { validTimeZone } from "@/lib/onboarding";
+import { historyScroll } from "@/lib/history-scroll";
 import { listFilter } from "@/lib/reading";
 import { writingSubmissionPath, writingTaskListPath } from "@/lib/routes";
 import { createClient } from "@/lib/supabase/server";
@@ -123,7 +124,7 @@ export default async function WritingListPage({ searchParams }: PageProps<"/app/
         )}
 
         {rows.length > 0 && (
-          <ul className="flex flex-col divide-y divide-foreground/5 rounded-2xl border border-foreground/5 bg-card" aria-label="Your scored answers">
+          <ul className="flex flex-col divide-y divide-foreground/5 rounded-2xl border border-foreground/5 bg-card" style={historyScroll} aria-label="Your scored answers">
             {rows.map((r) => (
               <li key={r.id}>
                 <Link href={writingSubmissionPath(r.id)} className="flex items-center justify-between gap-3 p-4 text-sm hover:bg-secondary/40">

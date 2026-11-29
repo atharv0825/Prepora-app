@@ -24,7 +24,7 @@ import { routes } from "@/lib/routes";
 
 const cardClass = "cu-card flex flex-col gap-5 rounded-3xl border border-border bg-card p-6";
 
-export function BalanceCard({ credits, timeZone }: { credits: CreditBalance; timeZone: string | null }) {
+export function BalanceCard({ credits }: { credits: CreditBalance }) {
   const today = spendableToday(credits);
   return (
     <section aria-labelledby="balance-heading" className={cardClass}>
@@ -43,13 +43,9 @@ export function BalanceCard({ credits, timeZone }: { credits: CreditBalance; tim
         used={credits.spent_today}
         limit={credits.daily_cap}
         caption={`${credits.spent_today} of ${credits.daily_cap} daily credits used · ${today} left today`}
+        shown={`${today} left`}
       />
-      <p className="text-sm text-muted-foreground">
-        The daily limit resets at midnight UTC.{" "}
-        {credits.buckets.length > 0 && (
-          <>Credits that expire soonest are used first ({expiryText(credits.buckets[0]!.expires_at, timeZone).replace(/^E/, "e")}).</>
-        )}
-      </p>
+      <p className="text-sm text-muted-foreground">Resets at midnight UTC.</p>
       <div className="flex flex-wrap gap-2">
         <Link href={routes.topUp} className={buttonVariants({ size: "sm" })}>
           Top up credits
@@ -98,7 +94,7 @@ export function AllowanceList({ credits }: { credits: CreditBalance }) {
         <h2 id="allowances-heading" className="text-eyebrow text-muted-foreground">
           This month&apos;s tests
         </h2>
-        <p className="text-sm text-muted-foreground">Tests without AI scoring use a monthly allowance, not credits. Since {since}.</p>
+        <p className="text-sm text-muted-foreground">Since {since}</p>
       </div>
       <ul className="cu-allowances flex flex-col gap-4">
         {allowanceMeters(credits).map((a) => (
@@ -118,13 +114,14 @@ export function AllowanceList({ credits }: { credits: CreditBalance }) {
   );
 }
 
-function Meter({ label, used, limit, caption }: { label: string; used: number; limit: number; caption: string }) {
+/** caption: read out by screen readers; shown: a shorter text on screen (default: the caption). */
+function Meter({ label, used, limit, caption, shown }: { label: string; used: number; limit: number; caption: string; shown?: string }) {
   const pct = meterPercent(used, limit);
   return (
     <div className="flex flex-col gap-2">
       <div className="flex flex-wrap items-center justify-between gap-x-3 text-sm">
         <span className="font-medium">{label}</span>
-        <span className="text-muted-foreground tabular-nums">{caption}</span>
+        <span className="text-muted-foreground tabular-nums">{shown ?? caption}</span>
       </div>
       <div
         role="meter"

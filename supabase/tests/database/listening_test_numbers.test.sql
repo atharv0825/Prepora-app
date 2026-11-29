@@ -18,7 +18,7 @@ insert into public.listening_tests (min_plan, created_by) values ('free', auth.u
 insert into public.listening_tests (min_plan, created_by) values ('gold', auth.uid());
 select results_eq(
   $$ select test_no, title from public.listening_tests order by test_no $$,
-  $$ values (1, 'Listening Test 1'), (2, 'Listening Test 2') $$,
+  $$ values (1, 'Academic Test 1'), (2, 'Academic Test 2') $$,
   'staff create tests without a title: numbered and named');
 
 insert into public.listening_tests (title) values ('My listening');
@@ -26,13 +26,13 @@ select is((select test_no from public.listening_tests where title = 'My listenin
 
 insert into public.listening_tests (test_no) values (99);
 select is((select max(test_no) from public.listening_tests), 4, 'an insert''s test_no is replaced by the next one');
-update public.listening_tests set test_no = 50 where title = 'Listening Test 1';
-select is((select test_no from public.listening_tests where title = 'Listening Test 1'), 1, 'an update can''t change the number');
+update public.listening_tests set test_no = 50 where title = 'Academic Test 1';
+select is((select test_no from public.listening_tests where title = 'Academic Test 1'), 1, 'an update can''t change the number');
 
 update public.listening_tests set title = 'Renamed' where test_no = 2;
 select is((select test_no from public.listening_tests where title = 'Renamed'), 2, 'renaming keeps the number');
 update public.listening_tests set title = '' where test_no = 2;
-select is((select title from public.listening_tests where test_no = 2), 'Listening Test 2', 'a blank title goes back to the generated name');
+select is((select title from public.listening_tests where test_no = 2), 'Academic Test 2', 'a blank title goes back to the generated name');
 
 reset role;
 alter table public.listening_tests disable trigger listening_tests_number;

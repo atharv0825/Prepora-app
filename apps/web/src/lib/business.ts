@@ -1,12 +1,11 @@
 // The business behind Prepora, shown on the Terms, Privacy, Refunds and Contact pages.
-// TODO before submitting to Razorpay or going live: replace every value in [square brackets].
+// Everything here is public.
 export const business = {
-  legalName: "[Business or owner legal name]",
-  address: "[Registered address, city, state, PIN, India]",
-  supportEmail: "[support email address]",
-  supportPhone: "[support phone number]",
+  legalName: "Atharv Babar",
+  address: "Sangli, Maharashtra, India",
+  supportEmail: "support@prepora.site",
   /** Courts named in the Terms. */
-  jurisdiction: "[city], India",
+  jurisdiction: "Sangli, India",
 } as const;
 
 /** Refund window for a purchase whose credits haven't been used. */

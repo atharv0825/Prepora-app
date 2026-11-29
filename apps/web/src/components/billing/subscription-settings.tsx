@@ -4,7 +4,7 @@ import { useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { ExternalLink } from "lucide-react";
-import { CreateCheckoutResponse, MIN_UPGRADE_MINOR, type Offer, formatMoney, packUpgradeQuote } from "@prepora/shared/api/billing";
+import { CreateCheckoutResponse, MIN_UPGRADE_MINOR, type Offer, formatMoney, packSwitchQuote, packUpgradeQuote } from "@prepora/shared/api/billing";
 import { Badge } from "@prepora/ui/components/badge";
 import { Button, buttonVariants } from "@prepora/ui/components/button";
 import {
@@ -29,7 +29,7 @@ const RANK = { free: 0, gold: 1, platinum: 2 } as const;
 const day = (iso: string) => new Date(iso).toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric" });
 
 type Quote = { amount_minor: number; credits: number; days_left: number };
-type Confirm = { kind: "change"; offer: Offer } | { kind: "pack"; offer: Offer; quote: Quote } | null;
+type Confirm = { kind: "change"; offer: Offer } | { kind: "pack"; offer: Offer; quote: Quote } | { kind: "switch"; offer: Offer; quote: ReturnType<typeof packSwitchQuote> } | null;
 
 /**
  * M9-F3: "Manage subscription" in Settings. Shows the running plan (renews / ends / payment
@@ -129,6 +129,15 @@ export function SubscriptionSettings({
   const others = monthly.filter((o) => o.plan_id && o.plan_id !== s.plan_id);
   const paidPack = s.kind === "exam_pack" && (s.provider === "razorpay" || s.provider === "paddle");
   const packUpgrades = paidPack ? packs.filter((o) => o.plan_id && RANK[o.plan_id] > RANK[s.plan_id]) : [];
+  // Monthly → 3-month pack: the same plan for longer, or a higher one. Not over a booked change.
+  const packSwitches = monthlyPlan && !s.scheduled_plan_id ? packs.filter((o) => o.plan_id && RANK[o.plan_id] >= RANK[s.plan_id]) : [];
+  const switchQuoteFor = (o: Offer) =>
+    packSwitchQuote({
+      paidMinor: s.status === "active" ? (s.amount_minor ?? 0) : 0,
+      packAmountMinor: o.amount_minor,
+      start: s.current_period_start,
+      end: s.current_period_end,
+    });
   const quoteFor = (o: Offer): Quote =>
     packUpgradeQuote({
       fromAmountMinor: s.amount_minor ?? 0,
@@ -199,6 +208,23 @@ export function SubscriptionSettings({
         </div>
       )}
 
+      {packSwitches.length > 0 && (
+        <div className="flex flex-wrap gap-2">
+          {packSwitches.map((o) => (
+            <Button
+              key={o.id}
+              size="sm"
+              variant="outline"
+              disabled={busy}
+              onClick={() => setConfirm({ kind: "switch", offer: o, quote: switchQuoteFor(o) })}
+              data-testid={`switch-to-${o.plan_id}-pack`}
+            >
+              Get {NAME[o.plan_id!]} 3-month pack
+            </Button>
+          ))}
+        </div>
+      )}
+
       <Dialog open={confirm !== null} onOpenChange={(open) => !open && setConfirm(null)}>
         <DialogContent>
           {confirm?.kind === "change" && (
@@ -229,6 +255,24 @@ export function SubscriptionSettings({
                   }
                 >
                   {busy ? "Working…" : "Confirm"}
+                </Button>
+              </DialogFooter>
+            </>
+          )}
+          {confirm?.kind === "switch" && (
+            <>
+              <DialogHeader>
+                <DialogTitle>Get the {NAME[confirm.offer.plan_id!]} 3-month pack?</DialogTitle>
+                <DialogDescription>
+                  It starts now and runs for 3 months. Your monthly plan stops and won&apos;t renew. {formatMoney(confirm.quote.credit_minor, confirm.offer.currency)} for
+                  the unused part of this month comes off the price: you pay {formatMoney(confirm.quote.amount_minor, confirm.offer.currency)} once
+                  {confirm.offer.credits ? ` and get ${confirm.offer.credits} AI credits` : ""}.
+                </DialogDescription>
+              </DialogHeader>
+              <DialogFooter>
+                <DialogClose render={<Button type="button" variant="outline" />}>Not now</DialogClose>
+                <Button type="button" disabled={busy} onClick={() => upgradePack(confirm.offer)} data-testid="confirm-pack-switch">
+                  {busy ? "Opening checkout…" : `Pay ${formatMoney(confirm.quote.amount_minor, confirm.offer.currency)}`}
                 </Button>
               </DialogFooter>
             </>

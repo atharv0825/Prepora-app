@@ -16,18 +16,20 @@ type Term = "month" | "pack";
 
 /** The plan most students pick: labelled "Most popular", with the filled Buy button. */
 const POPULAR = "gold";
+const RANK: Record<string, number> = { free: 0, gold: 1, platinum: 2 };
 
 /**
  * M9-F1/F2: the three plans side by side, monthly or as a 3-month exam pack, in the student's
  * currency, each paid plan with its Buy button. With a plan already running, the buttons lead to
- * Manage subscription (changing plan happens there).
+ * Settings and only offer moves up the ladder: a higher plan or a longer term (monthly → 3-month
+ * pack). An exam pack never goes back to monthly.
  */
 export function PlanPicker({
   plans,
   monthly,
   packs,
   current,
-  hasSubscription,
+  running,
   canBuy,
   email,
 }: {
@@ -35,12 +37,25 @@ export function PlanPicker({
   monthly: Offer[];
   packs: Offer[];
   current: string;
-  hasSubscription: boolean;
+  /** The plan being paid for now, if any. */
+  running: { kind: "subscription" | "exam_pack"; plan_id: "gold" | "platinum" } | null;
   canBuy: boolean;
   email: string | null;
 }) {
   const [term, setTerm] = useState<Term>("month");
   const offers = term === "month" ? monthly : packs;
+
+  /** What a card offers someone with a running plan: a link to Settings, or nothing. */
+  const move = (plan: string): string | null => {
+    if (!running || plan === "free") return null;
+    const up = RANK[plan]! - RANK[running.plan_id]!;
+    if (running.kind === "exam_pack") {
+      if (term !== "pack" || up < 0) return null;
+      return up === 0 ? "Manage subscription" : "Upgrade in Settings";
+    }
+    if (term === "month") return up === 0 ? "Manage subscription" : "Change plan in Settings";
+    return up >= 0 ? `Get ${plan === "gold" ? "Gold" : "Platinum"} pack in Settings` : null;
+  };
 
   return (
     <div className="flex flex-col gap-5">
@@ -74,13 +89,16 @@ export function PlanPicker({
         {plans.map((p) => {
           const offer = offers.find((o) => o.plan_id === p.id);
           const isCurrent = p.id === current;
+          // "Your plan" only where the term matches what's being paid for.
+          const isRunning = isCurrent && (!running || (running.kind === "exam_pack") === (term === "pack"));
+          const link = move(p.id);
           return (
             <li
               key={p.id}
               data-testid={`plan-${p.id}`}
               className={cn(
                 "flex flex-col gap-4 rounded-3xl border p-6",
-                isCurrent ? "border-primary bg-secondary" : p.id === POPULAR ? "border-primary/60 bg-card shadow-sm" : "border-border bg-card",
+                isRunning ? "border-primary bg-secondary" : p.id === POPULAR ? "border-primary/60 bg-card shadow-sm" : "border-border bg-card",
               )}
             >
               <div className="flex items-center justify-between gap-2">
@@ -91,7 +109,7 @@ export function PlanPicker({
                       Most popular
                     </Badge>
                   )}
-                  {isCurrent && <Badge>Your plan</Badge>}
+                  {isRunning && <Badge>Your plan</Badge>}
                 </span>
               </div>
 
@@ -124,26 +142,21 @@ export function PlanPicker({
                 {p.limits.premium_voice && <Feature>Natural examiner voice</Feature>}
               </ul>
 
-              {p.id !== "free" && offer && !isCurrent && (
-                hasSubscription ? (
+              {running ? (
+                link && (
                   <Link href={routes.subscription} className={buttonVariants({ variant: "outline" })}>
-                    Change plan in Settings
+                    {link}
                   </Link>
-                ) : canBuy ? (
-                  <BuyButton
-                    priceId={offer.id}
-                    label={term === "month" ? `Get ${p.name}` : `Buy ${p.name} exam pack`}
-                    email={email}
-                    variant={p.id === POPULAR ? "default" : "outline"}
-                    testId={`buy-${offer.id}`}
-                  />
-                ) : null
-              )}
-              {isCurrent && hasSubscription && (
-                <Link href={routes.subscription} className={buttonVariants({ variant: "outline" })}>
-                  Manage subscription
-                </Link>
-              )}
+                )
+              ) : p.id !== "free" && offer && !isCurrent && canBuy ? (
+                <BuyButton
+                  priceId={offer.id}
+                  label={term === "month" ? `Get ${p.name}` : `Buy ${p.name} exam pack`}
+                  email={email}
+                  variant={p.id === POPULAR ? "default" : "outline"}
+                  testId={`buy-${offer.id}`}
+                />
+              ) : null}
             </li>
           );
         })}

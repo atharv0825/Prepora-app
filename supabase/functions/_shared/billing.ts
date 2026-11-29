@@ -7,7 +7,7 @@
 //   PADDLE_API_KEY, PADDLE_WEBHOOK_SECRET, PADDLE_CLIENT_TOKEN, PADDLE_ENV (sandbox | production)
 
 import { type BillingAction, billingAction, type CheckoutProvider } from "./billing_events.ts";
-export { MIN_UPGRADE_MINOR, packUpgradeQuote } from "./billing_events.ts";
+export { MIN_UPGRADE_MINOR, packSwitchQuote, packUpgradeQuote } from "./billing_events.ts";
 
 export type { BillingAction, CheckoutProvider };
 
@@ -75,6 +75,8 @@ export interface NormalisedEvent {
   /** An exam pack upgrade: the pack (subscriptions.id) it upgrades and the prorated credits. */
   upgrade_of?: string;
   upgrade_credits?: string;
+  /** Monthly plan → exam pack: the monthly subscription (subscriptions.id) the pack replaces. */
+  switch_from?: string;
   /** A Razorpay plan change: the old subscription (sub_…) the new one replaces. */
   replaces?: string;
 }
@@ -90,13 +92,16 @@ const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const PRICE_ID = /^[a-z][a-z0-9_]{2,59}$/;
 
 /** Checkout metadata (Razorpay notes / Paddle custom_data): { user_id, price_id }, if valid. */
-function metadata(...sources: unknown[]): { user_id?: string; price_id?: string; upgrade_of?: string; upgrade_credits?: string; replaces?: string } {
+function metadata(
+  ...sources: unknown[]
+): { user_id?: string; price_id?: string; upgrade_of?: string; upgrade_credits?: string; switch_from?: string; replaces?: string } {
   for (const s of sources) {
     const m = obj(s);
     const user = str(m.user_id);
     const price = str(m.price_id);
     const of = str(m.upgrade_of);
     const replaces = str(m.replaces);
+    const from = str(m.switch_from);
     const credits = str(m.upgrade_credits) ?? (int(m.upgrade_credits) !== undefined ? String(int(m.upgrade_credits)) : undefined);
     if (user && UUID.test(user)) {
       return {
@@ -105,6 +110,7 @@ function metadata(...sources: unknown[]): { user_id?: string; price_id?: string;
         upgrade_of: of && UUID.test(of) ? of : undefined,
         upgrade_credits: credits && /^\d{1,5}$/.test(credits) ? credits : undefined,
         replaces: replaces && /^sub_[A-Za-z0-9]+$/.test(replaces) ? replaces : undefined,
+        switch_from: from && UUID.test(from) ? from : undefined,
       };
     }
   }
@@ -175,6 +181,7 @@ export function normaliseRazorpay(eventType: string, payload: unknown): Normalis
     price_id: meta.price_id,
     upgrade_of: meta.upgrade_of,
     upgrade_credits: meta.upgrade_of ? meta.upgrade_credits : undefined,
+    switch_from: meta.switch_from,
     order_id: str(order.id) ?? str(pay.order_id),
     payment_id: str(pay.id),
     customer_id: str(pay.customer_id),
@@ -219,6 +226,7 @@ export function normalisePaddle(eventType: string, payload: unknown): Normalised
       price_id: subscriptionId && firstPrice ? undefined : meta.price_id,
       upgrade_of: subscriptionId ? undefined : meta.upgrade_of,
       upgrade_credits: !subscriptionId && meta.upgrade_of ? meta.upgrade_credits : undefined,
+      switch_from: subscriptionId ? undefined : meta.switch_from,
       subscription_id: subscriptionId,
       payment_id: str(d.id),
       customer_id: str(d.customer_id),

@@ -14,8 +14,8 @@ import {
   planFeatures,
   planLimitCounts,
 } from "../packages/shared/src/api/credits";
-import { MIN_UPGRADE_MINOR, billingErrorCodes, billingErrorStatus, billingEventActions, packUpgradeQuote } from "../packages/shared/src/api/billing";
-import { BILLING_EVENT_ACTIONS, MIN_UPGRADE_MINOR as EDGE_MIN_UPGRADE, packUpgradeQuote as edgeQuote } from "../supabase/functions/_shared/billing_events";
+import { MIN_UPGRADE_MINOR, billingErrorCodes, billingErrorStatus, billingEventActions, packSwitchQuote, packUpgradeQuote } from "../packages/shared/src/api/billing";
+import { BILLING_EVENT_ACTIONS, MIN_UPGRADE_MINOR as EDGE_MIN_UPGRADE, packSwitchQuote as edgeSwitchQuote, packUpgradeQuote as edgeQuote } from "../supabase/functions/_shared/billing_events";
 
 const read = (p: string) => readFileSync(new URL(`../${p}`, import.meta.url), "utf8");
 
@@ -83,6 +83,17 @@ describe("frontend ↔ Edge Function contract", () => {
       const q = { fromAmountMinor: 1099, toAmountMinor: 2199, fromCredits: 300, toCredits: 660, start, end, now: Date.parse(start) + days * 86_400_000 };
       expect(edgeQuote(q)).toEqual(packUpgradeQuote(q));
     }
+  });
+
+  it("monthly → exam pack quotes match, and take the unused days off the pack", () => {
+    const start = "2027-01-01T00:00:00Z";
+    const end = "2027-01-31T00:00:00Z";
+    for (const days of [0, 1, 15, 29.5, 30, 40]) {
+      const q = { paidMinor: 29900, packAmountMinor: 79900, start, end, now: Date.parse(start) + days * 86_400_000 };
+      expect(edgeSwitchQuote(q)).toEqual(packSwitchQuote(q));
+    }
+    const half = packSwitchQuote({ paidMinor: 30000, packAmountMinor: 79900, start, end, now: Date.parse(start) + 15 * 86_400_000 });
+    expect(half).toEqual({ amount_minor: 64900, credit_minor: 15000, days_left: 15 });
   });
 });
 

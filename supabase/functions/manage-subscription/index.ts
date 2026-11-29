@@ -20,13 +20,19 @@
 // credits likewise (packUpgradeQuote). The answer is { checkout }: the app opens it like a purchase,
 // and the webhook (upgrade_of in the metadata) moves the same pack to Platinum and adds the credits.
 //
+// Monthly plan → exam pack of the same or a higher plan (change_plan with a pack's price): the
+// pack starts now and the monthly plan stops. The unused part of the paid month comes off the
+// price (packSwitchQuote). The answer is { checkout }; the webhook (switch_from in the metadata)
+// cancels the monthly subscription at the provider and applies both (billing_apply_pack_switch).
+// The ladder: a higher plan or a longer term only. An exam pack never goes back to monthly.
+//
 // The change is recorded here at once (billing_mark_*) so the app shows it; the provider's webhook
 // confirms it and makes the plan change (billing_apply_event).
 
 import { z } from "../_shared/deps.ts";
 import { errors } from "../_shared/errors.ts";
 import { createHandler } from "../_shared/handler.ts";
-import { ensureProviderPrice, MIN_UPGRADE_MINOR, packUpgradeQuote, paddle, PLAN_RANK, ProviderError, razorpay } from "../_shared/billing.ts";
+import { ensureProviderPrice, MIN_UPGRADE_MINOR, packSwitchQuote, packUpgradeQuote, paddle, PLAN_RANK, ProviderError, razorpay } from "../_shared/billing.ts";
 
 // Same as ManageSubscriptionRequest (packages/shared/src/api/billing.ts).
 const Input = z.discriminatedUnion("action", [
@@ -128,6 +134,52 @@ Deno.serve(createHandler({ name: "manage-subscription", auth: "required", input:
     return { checkout: { provider: "paddle" as const, price_id: target.id, environment: pd.environment, client_token: pd.clientToken, transaction_id: txn.id } };
   };
 
+  /** Monthly → exam pack: a one-time checkout for the pack, less the unused part of this month. */
+  const switchToPack = async (offer: Offer, country: { country_code: string | null; full_name: string | null } | null) => {
+    if (sub.replaced_by_provider_id || sub.scheduled_price_id) {
+      throw errors.conflict("A plan change is already booked. Buy the pack after it starts.");
+    }
+    const { data: target, error: pError } = await db.from("prices")
+      .select("id, plan_id, provider, currency, amount_minor").eq("id", offer.id).single();
+    if (pError) throw pError;
+    if ((PLAN_RANK[target.plan_id!] ?? 0) < (PLAN_RANK[sub.plan_id] ?? 0)) {
+      throw errors.conflict("You can move to the same plan for longer, or to a higher one.");
+    }
+    if (target.provider !== sub.provider || (sub.currency && target.currency !== sub.currency)) {
+      throw errors.conflict("This pack isn't available for how you paid.");
+    }
+    const quote = packSwitchQuote({
+      paidMinor: sub.status === "active" ? sub.amount_minor ?? 0 : 0,
+      packAmountMinor: target.amount_minor,
+      start: sub.current_period_start,
+      end: sub.current_period_end,
+    });
+    if (quote.amount_minor < MIN_UPGRADE_MINOR) throw errors.conflict("This pack can't be bought right now.");
+
+    const metadata = { user_id: me.id, price_id: target.id, switch_from: sub.id };
+    const name = `${target.plan_id === "platinum" ? "Platinum" : "Gold"} 3-month exam pack`;
+    if (sub.provider === "razorpay") {
+      const rp = razorpay();
+      const order = await rp.createOrder(quote.amount_minor, target.currency, `sw:${sub.id.slice(0, 18)}`, metadata);
+      return {
+        checkout: {
+          provider: "razorpay" as const,
+          mode: "order" as const,
+          order_id: order.id,
+          price_id: target.id,
+          key_id: rp.keyId,
+          amount_minor: quote.amount_minor,
+          currency: "INR" as const,
+          description: name,
+          prefill: { ...(country?.full_name ? { name: country.full_name } : {}), ...(me.email ? { email: me.email } : {}) },
+        },
+      };
+    }
+    const pd = paddle();
+    const txn = await pd.createCustomTransaction(`Prepora: ${name}`, quote.amount_minor, target.currency, metadata);
+    return { checkout: { provider: "paddle" as const, price_id: target.id, environment: pd.environment, client_token: pd.clientToken, transaction_id: txn.id } };
+  };
+
   try {
     if (input.action === "portal") {
       if (sub.provider !== "paddle" || !sub.provider_customer_id) {
@@ -138,10 +190,12 @@ Deno.serve(createHandler({ name: "manage-subscription", auth: "required", input:
 
     // change_plan
     if (pack) return await upgradePack();
-    if (sub.cancel_at_period_end) throw errors.conflict("This plan is cancelled. Subscribe again after it ends.");
-    const { data: profile } = await db.from("profiles").select("country_code").eq("id", me.id).maybeSingle();
+    const { data: profile } = await db.from("profiles").select("country_code, full_name").eq("id", me.id).maybeSingle();
     const { data: prices, error: gError } = await db.rpc("get_prices", { p_country: profile?.country_code ?? "" });
     if (gError) throw gError;
+    const packOffer = (prices as unknown as Prices | null)?.exam_packs.find((o) => o.id === input.price_id);
+    if (packOffer) return await switchToPack(packOffer, profile);
+    if (sub.cancel_at_period_end) throw errors.conflict("This plan is cancelled. Subscribe again after it ends.");
     const offer = (prices as unknown as Prices | null)?.subscriptions.find((o) => o.id === input.price_id);
     if (!offer) throw errors.priceNotAvailable();
     const { data: target, error: tError } = await db.from("prices")

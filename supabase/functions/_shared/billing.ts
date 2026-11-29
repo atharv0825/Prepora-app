@@ -376,6 +376,27 @@ export function razorpay(f: Fetch = fetch, keys?: { id: string; secret: string }
   };
 }
 
+/**
+ * Support ending a plan: cancel now, unless there is nothing left to cancel. Razorpay answers 400
+ * for a subscription that already ended; one that is still live and refused stays an error.
+ */
+export async function cancelRazorpayIfLive(rp: Pick<Razorpay, "cancelNow" | "isPaid">, subscriptionId: string): Promise<void> {
+  try {
+    await rp.cancelNow(subscriptionId);
+  } catch (err) {
+    if (!(err instanceof ProviderError && (err.status === 400 || err.status === 404))) throw err;
+    let live: boolean;
+    try {
+      live = await rp.isPaid(subscriptionId);
+    } catch (lookup) {
+      // Unknown to these API keys: nothing of ours can charge through it.
+      if (!(lookup instanceof ProviderError && (lookup.status === 400 || lookup.status === 404))) throw lookup;
+      live = false;
+    }
+    if (live) throw err;
+  }
+}
+
 export interface Paddle {
   environment: "sandbox" | "production";
   clientToken: string;

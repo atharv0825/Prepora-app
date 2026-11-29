@@ -66,6 +66,7 @@ jobs:
       - uses: supabase/setup-cli@v1
         with:
           version: ${{ env.SUPABASE_CLI_VERSION }}
+      # M9-I1: billing-webhook.spec.ts signs its payloads with these webhook secrets (not real ones).
       # r2-upload-url (M5-B1) only signs URLs (no network call), so placeholder R2 settings let
       # listening-backend.spec.ts check it end to end. Nothing is uploaded; these aren't secrets.
       # M6-I1/M7-B3: score-writing, ocr-writing, score-speaking and examiner-turn call the ai-stub
@@ -90,6 +91,8 @@ jobs:
           GOOGLE_TTS_API_URL=http://kong:8000/functions/v1/ai-stub
           LISTENING_AUDIO_STORE=supabase-storage
           LISTENING_AUDIO_DEV_PUBLIC_URL=http://127.0.0.1:54321
+          RAZORPAY_WEBHOOK_SECRET=e2e-razorpay-webhook-secret
+          PADDLE_WEBHOOK_SECRET=e2e-paddle-webhook-secret
           ENV
       # Only what the tests use: Postgres, Auth (GoTrue), PostgREST, Storage (the M5-B3 image
       # bucket), the Kong gateway and the edge runtime, which serves supabase/functions

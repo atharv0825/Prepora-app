@@ -33,8 +33,11 @@ export const routes = {
   writing: "/app/writing", // M6-F1/F4: task list (+ ?type=academic|general|all), history and band trend
   speaking: "/app/speaking", // M7-F2/M8-F3: Parts 1–3 practice and the student's answers
   plan: "/app/plan", // M8.7-F2: the student's study plan
-  privacy: "/privacy", // M11
-  terms: "/terms", // M11
+  privacy: "/privacy",
+  terms: "/terms",
+  refunds: "/refunds", // refund and cancellation policy
+  contactPage: "/contact", // business and support details (the nav's Contact stays on the landing page)
+  reviewLogin: "/review-login", // the payment reviewer's password sign-in; linked nowhere
   deleteAccount: "/account/delete", // M11 (required by Play Store, design doc §4)
   status: "/status",
 } as const;
@@ -85,7 +88,7 @@ export const footerNav = [
   {
     title: "Company",
     links: [
-      { label: "Contact", href: routes.contact },
+      { label: "Contact us", href: routes.contactPage },
       { label: "Status", href: routes.status },
     ],
   },
@@ -94,7 +97,7 @@ export const footerNav = [
     links: [
       { label: "Privacy", href: routes.privacy },
       { label: "Terms", href: routes.terms },
-      { label: "Delete account", href: routes.deleteAccount },
+      { label: "Refunds & cancellation", href: routes.refunds },
     ],
   },
 ] as const;

@@ -35,7 +35,7 @@ Deno.serve(createHandler({ name: "admin-end-plan", auth: "required", input: Inpu
       else await paddle().cancelNow(s.provider_subscription_id);
     } catch (err) {
       if (err instanceof ProviderError) {
-        console.error(`[admin-end-plan] ${err.provider} ${err.status} cancelling ${s.id}`);
+        console.error(`[admin-end-plan] ${err.provider} ${err.status} cancelling ${s.id}: ${err.reason}`);
         throw errors.conflict(`${s.provider === "razorpay" ? "Razorpay" : "Paddle"} didn't cancel the subscription (${err.status}). Cancel it in their dashboard, then try again.`);
       }
       throw err;

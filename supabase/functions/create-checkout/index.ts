@@ -89,7 +89,7 @@ Deno.serve(createHandler({ name: "create-checkout", auth: "required", input: Inp
     return { provider: "paddle", price_id: price.id, environment: pd.environment, client_token: pd.clientToken, transaction_id: txn.id };
   } catch (err) {
     if (err instanceof ProviderError) {
-      console.error(`[create-checkout] ${err.provider} ${err.status} for ${price.id}`);
+      console.error(`[create-checkout] ${err.provider} ${err.status} for ${price.id}: ${err.reason}`);
       throw errors.internal("The payment provider didn't respond. Try again in a minute.");
     }
     throw err;

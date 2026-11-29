@@ -255,6 +255,24 @@ export class ProviderError extends Error {
     super(`${provider} API ${status}`);
     this.name = "ProviderError";
   }
+
+  /**
+   * The provider's own explanation, safe to log: only its error code, field and description
+   * (Razorpay) or detail (Paddle), with email addresses and long numbers removed.
+   */
+  get reason(): string {
+    try {
+      const e = obj(obj(JSON.parse(this.body)).error);
+      return [e.code, e.field, e.description ?? e.detail]
+        .filter((v): v is string => typeof v === "string" && v !== "" && v !== "NA")
+        .join(" | ")
+        .replace(/\S+@\S+/g, "[email]")
+        .replace(/\d{8,}/g, "[number]")
+        .slice(0, 300);
+    } catch {
+      return "";
+    }
+  }
 }
 
 function secret(name: string): string {

@@ -201,7 +201,7 @@ Deno.serve(createHandler({ name: "manage-subscription", auth: "required", input:
     return await summary(sub.id);
   } catch (err) {
     if (err instanceof ProviderError) {
-      console.error(`[manage-subscription] ${err.provider} ${err.status} ${input.action}`);
+      console.error(`[manage-subscription] ${err.provider} ${err.status} ${input.action}: ${err.reason}`);
       throw errors.internal("The payment provider didn't respond. Try again in a minute.");
     }
     throw err;

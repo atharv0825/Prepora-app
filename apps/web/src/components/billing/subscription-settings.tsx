@@ -235,7 +235,7 @@ export function SubscriptionSettings({
                 </DialogTitle>
                 <DialogDescription>
                   {RANK[confirm.offer.plan_id!] > RANK[s.plan_id]
-                    ? `It starts now. You pay the difference for the rest of this month, and get the extra credits straight away. From ${day(s.current_period_end)} it's ${formatMoney(confirm.offer.amount_minor, confirm.offer.currency)} a month.`
+                    ? `It starts now. You pay the difference for the rest of this month, and get extra credits for those days straight away. From ${day(s.current_period_end)} it's ${formatMoney(confirm.offer.amount_minor, confirm.offer.currency)} a month.`
                     : `You keep ${NAME[s.plan_id]} until ${day(s.current_period_end)}. Then it's ${NAME[confirm.offer.plan_id!]} at ${formatMoney(confirm.offer.amount_minor, confirm.offer.currency)} a month.`}
                   {s.provider === "razorpay" && " You'll approve the new plan in Razorpay (UPI or card); your current one is replaced."}
                 </DialogDescription>

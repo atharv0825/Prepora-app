@@ -5,6 +5,7 @@ import { Badge } from "@prepora/ui/components/badge";
 import type { QuestionResult } from "@prepora/shared/api/grade-test";
 import { readingQuestionTypeLabels } from "@prepora/shared/ielts/reading";
 import { displayAnswer } from "@prepora/shared/ielts/questions";
+import { historyScroll } from "@/lib/history-scroll";
 import { listeningAttemptPath, readingAttemptPath } from "@/lib/routes";
 
 // Results (M4-F4): band and score, then every question (grouped by passage when the test can
@@ -128,7 +129,7 @@ export function AttemptHistory({
       {items.length === 0 ? (
         <p className="text-sm text-muted-foreground">No tests taken yet.</p>
       ) : (
-        <ul className="flex flex-col divide-y divide-foreground/5 rounded-2xl border border-foreground/5 bg-card">
+        <ul className="flex flex-col divide-y divide-foreground/5 rounded-2xl border border-foreground/5 bg-card" style={historyScroll}>
           {items.map((a) => (
             <li key={a.id}>
               <Link

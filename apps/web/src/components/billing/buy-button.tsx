@@ -40,7 +40,14 @@ export function BuyButton({
       const res = await invokeFunction<unknown>(createClient(), "create-checkout", { body: { price_id: priceId } });
       if (res.error) {
         const known = res.error.code === "price_not_available" || res.error.code === "already_subscribed";
-        toast.error(known ? res.error.message || billingErrorMessages[res.error.code as "price_not_available"] : "Couldn't start checkout. Please try again.");
+        // conflict: an earlier payment is still being confirmed; its message says so.
+        toast.error(
+          known
+            ? res.error.message || billingErrorMessages[res.error.code as "price_not_available"]
+            : res.error.code === "conflict"
+              ? res.error.message
+              : "Couldn't start checkout. Please try again.",
+        );
         if (res.error.code === "already_subscribed") router.push(routes.subscription);
         return;
       }

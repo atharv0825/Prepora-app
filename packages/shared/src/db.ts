@@ -98,6 +98,30 @@ export type Database = {
         }
         Relationships: []
       }
+      billing_checkouts: {
+        Row: {
+          created_at: string
+          id: number
+          provider: Database["public"]["Enums"]["payment_provider"]
+          ref: string
+          user_id: string
+        }
+        Insert: {
+          created_at?: string
+          id?: never
+          provider: Database["public"]["Enums"]["payment_provider"]
+          ref: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          id?: never
+          provider?: Database["public"]["Enums"]["payment_provider"]
+          ref?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
       billing_grants: {
         Row: {
           amount_minor: number | null

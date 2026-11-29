@@ -17,6 +17,7 @@ import { z } from "../_shared/deps.ts";
 import { errors } from "../_shared/errors.ts";
 import { createHandler } from "../_shared/handler.ts";
 import { ensureProviderPrice, paddle, ProviderError, razorpay } from "../_shared/billing.ts";
+import { noteCheckout, refuseIfUnconfirmed } from "../_shared/billing_pending.ts";
 
 // Same as CreateCheckoutRequest (packages/shared/src/api/billing.ts).
 const Input = z.object({ price_id: z.string().regex(/^[a-z][a-z0-9_]{2,59}$/) }).strict();
@@ -55,6 +56,9 @@ Deno.serve(createHandler({ name: "create-checkout", auth: "required", input: Inp
     if (live.length > 0) throw errors.alreadySubscribed("You already have a plan. Change or cancel it in Settings.");
   }
 
+  // A plan already paid for but not yet confirmed must not be paid for again. Top-ups may repeat.
+  if (price.kind !== "topup") await refuseIfUnconfirmed(db, me.id);
+
   const metadata = { user_id: me.id, price_id: price.id };
   const description = price.kind === "topup"
     ? `${price.credits} credits`
@@ -76,9 +80,11 @@ Deno.serve(createHandler({ name: "create-checkout", auth: "required", input: Inp
         const planId = await ensureProviderPrice(db, price, { razorpay: () => rp });
         if (!planId) throw notSetUp(price.id);
         const sub = await rp.createSubscription(planId, metadata);
+        await noteCheckout(db, me.id, "razorpay", sub.id);
         return { ...base, mode: "subscription", subscription_id: sub.id };
       }
       const order = await rp.createOrder(price.amount_minor, price.currency, `${price.id}:${me.id.slice(0, 8)}`, metadata);
+      if (price.kind !== "topup") await noteCheckout(db, me.id, "razorpay", order.id);
       return { ...base, mode: "order", order_id: order.id };
     }
 
@@ -86,6 +92,7 @@ Deno.serve(createHandler({ name: "create-checkout", auth: "required", input: Inp
     const paddlePriceId = await ensureProviderPrice(db, price, { paddle: () => pd });
     if (!paddlePriceId) throw notSetUp(price.id);
     const txn = await pd.createTransaction(paddlePriceId, metadata);
+    if (price.kind !== "topup") await noteCheckout(db, me.id, "paddle", txn.id);
     return { provider: "paddle", price_id: price.id, environment: pd.environment, client_token: pd.clientToken, transaction_id: txn.id };
   } catch (err) {
     if (err instanceof ProviderError) {

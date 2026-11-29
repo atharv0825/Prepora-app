@@ -77,6 +77,18 @@ Deno.serve(createHandler({ name: "billing-webhook", auth: "none" }, async ({ req
     }
   }
 
+  // subscription.authenticated carries no payment: fetch the upgrade's upfront charge, so it is
+  // recorded (revenue, refunds). A downgrade has none.
+  if (event.action === "subscription_replaced" && event.subscription_id && !event.payment_id) {
+    try {
+      Object.assign(event, await razorpay().firstPayment(event.subscription_id));
+    } catch (err) {
+      const why = err instanceof ProviderError ? `${err.status} ${err.reason}` : "error";
+      await db.rpc("billing_event_failed", { p_id: row.id, p_error: `invoices ${event.subscription_id}: ${why}` });
+      throw errors.internal("Couldn't read the upgrade payment. It will be retried.");
+    }
+  }
+
   const switching = event.action === "payment_completed" && Boolean(event.switch_from) && Boolean(event.user_id);
   if (switching) {
     const { data: old, error: oldError } = await db.from("subscriptions").select("provider_subscription_id")

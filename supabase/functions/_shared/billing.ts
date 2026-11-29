@@ -312,16 +312,38 @@ export interface Razorpay {
   cancelAtCycleEnd(subscriptionId: string): Promise<void>;
   /** Ends it now (support: admin-end-plan). No refund. */
   cancelNow(subscriptionId: string): Promise<void>;
+  /** Has money (or a mandate) gone through for this order / subscription? */
+  isPaid(ref: string): Promise<boolean>;
+  /** The first paid invoice of a subscription (an upgrade's upfront charge), or null. */
+  firstPayment(subscriptionId: string): Promise<{ payment_id: string; amount_minor: number; currency: string } | null>;
 }
 
-export function razorpay(f: Fetch = fetch): Razorpay {
-  const keyId = secret("RAZORPAY_KEY_ID");
-  const auth = `Basic ${btoa(`${keyId}:${secret("RAZORPAY_KEY_SECRET")}`)}`;
+/** keys: only tests pass them; functions use the secrets. */
+export function razorpay(f: Fetch = fetch, keys?: { id: string; secret: string }): Razorpay {
+  const keyId = keys?.id ?? secret("RAZORPAY_KEY_ID");
+  const auth = `Basic ${btoa(`${keyId}:${keys?.secret ?? secret("RAZORPAY_KEY_SECRET")}`)}`;
   const base = "https://api.razorpay.com/v1";
   const send = (method: string, path: string, body: unknown) =>
     call("razorpay", f, `${base}${path}`, { method, headers: { Authorization: auth, "Content-Type": "application/json" }, body: JSON.stringify(body) });
+  const read = (path: string) => call("razorpay", f, `${base}${path}`, { method: "GET", headers: { Authorization: auth } });
   return {
     keyId,
+    async isPaid(ref) {
+      if (ref.startsWith("order_")) return str((await read(`/orders/${encodeURIComponent(ref)}`)).status) === "paid";
+      const status = str((await read(`/subscriptions/${encodeURIComponent(ref)}`)).status);
+      return status === "authenticated" || status === "active" || status === "pending";
+    },
+    async firstPayment(subscriptionId) {
+      const r = await read(`/invoices?subscription_id=${encodeURIComponent(subscriptionId)}`);
+      for (const item of Array.isArray(r.items) ? r.items : []) {
+        const invoice = obj(item);
+        const payment_id = str(invoice.payment_id);
+        const amount_minor = int(invoice.amount_paid);
+        const currency = str(invoice.currency)?.toUpperCase();
+        if (str(invoice.status) === "paid" && payment_id && amount_minor && currency) return { payment_id, amount_minor, currency };
+      }
+      return null;
+    },
     async createPlan(name, amountMinor, currency) {
       const r = await send("POST", "/plans", { period: "monthly", interval: 1, item: { name, amount: amountMinor, currency } });
       return { id: String(r.id) };
@@ -367,6 +389,8 @@ export interface Paddle {
   /** Ends it now (support: admin-end-plan). No refund. */
   cancelNow(subscriptionId: string): Promise<void>;
   portalUrl(customerId: string, subscriptionIds: string[]): Promise<string>;
+  /** Has this transaction been paid? */
+  isPaid(transactionId: string): Promise<boolean>;
 }
 
 export function paddle(f: Fetch = fetch): Paddle {
@@ -376,6 +400,11 @@ export function paddle(f: Fetch = fetch): Paddle {
   const send = (method: string, path: string, body: unknown) =>
     call("paddle", f, `${base}${path}`, { method, headers, body: JSON.stringify(body) });
   return {
+    async isPaid(transactionId) {
+      const r = await call("paddle", f, `${base}/transactions/${encodeURIComponent(transactionId)}`, { method: "GET", headers });
+      const status = str(obj(r.data).status);
+      return status === "paid" || status === "completed";
+    },
     environment,
     clientToken: secret("PADDLE_CLIENT_TOKEN"),
     async createPrice(name, amountMinor, currency, monthly) {

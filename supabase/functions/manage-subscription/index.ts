@@ -33,6 +33,7 @@ import { z } from "../_shared/deps.ts";
 import { errors } from "../_shared/errors.ts";
 import { createHandler } from "../_shared/handler.ts";
 import { ensureProviderPrice, MIN_UPGRADE_MINOR, packSwitchQuote, packUpgradeQuote, paddle, PLAN_RANK, ProviderError, razorpay } from "../_shared/billing.ts";
+import { noteCheckout, refuseIfUnconfirmed } from "../_shared/billing_pending.ts";
 
 // Same as ManageSubscriptionRequest (packages/shared/src/api/billing.ts).
 const Input = z.discriminatedUnion("action", [
@@ -115,6 +116,7 @@ Deno.serve(createHandler({ name: "manage-subscription", auth: "required", input:
     if (sub.provider === "razorpay") {
       const rp = razorpay();
       const order = await rp.createOrder(quote.amount_minor, target.currency, `up:${sub.id.slice(0, 18)}`, metadata);
+      await noteCheckout(db, me.id, "razorpay", order.id);
       return {
         checkout: {
           provider: "razorpay" as const,
@@ -131,6 +133,7 @@ Deno.serve(createHandler({ name: "manage-subscription", auth: "required", input:
     }
     const pd = paddle();
     const txn = await pd.createCustomTransaction(`Prepora: ${name}`, quote.amount_minor, target.currency, metadata);
+    await noteCheckout(db, me.id, "paddle", txn.id);
     return { checkout: { provider: "paddle" as const, price_id: target.id, environment: pd.environment, client_token: pd.clientToken, transaction_id: txn.id } };
   };
 
@@ -161,6 +164,7 @@ Deno.serve(createHandler({ name: "manage-subscription", auth: "required", input:
     if (sub.provider === "razorpay") {
       const rp = razorpay();
       const order = await rp.createOrder(quote.amount_minor, target.currency, `sw:${sub.id.slice(0, 18)}`, metadata);
+      await noteCheckout(db, me.id, "razorpay", order.id);
       return {
         checkout: {
           provider: "razorpay" as const,
@@ -177,6 +181,7 @@ Deno.serve(createHandler({ name: "manage-subscription", auth: "required", input:
     }
     const pd = paddle();
     const txn = await pd.createCustomTransaction(`Prepora: ${name}`, quote.amount_minor, target.currency, metadata);
+    await noteCheckout(db, me.id, "paddle", txn.id);
     return { checkout: { provider: "paddle" as const, price_id: target.id, environment: pd.environment, client_token: pd.clientToken, transaction_id: txn.id } };
   };
 
@@ -189,6 +194,7 @@ Deno.serve(createHandler({ name: "manage-subscription", auth: "required", input:
     }
 
     // change_plan
+    await refuseIfUnconfirmed(db, me.id);
     if (pack) return await upgradePack();
     const { data: profile } = await db.from("profiles").select("country_code, full_name").eq("id", me.id).maybeSingle();
     const { data: prices, error: gError } = await db.rpc("get_prices", { p_country: profile?.country_code ?? "" });
@@ -229,6 +235,7 @@ Deno.serve(createHandler({ name: "manage-subscription", auth: "required", input:
         { user_id: me.id, price_id: target.id, replaces: sub.provider_subscription_id },
         { startAt, ...(upfront ? { upfront: { name: `Upgrade to ${name} for the rest of this month`, amountMinor: upfront, currency: target.currency } } : {}) },
       );
+      await noteCheckout(db, me.id, "razorpay", created.id);
       const { data: profile2 } = await db.from("profiles").select("full_name").eq("id", me.id).maybeSingle();
       return {
         checkout: {

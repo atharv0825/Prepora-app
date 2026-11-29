@@ -1,0 +1,58 @@
+/* Credits & usage: three cards in a row, History below. The page scrolls as usual; a long
+   History also scrolls inside its card. Global CSS with a cu- prefix. */
+
+.cu-page {
+  display: flex;
+  width: 100%;
+  max-width: 72rem;
+  margin-inline: auto;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+
+.cu-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0.75rem;
+}
+
+.cu-page .cu-card {
+  min-width: 0;
+  gap: 0.75rem;
+  padding: 1rem 1.25rem;
+}
+
+@media (min-width: 48rem) {
+  .cu-row {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+/* About five entries, then the list scrolls. */
+.cu-scroll {
+  max-height: 22rem;
+  overflow-y: auto;
+  padding-right: 0.5rem;
+}
+
+.cu-scroll:focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: 2px;
+}
+
+/* Tight heading and top cards, so the history gets the height. */
+.cu-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  column-gap: 1rem;
+}
+
+.cu-page .cu-row .cu-card {
+  gap: 0.5rem;
+  padding: 0.875rem 1.25rem;
+}
+
+.cu-page .cu-allowances {
+  gap: 0.5rem;
+}

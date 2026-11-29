@@ -64,7 +64,7 @@ export default async function PlansPage() {
         monthly={pricing?.subscriptions ?? []}
         packs={pricing?.exam_packs ?? []}
         current={current}
-        hasSubscription={Boolean(subscription)}
+        running={subscription}
         canBuy={canBuy}
         email={account.email}
       />

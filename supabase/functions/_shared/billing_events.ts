@@ -74,3 +74,25 @@ export function packUpgradeQuote(q: {
 
 /** Below this (in minor units) an upgrade isn't worth charging: Razorpay's minimum is ₹1. */
 export const MIN_UPGRADE_MINOR = 100;
+
+// ── Monthly plan → 3-month exam pack (copy of packages/shared/src/api/billing.ts) ─────────────────────────────────────────────
+/**
+ * A monthly subscriber moving to an exam pack: the pack starts now and the monthly plan stops, so
+ * the unused part of the paid month comes off the pack's price. paidMinor is 0 when this month
+ * hasn't been paid (past_due).
+ */
+export function packSwitchQuote(q: {
+  paidMinor: number;
+  packAmountMinor: number;
+  start: string;
+  end: string;
+  now?: number;
+}): { amount_minor: number; credit_minor: number; days_left: number } {
+  const start = Date.parse(q.start);
+  const end = Date.parse(q.end);
+  const now = q.now ?? Date.now();
+  const total = Math.max(end - start, 1);
+  const left = Math.min(Math.max(end - now, 0), total);
+  const credit = Math.min(Math.round(q.paidMinor * (left / total)), q.packAmountMinor);
+  return { amount_minor: q.packAmountMinor - credit, credit_minor: credit, days_left: Math.ceil(left / 86_400_000) };
+}

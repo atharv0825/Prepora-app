@@ -10,12 +10,15 @@
 //      A Razorpay plan change (subscription_replaced): the old subscription is cancelled at its
 //      cycle end first, so the student is never billed by both; if that fails, nothing is applied
 //      and the provider retries.
+//      A monthly plan → exam pack (switch_from): the monthly subscription is cancelled at once the
+//      same way (its unused days were taken off the pack's price), and billing_apply_pack_switch
+//      adds the pack and ends it in one transaction.
 //   5. If applying fails, the reason is kept on the event and we answer 500, so the provider
 //      retries; the retry applies it (it was never marked processed).
 
 import { errors } from "../_shared/errors.ts";
 import { createHandler } from "../_shared/handler.ts";
-import { normalisePaddle, normaliseRazorpay, ProviderError, razorpay, verifyPaddleSignature, verifyRazorpaySignature } from "../_shared/billing.ts";
+import { normalisePaddle, normaliseRazorpay, paddle, ProviderError, razorpay, verifyPaddleSignature, verifyRazorpaySignature } from "../_shared/billing.ts";
 import type { Json } from "../_shared/db.ts";
 
 Deno.serve(createHandler({ name: "billing-webhook", auth: "none" }, async ({ req, admin }) => {
@@ -74,7 +77,30 @@ Deno.serve(createHandler({ name: "billing-webhook", auth: "none" }, async ({ req
     }
   }
 
-  const { data: applied, error: applyError } = await db.rpc("billing_apply_event", { p_id: row.id, p_event: event as unknown as Json });
+  const switching = event.action === "payment_completed" && Boolean(event.switch_from) && Boolean(event.user_id);
+  if (switching) {
+    const { data: old, error: oldError } = await db.from("subscriptions").select("provider_subscription_id")
+      .eq("id", event.switch_from!).eq("user_id", event.user_id!).eq("kind", "subscription").eq("provider", provider).maybeSingle();
+    if (oldError) throw oldError;
+    if (old?.provider_subscription_id) {
+      try {
+        if (provider === "razorpay") await razorpay().cancelNow(old.provider_subscription_id);
+        else await paddle().cancelNow(old.provider_subscription_id);
+      } catch (err) {
+        // 400: already cancelled (e.g. a retry of this event). Anything else: retry later.
+        if (!(err instanceof ProviderError && err.status === 400)) {
+          const why = err instanceof ProviderError ? `${err.status} ${err.reason}` : "error";
+          await db.rpc("billing_event_failed", { p_id: row.id, p_error: `cancel monthly ${old.provider_subscription_id}: ${why}` });
+          throw errors.internal("Couldn't stop the monthly subscription. It will be retried.");
+        }
+      }
+    }
+  }
+
+  const { data: applied, error: applyError } = await db.rpc(switching ? "billing_apply_pack_switch" : "billing_apply_event", {
+    p_id: row.id,
+    p_event: event as unknown as Json,
+  });
   if (applyError) {
     await db.rpc("billing_event_failed", { p_id: row.id, p_error: `${applyError.code ?? ""} ${applyError.message}`.trim() });
     console.error(`[billing-webhook] ${provider} ${eventType} ${eventId}: ${applyError.code} ${applyError.message}`);

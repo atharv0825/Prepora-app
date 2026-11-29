@@ -1632,6 +1632,10 @@ export type Database = {
         Args: { p_event: Json; p_id: number }
         Returns: Json
       }
+      billing_apply_pack_switch: {
+        Args: { p_event: Json; p_id: number }
+        Returns: Json
+      }
       billing_event_failed: {
         Args: { p_error: string; p_id: number }
         Returns: undefined

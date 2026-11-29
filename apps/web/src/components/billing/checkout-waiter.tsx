@@ -42,14 +42,17 @@ export function CheckoutWaiter({ bought, since }: { bought: Bought; since: numbe
     async function check() {
       const { data: auth } = await supabase.auth.getUser();
       if (!auth.user || stop) return;
-      const [{ data: profile }, topups] = await Promise.all([
+      const [{ data: profile }, topups, pack] = await Promise.all([
         supabase.from("profiles").select("plan").eq("id", auth.user.id).maybeSingle(),
         kind === "topup"
           ? supabase.from("credit_buckets").select("id", { count: "exact", head: true }).eq("source", "topup").gte("created_at", from)
           : Promise.resolve({ count: 0 }),
+        kind === "exam_pack"
+          ? supabase.from("subscriptions").select("plan_id").eq("kind", "exam_pack").eq("status", "active").eq("plan_id", planId as "gold" | "platinum").limit(1)
+          : Promise.resolve({ data: null }),
       ]);
       if (stop) return;
-      if (purchaseConfirmed({ kind, plan_id: planId }, { plan: profile?.plan ?? "free", topupSince: (topups.count ?? 0) > 0 })) {
+      if (purchaseConfirmed({ kind, plan_id: planId }, { plan: profile?.plan ?? "free", topupSince: (topups.count ?? 0) > 0, packPlan: pack.data?.[0]?.plan_id })) {
         finished.current = true;
         setState("done");
         void refresh();

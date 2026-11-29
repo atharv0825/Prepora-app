@@ -168,7 +168,9 @@ describe("formatMoney", () => {
 describe("purchaseConfirmed", () => {
   it("a plan: when the profile shows it; a top-up: when its bucket appears", () => {
     expect(purchaseConfirmed({ kind: "subscription", plan_id: "gold" }, { plan: "free", topupSince: false })).toBe(false);
-    expect(purchaseConfirmed({ kind: "exam_pack", plan_id: "platinum" }, { plan: "platinum", topupSince: false })).toBe(true);
+    expect(purchaseConfirmed({ kind: "exam_pack", plan_id: "platinum" }, { plan: "platinum", topupSince: false, packPlan: "platinum" })).toBe(true);
+    // Monthly Gold buying the Gold pack: already "gold", but not confirmed until the pack exists.
+    expect(purchaseConfirmed({ kind: "exam_pack", plan_id: "gold" }, { plan: "gold", topupSince: false })).toBe(false);
     expect(purchaseConfirmed({ kind: "topup", plan_id: null }, { plan: "gold", topupSince: false })).toBe(false);
     expect(purchaseConfirmed({ kind: "topup", plan_id: null }, { plan: "free", topupSince: true })).toBe(true);
   });

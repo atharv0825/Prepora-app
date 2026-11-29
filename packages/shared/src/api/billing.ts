@@ -89,6 +89,8 @@ export const CheckoutMetadata = z
     price_id: PriceId,
     /** Exam pack upgrades only: the pack (subscriptions.id) being upgraded and the extra credits. */
     upgrade_of: z.uuid().optional(),
+    /** Monthly plan → exam pack only: the monthly subscription (subscriptions.id) the pack replaces. */
+    switch_from: z.uuid().optional(),
     /** Razorpay plan changes only: the subscription (sub_…) the new one replaces. */
     replaces: z.string().regex(/^sub_[A-Za-z0-9]+$/).optional(),
     upgrade_credits: z.string().regex(/^\d{1,5}$/).optional(),
@@ -275,9 +277,11 @@ export function formatMoney(amountMinor: number, currency: string, locale = "en-
  */
 export function purchaseConfirmed(
   bought: { kind: "subscription" | "exam_pack" | "topup"; plan_id: string | null },
-  now: { plan: string; topupSince: boolean },
+  now: { plan: string; topupSince: boolean; packPlan?: string | null },
 ): boolean {
-  return bought.kind === "topup" ? now.topupSince : now.plan === bought.plan_id;
+  if (bought.kind === "topup") return now.topupSince;
+  // An exam pack needs the pack itself: a monthly Gold student buying the Gold pack is already "gold".
+  return bought.kind === "exam_pack" ? now.packPlan === bought.plan_id : now.plan === bought.plan_id;
 }
 
 // ── Exam pack upgrade (Settings) ────────────────────────────────────────────────────────────
@@ -310,3 +314,25 @@ export function packUpgradeQuote(q: {
 
 /** Below this (in minor units) an upgrade isn't charged: too close to the pack's end. */
 export const MIN_UPGRADE_MINOR = 100;
+
+// ── Monthly plan → 3-month exam pack (Settings) ─────────────────────────────────────────────
+/**
+ * A monthly subscriber moving to an exam pack: the pack starts now and the monthly plan stops, so
+ * the unused part of the paid month comes off the pack's price. paidMinor is 0 when this month
+ * hasn't been paid (past_due).
+ */
+export function packSwitchQuote(q: {
+  paidMinor: number;
+  packAmountMinor: number;
+  start: string;
+  end: string;
+  now?: number;
+}): { amount_minor: number; credit_minor: number; days_left: number } {
+  const start = Date.parse(q.start);
+  const end = Date.parse(q.end);
+  const now = q.now ?? Date.now();
+  const total = Math.max(end - start, 1);
+  const left = Math.min(Math.max(end - now, 0), total);
+  const credit = Math.min(Math.round(q.paidMinor * (left / total)), q.packAmountMinor);
+  return { amount_minor: q.packAmountMinor - credit, credit_minor: credit, days_left: Math.ceil(left / 86_400_000) };
+}

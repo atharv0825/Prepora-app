@@ -141,3 +141,21 @@ test("Settings: a Gold exam pack can be upgraded to Platinum for the days left",
   await expect(page.getByTestId("confirm-pack-upgrade")).toHaveText(/Pay ₹(899|900)/);
   await dialog.getByRole("button", { name: "Not now" }).click();
 });
+
+test("the ladder: a monthly Gold plan can move to a 3-month pack, less the unused days", async ({ page, context, baseURL }) => {
+  const u = await student("Lata Ladder", "IN", context, baseURL!);
+  await goldMonthly(u, 3);
+
+  await page.goto("/app/plans");
+  await page.getByTestId("term-pack").click();
+  await expect(page.getByTestId("plan-gold").getByRole("link", { name: "Get Gold pack in Settings" })).toBeVisible();
+  await expect(page.getByTestId("plan-platinum").getByRole("link", { name: "Get Platinum pack in Settings" })).toBeVisible();
+  await expect(page.getByTestId("plan-gold")).not.toContainText("Your plan");
+
+  await page.goto("/app/profile");
+  await page.getByTestId("switch-to-gold-pack").click();
+  // Bought just now: almost the whole ₹299 month comes off the ₹799 pack.
+  await expect(page.getByRole("dialog")).toContainText("Your monthly plan stops");
+  await expect(page.getByTestId("confirm-pack-switch")).toHaveText(/Pay ₹50[0-9]/);
+  await expect(page.getByTestId("switch-to-platinum-pack")).toHaveCount(1);
+});

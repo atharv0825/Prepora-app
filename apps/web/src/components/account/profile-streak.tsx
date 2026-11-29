@@ -13,7 +13,7 @@ const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one :
 
 export function ProfileStreak({ streak }: { streak: Streak | null }) {
   return (
-    <section aria-labelledby="profile-streak-heading" className="flex flex-col gap-4 border-t border-border pt-6">
+    <section aria-labelledby="profile-streak-heading" className="pf-card">
       <div className="flex flex-col gap-1">
         <h2 id="profile-streak-heading" className="text-h3">
           Practice streak
@@ -35,7 +35,7 @@ function StreakDetails({ streak }: { streak: Streak }) {
 
   return (
     <>
-      <dl className="grid grid-cols-3 gap-3">
+      <dl className="pf-stats">
         <Stat label="Current" value={streak.current} unit={streak.current === 1 ? "day" : "days"} testId="profile-streak-current" highlight={streak.current > 0} />
         <Stat label="Best" value={streak.longest} unit={streak.longest === 1 ? "day" : "days"} testId="profile-streak-best" />
         <Stat label="All time" value={streak.total_days} unit={streak.total_days === 1 ? "day" : "days"} testId="profile-streak-total" />
@@ -46,17 +46,17 @@ function StreakDetails({ streak }: { streak: Streak }) {
         <p className="text-sm font-medium">
           Last 12 weeks <span className="font-normal text-muted-foreground">· {plural(practised, "practice day", "practice days")}</span>
         </p>
-        <div className="flex gap-2">
-          <div aria-hidden className="grid grid-rows-7 gap-1 text-[0.625rem] leading-none text-muted-foreground">
+        <div className="pf-calendar">
+          <div aria-hidden className="pf-days text-[0.625rem] leading-none text-muted-foreground">
             {["Mon", "", "Wed", "", "Fri", "", "Sun"].map((label, i) => (
-              <span key={i} className="flex h-4 items-center sm:h-5">
+              <span key={i} className="flex items-center">
                 {label}
               </span>
             ))}
           </div>
-          <ol aria-label="Practice in the last 12 weeks" className="grid grid-flow-col grid-rows-7 gap-1">
+          <ol aria-label="Practice in the last 12 weeks" className="pf-weeks">
             {Array.from({ length: lead }, (_, i) => (
-              <li key={`lead-${i}`} aria-hidden className="size-4 sm:size-5" />
+              <li key={`lead-${i}`} aria-hidden />
             ))}
             {days.map((d) => (
               <li
@@ -64,7 +64,7 @@ function StreakDetails({ streak }: { streak: Streak }) {
                 aria-label={`${d.today ? "Today, " : ""}${fullDate(d.date)}: ${d.practised ? "practised" : "no practice"}`}
                 title={`${fullDate(d.date)}${d.practised ? " · practised" : ""}`}
                 className={cn(
-                  "size-4 rounded-[0.25rem] border sm:size-5",
+                  "rounded-[0.2rem] border",
                   d.practised ? "border-primary bg-primary" : "border-border bg-muted",
                   d.today && "ring-2 ring-foreground ring-offset-1 ring-offset-background",
                 )}
@@ -72,7 +72,7 @@ function StreakDetails({ streak }: { streak: Streak }) {
             ))}
           </ol>
         </div>
-        <p aria-hidden className="flex items-center gap-3 text-xs text-muted-foreground">
+        <p aria-hidden className="flex items-center justify-center gap-3 text-xs text-muted-foreground">
           <span className="flex items-center gap-1">
             <span className="size-3 rounded-[0.2rem] border border-border bg-muted" /> No practice
           </span>
@@ -87,7 +87,7 @@ function StreakDetails({ streak }: { streak: Streak }) {
 
 function Stat({ label, value, unit, testId, highlight }: { label: string; value: number; unit: string; testId: string; highlight?: boolean }) {
   return (
-    <div className="flex flex-col gap-1 rounded-2xl border border-border bg-card p-3">
+    <div className="pf-stat">
       <dt className="flex items-center gap-1 text-xs text-muted-foreground">
         {highlight && <Flame className="size-3.5 text-primary" aria-hidden />}
         {label}

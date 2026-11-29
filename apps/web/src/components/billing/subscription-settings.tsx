@@ -305,8 +305,8 @@ export function SubscriptionSettings({
 
 function Shell({ children }: { children: React.ReactNode }) {
   return (
-    <section id="subscription" aria-labelledby="subscription-heading" className="flex scroll-mt-24 flex-col gap-3 border-t border-border pt-6">
-      <h2 id="subscription-heading" className="text-sm font-medium">
+    <section id="subscription" aria-labelledby="subscription-heading" className="pf-card pf-sub scroll-mt-24">
+      <h2 id="subscription-heading" className="text-h3">
         Subscription
       </h2>
       {children}

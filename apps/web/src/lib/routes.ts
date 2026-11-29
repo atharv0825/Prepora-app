@@ -13,7 +13,7 @@ export const routes = {
   waitlist: "/#waitlist", // M0-F4 landing form
   modules: "/#modules", // landing sections (M0-F4)
   howItWorks: "/#how-it-works",
-  pricing: "/#pricing", // full pricing page in M9
+  pricing: "/#pricing", // the landing page section
   contact: "/#contact", // final CTA section; a real contact page/email later
   login: "/login", // M1-F1
   signup: "/signup", // M1-F1
@@ -35,6 +35,7 @@ export const routes = {
   plan: "/app/plan", // M8.7-F2: the student's study plan
   privacy: "/privacy",
   terms: "/terms",
+  pricingPage: "/pricing", // every product and price, public
   refunds: "/refunds", // refund and cancellation policy
   contactPage: "/contact", // business and support details (the nav's Contact stays on the landing page)
   reviewLogin: "/review-login", // the payment reviewer's password sign-in; linked nowhere
@@ -82,7 +83,7 @@ export const footerNav = [
     links: [
       { label: "Modules", href: routes.modules },
       { label: "How it works", href: routes.howItWorks },
-      { label: "Pricing", href: routes.pricing },
+      { label: "Plans & pricing", href: routes.pricingPage },
     ],
   },
   {

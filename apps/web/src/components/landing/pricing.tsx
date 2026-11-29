@@ -88,13 +88,13 @@ export function Pricing() {
                     ))}
                   </ul>
                   <Link
-                    href="#waitlist"
+                    href={routes.signup}
                     className={cn(
                       buttonVariants({ variant: p.popular ? "default" : "outline" }),
                       "mt-auto w-full",
                     )}
                   >
-                    Join the waitlist
+                    Get started
                   </Link>
                 </CardContent>
               </Card>
@@ -102,8 +102,10 @@ export function Pricing() {
           ))}
         </div>
         <p className="mt-6 text-sm text-muted-foreground">
-          Prices shown for India. Other countries get local prices at launch. AI scoring uses
-          credits; unused monthly credits don&apos;t roll over.
+          Prices shown for India. AI scoring uses credits; unused monthly credits don&apos;t roll over.{" "}
+          <Link href={routes.pricingPage} className="font-medium text-foreground underline underline-offset-4">
+            See all plans, exam packs and top-ups
+          </Link>
         </p>
       </div>
     </section>

@@ -3,6 +3,7 @@ import { AttemptHistory } from "@/components/reading/reading-results";
 import { CompletionBar } from "@/components/practice/completion-bar";
 import { Dropdown } from "@/components/ui/dropdown";
 import { PracticeHeader } from "@/components/practice/page-header";
+import { DailyTestsNote } from "@/components/practice/daily-tests-note";
 import { PracticeCard } from "@/components/practice/practice-card";
 import { PickCard } from "@/components/practice/pick-card";
 import { formatDate } from "@/lib/credits";
@@ -75,6 +76,7 @@ export default async function ReadingListPage({ searchParams }: PageProps<"/app/
       >
         <p>Full tests with 60 minutes on the clock, marked instantly with a band score.</p>
       </PracticeHeader>
+      <DailyTestsNote module="reading" />
 
 
       <section aria-label="Tests">

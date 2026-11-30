@@ -125,7 +125,7 @@ describe("credit errors (M3-F3)", () => {
 
   it("every code has a title, body and at least one action to the placeholder", () => {
     for (const code of creditErrorCodes) {
-      const view = creditErrorView({ code, details: {} });
+      const view = creditErrorView({ code, details: {} }); // daily_tests_reached: no limit known → plans offered
       expect(view.title).toBe(creditErrorMessages[code].title);
       expect(view.actions.length).toBeGreaterThan(0);
       for (const a of view.actions) expect([routes.upgrade, routes.topUp]).toContain(a.href);

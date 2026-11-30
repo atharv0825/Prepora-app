@@ -59,7 +59,7 @@ export default async function PricingPage() {
                   )}
                   <li>{p.limits.mock_tests > 0 ? `${p.limits.mock_tests} full mock tests a month` : "No full mock tests"}</li>
                   {p.limits.ocr && <li>Handwritten essays from a photo</li>}
-                  {p.limits.premium_voice && <li>Live AI voice examiner for Speaking</li>}
+                  {p.limits.premium_voice && <li>Real AI voice examiner for Speaking</li>}
                 </ul>
                 {p.id !== "free" && <p className="text-sm text-muted-foreground">Renews every month until cancelled.</p>}
               </li>

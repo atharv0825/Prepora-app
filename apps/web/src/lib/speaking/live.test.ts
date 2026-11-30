@@ -1,0 +1,112 @@
+import { describe, expect, it } from "vitest";
+import {
+  audioMessage,
+  bytesToBase64,
+  controlMessage,
+  liveAnswerPath,
+  liveSocketUrl,
+  parseServerMessage,
+  partAnswers,
+  pcm16ToFloat32,
+  questionText,
+  setupMessage,
+  toPcm16,
+  TranscriptLog,
+  type LiveAnswer,
+} from "./live";
+import { creditErrorView, resetTimeText } from "../credits";
+
+describe("Gemini Live messages (M10-F2)", () => {
+  it("opens the constrained endpoint with the token", () => {
+    expect(liveSocketUrl("auth_tokens/a b")).toBe(
+      "wss://generativelanguage.googleapis.com/ws/google.ai.generativelanguage.v1beta.GenerativeService.BidiGenerateContentConstrained?access_token=auth_tokens%2Fa%20b",
+    );
+    expect(JSON.parse(setupMessage("gemini-3.8-live"))).toEqual({ setup: { model: "models/gemini-3.8-live" } });
+    expect(JSON.parse(controlMessage("[BEGIN PART 1]")).clientContent.turns[0].parts[0].text).toBe("[BEGIN PART 1]");
+    expect(JSON.parse(audioMessage("AAA=")).realtimeInput.audio.mimeType).toBe("audio/pcm;rate=16000");
+  });
+
+  it("reads server messages", () => {
+    expect(parseServerMessage('{"setupComplete":{}}').setupComplete).toBe(true);
+    const m = parseServerMessage(
+      JSON.stringify({ serverContent: { modelTurn: { parts: [{ inlineData: { data: "AQI=" } }] }, outputTranscription: { text: "Hello" }, turnComplete: true } }),
+    );
+    expect(m).toMatchObject({ audio: ["AQI="], examinerText: "Hello", turnComplete: true, interrupted: false });
+    expect(parseServerMessage('{"serverContent":{"inputTranscription":{"text":"I live"}}}').studentText).toBe("I live");
+    expect(parseServerMessage("not json").audio).toEqual([]);
+  });
+});
+
+describe("audio conversion", () => {
+  it("down-samples 48 kHz to 16 kHz 16-bit PCM", () => {
+    const pcm = toPcm16(new Float32Array(48).fill(0.5), 48_000);
+    expect(pcm.length).toBe(16);
+    expect(pcm[0]).toBe(Math.round(0.5 * 0x7fff));
+    expect(toPcm16(new Float32Array([2, -2]), 16_000)).toEqual(new Int16Array([0x7fff, -0x8000]));
+  });
+
+  it("round-trips PCM through base64", () => {
+    const pcm = new Int16Array([0, 16384, -16384, -32768]);
+    const back = pcm16ToFloat32(bytesToBase64(new Uint8Array(pcm.buffer)));
+    expect(Array.from(back)).toEqual([0, 0.5, -0.5, -1]);
+  });
+});
+
+describe("answers for scoring", () => {
+  const blob = new Blob(["x"]);
+  const a = (part: 1 | 2 | 3, n: number, uploaded = true): LiveAnswer => ({
+    part,
+    question: `Question ${n}?`,
+    text: "",
+    seconds: 12.4,
+    blob,
+    recorderType: "audio/webm",
+    ...(uploaded ? { audioPath: `u/p${part}-${n}.webm` } : {}),
+  });
+
+  it("keeps uploaded answers of the part, at most 5", () => {
+    const list = [a(1, 1), a(1, 2), a(2, 1), a(1, 3, false), a(1, 4), a(1, 5), a(1, 6), a(1, 7)];
+    const p1 = partAnswers(list, 1);
+    expect(p1.map((x) => x.audio_path)).toEqual(["u/p1-1.webm", "u/p1-2.webm", "u/p1-4.webm", "u/p1-5.webm", "u/p1-6.webm"]);
+    expect(p1[0]).toEqual({ question: "Question 1?", audio_path: "u/p1-1.webm", duration_sec: 12 });
+  });
+
+  it("keeps a long examiner turn's question (the end) within 300 characters", () => {
+    const q = questionText(`Thank you. ${"That is interesting. ".repeat(20)}What do you like about your hometown?`);
+    expect(q.length).toBe(300);
+    expect(q.endsWith("What do you like about your hometown?")).toBe(true);
+  });
+
+  it("names recordings in the student's folder", () => {
+    expect(liveAnswerPath("u1", "12345678-aaaa", 3, 2, "webm", "abcd")).toBe("u1/live-12345678-p3-2-abcd.webm");
+  });
+
+  it("logs events in time order and ends last", () => {
+    const log = new TranscriptLog(1000);
+    log.part(1, 1000);
+    log.examiner(1, "Where are you from?", 2000);
+    const ev = log.student(1, "Pune.", 1500); // a late clock never goes backwards
+    log.attachRecording(ev, "u/a.webm");
+    const events = log.end("completed", 9000);
+    expect(events.map((e) => e.at_ms)).toEqual([0, 1000, 1000, 8000]);
+    expect(events[2]).toMatchObject({ type: "student", audio_path: "u/a.webm" });
+    expect(events.at(-1)).toEqual({ type: "ended", reason: "completed", at_ms: 8000 });
+  });
+});
+
+describe("daily tests dialog (M10-F1)", () => {
+  it("tells Gold about Platinum, not Platinum", () => {
+    const gold = creditErrorView({ code: "daily_tests_reached", details: { limit: 2, used: 2, resets_at: "2026-12-01T18:30:00Z" } });
+    expect(gold.detail).toMatch(/^You've done 2 of 2 today\. More from .+\. Platinum gets 4 a day\.$/);
+    expect(gold.actions).toHaveLength(1);
+    const plat = creditErrorView({ code: "daily_tests_reached", details: { limit: 4 } });
+    expect(plat.detail).toBe("You've done 4 of 4 today. More tomorrow.");
+    expect(plat.actions).toHaveLength(0);
+  });
+
+  it("says midnight for midnight", () => {
+    expect(resetTimeText("2026-12-01T18:30:00Z", "Asia/Kolkata")).toBe("midnight");
+    expect(resetTimeText("2026-12-01T00:00:00Z", "UTC")).toBe("midnight");
+    expect(resetTimeText("2026-12-01T05:30:00Z", "UTC")).toBe("5:30 am");
+  });
+});

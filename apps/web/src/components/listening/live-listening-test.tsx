@@ -31,6 +31,8 @@ export function LiveListeningTest({ payload }: { payload: ListeningTestPayload }
         error:
           result.error.code === "allowance_exceeded"
             ? "This month's Listening tests are used up. Your answers are saved on this device."
+            : result.error.code === "daily_tests_reached"
+            ? "You've done today's new Listening tests. Your answers are saved on this device."
             : `Your answers couldn't be sent: ${result.error.message} They're saved on this device; try again.`,
       };
     },

@@ -1,0 +1,87 @@
+"use client";
+
+import { useEffect, useState, useTransition } from "react";
+import { useRouter } from "next/navigation";
+import { Button } from "@prepora/ui/components/button";
+import { abandonMockTest, startMockTest } from "@/lib/mock-actions";
+
+// M10-F3 client pieces: start a mock test, give one up, and the clock since it started.
+
+export function StartMockTest({ testType, disabled }: { testType: "academic" | "general"; disabled?: boolean }) {
+  const router = useRouter();
+  const [pending, start] = useTransition();
+  const [message, setMessage] = useState<string | null>(null);
+  return (
+    <div className="flex flex-col gap-2">
+      <Button
+        className="self-start"
+        disabled={disabled || pending}
+        onClick={() =>
+          start(async () => {
+            const r = await startMockTest(testType);
+            setMessage(r.ok ? null : r.message);
+            if (r.ok) router.refresh();
+          })
+        }
+      >
+        {pending ? "Starting…" : "Start a mock test"}
+      </Button>
+      {message && (
+        <p role="alert" className="text-sm text-destructive">
+          {message}
+        </p>
+      )}
+    </div>
+  );
+}
+
+export function AbandonMockTest({ id }: { id: string }) {
+  const router = useRouter();
+  const [pending, start] = useTransition();
+  const [confirming, setConfirming] = useState(false);
+  if (!confirming) {
+    return (
+      <Button variant="outline" size="sm" onClick={() => setConfirming(true)}>
+        Give up this mock test
+      </Button>
+    );
+  }
+  return (
+    <div className="flex flex-wrap items-center gap-2 text-sm">
+      <span>Give up? It still counts as one of this month&apos;s mock tests.</span>
+      <Button
+        variant="destructive"
+        size="sm"
+        disabled={pending}
+        onClick={() =>
+          start(async () => {
+            await abandonMockTest(id);
+            router.refresh();
+          })
+        }
+      >
+        Give up
+      </Button>
+      <Button variant="ghost" size="sm" onClick={() => setConfirming(false)}>
+        Keep going
+      </Button>
+    </div>
+  );
+}
+
+/** "1 h 05 min" since the mock test started, ticking each minute. */
+export function MockElapsed({ since }: { since: string }) {
+  const [now, setNow] = useState<number | null>(null);
+  useEffect(() => {
+    const first = setTimeout(() => setNow(Date.now()), 0);
+    const t = setInterval(() => setNow(Date.now()), 30_000);
+    return () => {
+      clearTimeout(first);
+      clearInterval(t);
+    };
+  }, []);
+  if (now === null) return null;
+  const minutes = Math.max(0, Math.floor((now - Date.parse(since)) / 60_000));
+  const text = minutes >= 60 ? `${Math.floor(minutes / 60)} h ${String(minutes % 60).padStart(2, "0")} min` : `${minutes} min`;
+  return <span className="tabular-nums">{text}</span>;
+}

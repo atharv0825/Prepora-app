@@ -1,0 +1,172 @@
+// The live AI voice examiner in the browser (M10-F2): pure helpers, unit-tested. The component
+// (components/speaking/live-examiner.tsx) owns the socket, the microphone and the speakers.
+//
+// Protocol: Gemini Live over a WebSocket, opened with the short-lived token from examiner-live
+// (the session's configuration is fixed in the token). Messages are JSON:
+//   → {setup}  first; ← {setupComplete}
+//   → {realtimeInput: {audio: {data, mimeType: "audio/pcm;rate=16000"}}}  the microphone, 16 kHz PCM
+//   → {clientContent: {turns, turnComplete}}  the app's signals (LIVE_CONTROL)
+//   ← {serverContent: {modelTurn: {parts: [{inlineData: {data}}]}}}  the examiner's voice, 24 kHz PCM
+//   ← {serverContent: {outputTranscription | inputTranscription: {text}, turnComplete, interrupted}}
+import type { SpeakingAnswer } from "@prepora/shared/api/score-speaking";
+import type { LiveTranscriptEvent } from "@prepora/shared/api/examiner-live";
+
+export const LIVE_HOST = "wss://generativelanguage.googleapis.com";
+export const MIC_RATE = 16_000;
+export const VOICE_RATE = 24_000;
+/** Parts 1 and 3: answers before the student may move on, and when the app moves on by itself. */
+export const LIVE_ANSWERS = { min: 4, max: 5 } as const;
+export const PREP_SECONDS = 60;
+export const LONG_TURN_SECONDS = 120;
+
+/** The app's signals (prompts/examiner-live.v1.ts in the Edge Functions explains them to the examiner). */
+export const LIVE_CONTROL = {
+  part1: "[BEGIN PART 1]",
+  part2: "[BEGIN PART 2]",
+  prepOver: "[PREPARATION OVER]",
+  part3: "[BEGIN PART 3]",
+  end: "[END TEST]",
+} as const;
+
+export function liveSocketUrl(token: string, host: string = LIVE_HOST): string {
+  return `${host}/ws/google.ai.generativelanguage.v1beta.GenerativeService.BidiGenerateContentConstrained?access_token=${encodeURIComponent(token)}`;
+}
+
+export const setupMessage = (model: string) => JSON.stringify({ setup: { model: `models/${model}` } });
+export const controlMessage = (text: string) => JSON.stringify({ clientContent: { turns: [{ role: "user", parts: [{ text }] }], turnComplete: true } });
+export const audioMessage = (base64: string) => JSON.stringify({ realtimeInput: { audio: { data: base64, mimeType: `audio/pcm;rate=${MIC_RATE}` } } });
+
+export type ServerEvent = {
+  setupComplete: boolean;
+  /** The examiner's voice: base64 PCM chunks. */
+  audio: string[];
+  examinerText: string;
+  studentText: string;
+  turnComplete: boolean;
+  interrupted: boolean;
+  goAway: boolean;
+};
+
+/** One server message, whatever it holds; unknown fields are ignored. */
+export function parseServerMessage(raw: string): ServerEvent {
+  const out: ServerEvent = { setupComplete: false, audio: [], examinerText: "", studentText: "", turnComplete: false, interrupted: false, goAway: false };
+  let m: Record<string, unknown>;
+  try {
+    m = JSON.parse(raw);
+  } catch {
+    return out;
+  }
+  if (!m || typeof m !== "object") return out;
+  out.setupComplete = "setupComplete" in m;
+  out.goAway = "goAway" in m;
+  const sc = m.serverContent as
+    | {
+        modelTurn?: { parts?: { inlineData?: { data?: string } }[] };
+        outputTranscription?: { text?: string };
+        inputTranscription?: { text?: string };
+        turnComplete?: boolean;
+        interrupted?: boolean;
+      }
+    | undefined;
+  if (sc) {
+    for (const p of sc.modelTurn?.parts ?? []) if (typeof p.inlineData?.data === "string") out.audio.push(p.inlineData.data);
+    out.examinerText = sc.outputTranscription?.text ?? "";
+    out.studentText = sc.inputTranscription?.text ?? "";
+    out.turnComplete = sc.turnComplete === true;
+    out.interrupted = sc.interrupted === true;
+  }
+  return out;
+}
+
+// ── Audio ───────────────────────────────────────────────────────────────────────────────────
+/** Down-samples (averaging) and converts to 16-bit little-endian PCM. */
+export function toPcm16(input: Float32Array, fromRate: number, toRate: number = MIC_RATE): Int16Array {
+  const ratio = fromRate / toRate;
+  const length = Math.max(0, Math.floor(input.length / ratio));
+  const out = new Int16Array(length);
+  for (let i = 0; i < length; i++) {
+    const start = Math.floor(i * ratio);
+    const end = Math.min(input.length, Math.max(start + 1, Math.floor((i + 1) * ratio)));
+    let sum = 0;
+    for (let j = start; j < end; j++) sum += input[j]!;
+    const s = Math.max(-1, Math.min(1, sum / (end - start)));
+    out[i] = s < 0 ? Math.round(s * 0x8000) : Math.round(s * 0x7fff);
+  }
+  return out;
+}
+
+export function bytesToBase64(bytes: Uint8Array): string {
+  let s = "";
+  for (let i = 0; i < bytes.length; i += 0x8000) s += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
+  return btoa(s);
+}
+
+/** base64 16-bit PCM → samples in [-1, 1]. */
+export function pcm16ToFloat32(base64: string): Float32Array {
+  const bin = atob(base64);
+  const n = Math.floor(bin.length / 2);
+  const out = new Float32Array(n);
+  for (let i = 0; i < n; i++) {
+    let v = bin.charCodeAt(2 * i) | (bin.charCodeAt(2 * i + 1) << 8);
+    if (v >= 0x8000) v -= 0x10000;
+    out[i] = v / 0x8000;
+  }
+  return out;
+}
+
+// ── Answers ─────────────────────────────────────────────────────────────────────────────────
+export type LivePart = 1 | 2 | 3;
+/** One recorded answer, before and after upload. */
+export type LiveAnswer = { part: LivePart; question: string; text: string; seconds: number; blob: Blob; recorderType: string | null; audioPath?: string };
+
+/** score-speaking keeps a question to 300 characters; the examiner's turn may hold more (a thank-you first). */
+export function questionText(examinerTurn: string): string {
+  const t = examinerTurn.replace(/\s+/g, " ").trim();
+  if (t.length <= 300) return t || "(question)";
+  // Keep the end: that's where the question is.
+  return `…${t.slice(t.length - 299)}`;
+}
+
+export function liveAnswerPath(userId: string, sessionId: string, part: LivePart, n: number, ext: string, nonce: string): string {
+  return `${userId}/live-${sessionId.slice(0, 8)}-p${part}-${n}-${nonce}.${ext}`;
+}
+
+/** score-speaking answers for Part 1 or 3 (uploaded ones only, at most 5). */
+export function partAnswers(answers: readonly LiveAnswer[], part: 1 | 3): SpeakingAnswer[] {
+  return answers
+    .filter((a) => a.part === part && a.audioPath)
+    .slice(0, LIVE_ANSWERS.max)
+    .map((a) => ({ question: questionText(a.question), audio_path: a.audioPath!, duration_sec: Math.min(300, Math.max(1, Math.round(a.seconds))) }));
+}
+
+/** The transcript events sent to examiner-live "finish" (times from the session's start). */
+export class TranscriptLog {
+  readonly events: LiveTranscriptEvent[] = [];
+  constructor(private readonly startedAt: number) {}
+  private at(now: number) {
+    const last = this.events.at(-1)?.at_ms ?? 0;
+    return Math.max(last, Math.min(20 * 60_000, Math.round(now - this.startedAt)));
+  }
+  part(part: LivePart, now = Date.now()) {
+    this.events.push({ type: "part_started", part, at_ms: this.at(now) });
+  }
+  examiner(part: LivePart, text: string, now = Date.now()) {
+    const t = text.trim().slice(0, 5000);
+    if (t) this.events.push({ type: "examiner", part, text: t, at_ms: this.at(now) });
+  }
+  /** Returns the event, so its recording's path can be added once uploaded. */
+  student(part: LivePart, text: string, now = Date.now()): { audio_path?: string } {
+    const t = (text.trim() || "(no transcription)").slice(0, 5000);
+    const event: Extract<LiveTranscriptEvent, { type: "student" }> = { type: "student", part, text: t, at_ms: this.at(now) };
+    this.events.push(event);
+    return event;
+  }
+  /** The uploaded recording of a student event. */
+  attachRecording(event: { audio_path?: string }, path: string) {
+    event.audio_path = path;
+  }
+  end(reason:"completed" | "student_ended" | "connection_lost" | "expired", now = Date.now()) {
+    this.events.push({ type: "ended", reason, at_ms: this.at(now) });
+    return this.events.slice(-400);
+  }
+}

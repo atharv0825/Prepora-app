@@ -15,6 +15,7 @@ const items = [
   { label: "Listening", href: routes.listening },
   { label: "Writing", href: routes.writing },
   { label: "Speaking", href: routes.speaking },
+  { label: "Mock test", href: routes.mock },
 ] as const;
 
 export function AppNav() {

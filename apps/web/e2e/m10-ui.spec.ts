@@ -1,0 +1,219 @@
+import { expect, test, type BrowserContext, type WebSocketRoute } from "@playwright/test";
+import { ONBOARDED, adminClient, createTestUser, deleteTestUser, type TestUser } from "./support/local-supabase";
+
+// M10-F1..F4 in the browser.
+//   F1  the "new tests left today" note and the limit message (Gold is told about Platinum)
+//   F3  the mock test: start, a finished section is picked up, the banner, giving up
+//   F4  pricing wording
+//   F2  the voice examiner: Gold sees the upgrade; Platinum (with E2E_AI=1: the ai-stub gives a
+//       fake Gemini token and scores) runs a full test against a scripted Gemini Live socket
+//       (page.routeWebSocket), then lands on the scored session.
+
+const stubAi = process.env.E2E_AI === "1";
+const stamp = Math.random().toString(36).slice(2, 8);
+let users: TestUser[] = [];
+const topicIds: string[] = [];
+
+test.use({ permissions: ["microphone"] });
+test.skip(({ isMobile }) => isMobile, "the desktop project covers these flows");
+
+test.afterEach(async () => {
+  const db = adminClient();
+  for (const u of users) {
+    const { data } = await db.storage.from("speaking-audio").list(u.id);
+    if (data?.length) await db.storage.from("speaking-audio").remove(data.map((f) => `${u.id}/${f.name}`));
+    await db.from("mock_tests").delete().eq("user_id", u.id);
+    await db.from("speaking_sessions").delete().eq("user_id", u.id);
+    await db.from("test_attempts").delete().eq("user_id", u.id);
+    await db.from("daily_test_usage").delete().eq("user_id", u.id);
+  }
+  await Promise.all(users.map((u) => deleteTestUser(u)));
+  users = [];
+});
+
+test.afterAll(async () => {
+  const db = adminClient();
+  if (!topicIds.length) return;
+  await db.from("speaking_responses").delete().in("topic_id", topicIds);
+  await db.from("speaking_topics").update({ status: "archived" }).in("id", topicIds);
+  for (const id of [...topicIds].reverse()) await db.from("speaking_topics").delete().eq("id", id);
+});
+
+async function student(context: BrowserContext, baseURL: string, name: string, plan: "free" | "gold" | "platinum") {
+  const u = await createTestUser(name, "user", { ...ONBOARDED, timezone: "UTC" });
+  users.push(u);
+  if (plan !== "free") await adminClient().from("profiles").update({ plan }).eq("id", u.id);
+  await context.addCookies(u.cookies.map((c) => ({ ...c, url: baseURL })));
+  return u;
+}
+
+const today = () => new Date().toISOString().slice(0, 10);
+
+test("F1: tests left today, the limit message with Platinum for Gold; nothing on Free", async ({ page, context, baseURL }) => {
+  const gold = await student(context, baseURL!, "E2E Daily Gold", "gold");
+  await adminClient().from("daily_test_usage").insert({ user_id: gold.id, day: today(), module: "reading", part: 0, used: 2 });
+  await adminClient().from("daily_test_usage").insert({ user_id: gold.id, day: today(), module: "writing", part: 2, used: 1 });
+
+  await page.goto("/app/reading");
+  const note = page.getByTestId("daily-tests");
+  await expect(note).toHaveAttribute("data-left", "0");
+  await expect(note).toContainText("That's today's new Reading tests");
+  await expect(note.getByRole("link", { name: "Platinum gets 4 a day" })).toHaveAttribute("href", "/app/plans");
+
+  await page.goto("/app/listening");
+  await expect(page.getByTestId("daily-tests")).toContainText("2 of 2 new full tests left today");
+  await page.goto("/app/writing");
+  await expect(page.getByTestId("daily-tests")).toContainText("1 of 2 new full tests left today");
+
+  await context.clearCookies();
+  await student(context, baseURL!, "E2E Daily Free", "free");
+  await page.goto("/app/reading");
+  await expect(page.getByRole("heading", { name: "Reading", level: 1 })).toBeVisible();
+  await expect(page.getByTestId("daily-tests")).toHaveCount(0);
+});
+
+test("F4: plans say new full tests a day and the real AI voice examiner", async ({ page }) => {
+  await page.goto("/pricing");
+  await expect(page.getByText("2 new full tests a day in every section").first()).toBeVisible();
+  await expect(page.getByText("4 new full tests a day in every section").first()).toBeVisible();
+  await expect(page.getByText("Real AI voice examiner for Speaking").first()).toBeVisible();
+  await expect(page.getByText(/AI-made|AI-generated/)).toHaveCount(0);
+});
+
+test("F3: mock test — start, a finished section comes back, the banner, give up", async ({ page, context, baseURL }) => {
+  const u = await student(context, baseURL!, "E2E Mock Platinum", "platinum");
+  await page.goto("/app/mock");
+  await expect(page.getByTestId("mock-allowance")).toHaveText("4 of 4 mock tests left this month");
+  await page.getByRole("button", { name: "Start a mock test" }).click();
+  const current = page.getByTestId("mock-current");
+  await expect(current.locator("[data-module=listening]")).toHaveAttribute("data-state", "current");
+  await expect(current.getByRole("link", { name: "Take a Listening test" })).toHaveAttribute("href", "/app/pick/listening_test");
+
+  // The student takes a Listening test on its own page (here: saved directly) and comes back.
+  await adminClient().from("test_attempts").insert({ user_id: u.id, module: "listening", test_id: crypto.randomUUID(), raw_score: 32, band: 7.5, created_at: new Date(Date.now() + 1000).toISOString() });
+  await page.goto("/app/reading");
+  await expect(page.getByTestId("mock-banner")).toContainText("You have a mock test in progress.");
+  await page.getByTestId("mock-banner").getByRole("link", { name: "Back to the mock test" }).click();
+  await expect(current.locator("[data-module=listening]")).toHaveAttribute("data-state", "done");
+  await expect(current.locator("[data-module=listening]")).toContainText("7.5");
+  await expect(current.locator("[data-module=reading]")).toHaveAttribute("data-state", "current");
+
+  await page.getByRole("button", { name: "Give up this mock test" }).click();
+  await page.getByRole("button", { name: "Give up", exact: true }).click();
+  await expect(page.getByTestId("mock-allowance")).toHaveText("3 of 4 mock tests left this month");
+  await expect(page.getByTestId("mock-banner")).toHaveCount(0);
+});
+
+test("F3: Free sees that mock tests are part of the paid plans", async ({ page, context, baseURL }) => {
+  await student(context, baseURL!, "E2E Mock Free", "free");
+  await page.goto("/app/mock");
+  await expect(page.getByText("Full mock tests are part of Gold and Platinum.")).toBeVisible();
+  await expect(page.getByRole("button", { name: "Start a mock test" })).toHaveCount(0);
+});
+
+test("F2: Gold sees the voice examiner as a Platinum feature", async ({ page, context, baseURL }) => {
+  await student(context, baseURL!, "E2E Live Gold", "gold");
+  await page.goto("/app/speaking");
+  const card = page.getByTestId("live-examiner-card");
+  await expect(card).toContainText("Part of Platinum");
+  await page.goto("/app/speaking/live");
+  await expect(page.getByTestId("live-upgrade")).toContainText("part of Platinum");
+});
+
+/** A scripted Gemini Live: answers the app's signals and plays an examiner who asks questions. */
+function fakeGemini(ws: WebSocketRoute, seen: string[]) {
+  const silence = Buffer.alloc(2400).toString("base64"); // 50 ms of 24 kHz PCM
+  let part = 0;
+  let q = 0;
+  let timer: ReturnType<typeof setTimeout> | null = null;
+  const turn = (text: string) => {
+    ws.send(JSON.stringify({ serverContent: { modelTurn: { parts: [{ inlineData: { mimeType: "audio/pcm;rate=24000", data: silence } }] }, outputTranscription: { text } } }));
+    ws.send(JSON.stringify({ serverContent: { turnComplete: true } }));
+  };
+  // Parts 1 and 3: the "student" answers for 2.5 s, then the examiner asks the next question.
+  const nextLater = () => {
+    const mine = part;
+    timer = setTimeout(() => {
+      if (part !== mine) return;
+      ws.send(JSON.stringify({ serverContent: { inputTranscription: { text: "This is my answer." } } }));
+      turn(`Question ${++q}?`);
+      nextLater();
+    }, 2500);
+  };
+  ws.onMessage((raw) => {
+    const m = JSON.parse(String(raw));
+    if (m.setup) return void ws.send(JSON.stringify({ setupComplete: {} }));
+    const text: string | undefined = m.clientContent?.turns?.[0]?.parts?.[0]?.text;
+    if (!text) return; // microphone audio
+    seen.push(text);
+    if (timer) clearTimeout(timer);
+    if (text === "[BEGIN PART 1]") {
+      part = 1;
+      turn(`Hello. Question ${++q}?`);
+      nextLater();
+    } else if (text === "[BEGIN PART 2]") {
+      part = 2;
+      turn("Here is your topic.");
+    } else if (text === "[PREPARATION OVER]") {
+      turn("Please start speaking now.");
+    } else if (text === "[BEGIN PART 3]") {
+      part = 3;
+      turn(`Thank you. Question ${++q}?`);
+      nextLater();
+    } else if (text === "[END TEST]") {
+      part = 4;
+      turn("That is the end of the Speaking test.");
+    }
+  });
+}
+
+test("F2: Platinum takes a full test with the live examiner, scored at the end", async ({ page, context, baseURL }) => {
+  test.skip(!stubAi, "needs the ai-stub (E2E_AI=1) for the token and the scoring");
+  test.setTimeout(180_000);
+  const db = adminClient();
+  const one = async (row: Record<string, unknown>) => {
+    const { data, error } = await db.from("speaking_topics").insert(row as never).select("id").single();
+    if (error) throw error;
+    topicIds.push(data.id);
+    return data.id as string;
+  };
+  await one({ part: 1, title: `E2E live hometown ${stamp}`, questions: ["Where is your hometown?", "Do you like it?", "Has it changed?", "Will you stay?"], status: "published" });
+  const card = await one({ part: 2, title: `E2E live a teacher ${stamp}`, cue_card_points: ["who", "what they taught", "why you remember them"], status: "published" });
+  await one({ part: 3, title: `E2E live education ${stamp}`, parent_topic_id: card, questions: ["What makes a good teacher?", "Should teachers earn more?", "Will AI replace teachers?", "Why?"], status: "published" });
+
+  const u = await student(context, baseURL!, "E2E Live Platinum", "platinum");
+  const { error: grant } = await db.from("credit_buckets").insert({ user_id: u.id, source: "admin", granted: 200, remaining: 200 });
+  if (grant) throw grant;
+  const seen: string[] = [];
+  await page.routeWebSocket(/generativelanguage\.googleapis\.com/, (ws) => fakeGemini(ws, seen));
+
+  await page.goto("/app/speaking/live");
+  await page.getByRole("button", { name: "Start the test" }).click();
+  // The mic check (Chromium's fake microphone).
+  await page.getByRole("button", { name: "Allow microphone" }).click();
+  await page.getByRole("button", { name: "Continue" }).click({ timeout: 30_000 });
+
+  const live = page.getByTestId("live-test");
+  await expect(live).toHaveAttribute("data-part", "1", { timeout: 30_000 });
+  // Five Part 1 answers, then the app moves on to Part 2 by itself.
+  await expect(live).toHaveAttribute("data-part", "2", { timeout: 40_000 });
+  await expect(page.getByTestId("live-card")).toContainText("E2E live a teacher");
+  await expect(live).toHaveAttribute("data-floor", "prep");
+  await page.getByRole("button", { name: "I'm ready" }).click();
+  await expect(live).toHaveAttribute("data-floor", "long_turn");
+  await page.waitForTimeout(2500);
+  await page.getByRole("button", { name: "I've finished" }).click();
+  await expect(live).toHaveAttribute("data-part", "3");
+  await expect(page.getByTestId("live-captions")).toContainText("Examiner:");
+
+  // After five Part 3 answers the test ends; answers are uploaded and the three parts scored.
+  await page.waitForURL(/\/app\/speaking\/sessions\//, { timeout: 120_000 });
+  await expect(page.getByRole("heading", { name: "Full test results" })).toBeVisible();
+  expect(seen).toEqual(["[BEGIN PART 1]", "[BEGIN PART 2]", "[PREPARATION OVER]", "[BEGIN PART 3]", "[END TEST]"]);
+
+  const { data: session } = await db.from("speaking_sessions").select("status, live_ended_reason, live_transcript").eq("user_id", u.id).single();
+  expect(session?.status).toBe("completed");
+  expect(session?.live_ended_reason).toBe("completed");
+  const events = session?.live_transcript as { type: string; audio_path?: string }[];
+  expect(events.filter((e) => e.type === "student" && e.audio_path).length).toBeGreaterThanOrEqual(9);
+});

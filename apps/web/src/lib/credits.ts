@@ -16,6 +16,7 @@ import {
   isCreditErrorCode,
 } from "@prepora/shared/api/credits";
 import type { ApiErrorBody } from "@prepora/shared/api/errors";
+import { PLATINUM_DAILY_TESTS } from "@prepora/shared/api/daily-tests";
 import { daysBetween, localDate } from "./onboarding";
 import { routes } from "./routes";
 
@@ -223,6 +224,9 @@ export const CreditErrorDetails = z
     type: z.enum(["reading_tests", "listening_tests", "practice_sessions", "mock_tests"]),
     used: z.number(),
     limit: z.number(),
+    /** daily_tests_reached (M10-B1). */
+    module: z.enum(["reading", "listening", "writing", "speaking"]),
+    resets_at: z.string(),
   })
   .partial();
 export type CreditErrorDetails = z.infer<typeof CreditErrorDetails>;
@@ -277,5 +281,22 @@ export function creditErrorView(error: CreditError): CreditErrorView {
         detail: d.feature ? `${featureLabels[d.feature]} isn't included in your plan.` : null,
         actions: [upgrade(true)],
       };
+    case "daily_tests_reached": {
+      // Gold (fewer than Platinum's 4) is told about Platinum; Platinum just waits for tomorrow.
+      const more = d.limit != null && d.limit < PLATINUM_DAILY_TESTS ? ` Platinum gets ${PLATINUM_DAILY_TESTS} a day.` : "";
+      const done = d.limit != null ? `You've done ${d.limit} of ${d.limit} today. ` : "";
+      const resets = d.resets_at ? `More from ${resetTimeText(d.resets_at)}.` : "More tomorrow.";
+      // Platinum is the top plan: nothing to buy. Unknown limit: still offer the plans.
+      const top = d.limit != null && d.limit >= PLATINUM_DAILY_TESTS;
+      return { title, body, detail: `${done}${resets}${more}`, actions: top ? [] : [upgrade(more !== "")] };
+    }
   }
+}
+
+/** "midnight" or "5:30 am": when today's new tests come back, in the student's own clock. */
+export function resetTimeText(resetsAt: string, timeZone?: string): string {
+  const d = new Date(resetsAt);
+  if (Number.isNaN(d.getTime())) return "tomorrow";
+  const text = new Intl.DateTimeFormat("en-GB", { hour: "numeric", minute: "2-digit", hour12: true, timeZone }).format(d).toLowerCase();
+  return text === "12:00 am" ? "midnight" : text;
 }

@@ -1,0 +1,197 @@
+import type { Metadata } from "next";
+import Link from "next/link";
+import { Check } from "lucide-react";
+import { cn } from "cn";
+import { buttonVariants } from "@prepora/ui/components/button";
+import { MockTest } from "@prepora/shared/api/mock-test";
+import { MOCK_MINUTES, type MockModule, mockModules } from "@prepora/shared/ielts/mock-test";
+import { AbandonMockTest, MockElapsed, StartMockTest } from "@/components/mock/mock-controls";
+import { formatDate } from "@/lib/credits";
+import { testTypeLabel } from "@/lib/dashboard";
+import { validTimeZone } from "@/lib/onboarding";
+import { pickPath, routes, speakingPartPath } from "@/lib/routes";
+import { createClient } from "@/lib/supabase/server";
+import { getAccount, getMyCredits } from "@/lib/supabase/session";
+
+export const metadata: Metadata = { title: "Mock test · Prepora", robots: { index: false } };
+
+const TITLES: Record<MockModule, string> = { listening: "Listening", reading: "Reading", writing: "Writing", speaking: "Speaking" };
+
+type Step = { label: string; href: string; note?: string };
+
+/** What to open for a section. Each opens a test the student hasn't done (Pick for me). */
+function stepsFor(module: MockModule, opts: { testType: string; platinum: boolean }): Step[] {
+  switch (module) {
+    case "listening":
+      return [{ label: "Take a Listening test", href: pickPath("listening_test"), note: "Choose exam mode: each recording plays once." }];
+    case "reading":
+      return [{ label: `Take a ${opts.testType} Reading test`, href: pickPath("reading_test") }];
+    case "writing":
+      return [
+        { label: "Task 1 (20 minutes)", href: pickPath("writing_t1") },
+        { label: "Task 2 (40 minutes)", href: pickPath("writing_t2") },
+      ];
+    case "speaking":
+      return opts.platinum
+        ? [{ label: "Full test with the AI voice examiner", href: routes.speakingLive }]
+        : [
+            { label: "Part 1", href: pickPath("speaking_p1") },
+            { label: "Part 2", href: pickPath("speaking_p2") },
+            { label: "Part 3", href: speakingPartPath(2), note: "Open the card you just answered and choose Part 3." },
+          ];
+  }
+}
+
+// M10-F3: the full mock test. Listening → Reading → Writing → Speaking, each taken on its usual
+// page; this page picks up finished sections by itself (advance_my_mock_test, in order, only
+// results from after the start) and shows the overall band at the end. Uses one of the month's
+// mock tests (Gold 2, Platinum 4).
+export default async function MockTestPage() {
+  const account = await getAccount();
+  if (!account) return null;
+  const timeZone = validTimeZone(account.profile?.timezone);
+  const testType = account.profile?.test_type === "general" ? "general" : "academic";
+  const supabase = await createClient();
+
+  const [{ data: advanced, error }, credits, { data: past }] = await Promise.all([
+    supabase.rpc("advance_my_mock_test"),
+    getMyCredits(),
+    supabase
+      .from("mock_tests")
+      .select("id, test_type, listening_band, reading_band, writing_band, speaking_band, overall_band, finished_at")
+      .eq("status", "completed")
+      .order("finished_at", { ascending: false })
+      .limit(10),
+  ]);
+  if (error) console.error("advance_my_mock_test failed", error.code, error.message);
+  const parsed = advanced ? MockTest.safeParse(advanced) : null;
+  const current = parsed?.success ? parsed.data : null;
+
+  const plan = credits?.plan ?? account.profile?.plan ?? "free";
+  const allowance = credits?.allowances.find((a) => a.type === "mock_tests");
+  const left = allowance ? Math.max(0, allowance.limit - allowance.used) : 0;
+  const latest = past?.[0];
+  const bandOf = (m: MockModule) => (current ? current[`${m}_band`] : null);
+  const stage = current ? mockModules.find((m) => bandOf(m) === null) ?? null : null;
+
+  return (
+    <div className="mx-auto flex w-full max-w-4xl flex-col gap-8 pb-16">
+      <div className="flex flex-col gap-2">
+        <h1 className="text-h1">Full mock test</h1>
+        <p className="max-w-2xl text-muted-foreground">
+          All four sections in exam order: Listening, Reading, Writing, then Speaking. Take each one on its usual page; your results come back here and make an
+          overall band at the end.
+        </p>
+      </div>
+
+      {current ? (
+        <section aria-label="Your mock test" className="flex flex-col gap-4 rounded-3xl border border-foreground/5 bg-card p-6 sm:p-8" data-testid="mock-current">
+          <div className="flex flex-wrap items-baseline justify-between gap-3">
+            <h2 className="text-h3">{testTypeLabel(current.test_type)} mock test</h2>
+            <p className="text-sm text-muted-foreground">
+              Started {formatDate(new Date(current.started_at), timeZone)} · <MockElapsed since={current.started_at} />
+            </p>
+          </div>
+          <ol className="flex flex-col gap-3">
+            {mockModules.map((m, i) => {
+              const band = bandOf(m);
+              const now = stage === m;
+              return (
+                <li
+                  key={m}
+                  data-module={m}
+                  data-state={band !== null ? "done" : now ? "current" : "next"}
+                  className={cn("flex flex-col gap-3 rounded-2xl border p-4", now ? "border-primary bg-secondary/40" : "border-foreground/5")}
+                >
+                  <div className="flex items-center justify-between gap-3">
+                    <p className="font-medium">
+                      {i + 1}. {TITLES[m]} <span className="font-normal text-muted-foreground">· about {MOCK_MINUTES[m]} min</span>
+                    </p>
+                    {band !== null ? (
+                      <span className="flex items-center gap-1.5 text-lg font-semibold tabular-nums">
+                        <Check className="size-4 text-primary" aria-hidden />
+                        {band.toFixed(1)}
+                      </span>
+                    ) : (
+                      <span className="text-sm text-muted-foreground">{now ? "Now" : "Later"}</span>
+                    )}
+                  </div>
+                  {now && (
+                    <div className="flex flex-col gap-2">
+                      <div className="flex flex-wrap gap-2">
+                        {stepsFor(m, { testType: testTypeLabel(current.test_type) ?? "", platinum: plan === "platinum" }).map((s) => (
+                          <Link key={s.label} href={s.href} className={buttonVariants({ size: "sm" })}>
+                            {s.label}
+                          </Link>
+                        ))}
+                      </div>
+                      {stepsFor(m, { testType: "", platinum: plan === "platinum" })
+                        .filter((s) => s.note)
+                        .map((s) => (
+                          <p key={s.label} className="text-sm text-muted-foreground">
+                            {s.note}
+                          </p>
+                        ))}
+                      <p className="text-sm text-muted-foreground">When you finish, come back to this page: it picks up your result.</p>
+                    </div>
+                  )}
+                </li>
+              );
+            })}
+          </ol>
+          <AbandonMockTest id={current.id} />
+        </section>
+      ) : (
+        <section aria-label="Start" className="flex flex-col gap-4 rounded-3xl border border-foreground/5 bg-card p-6 sm:p-8">
+          <h2 className="text-h3">{testTypeLabel(testType)} mock test</h2>
+          <p className="text-sm text-muted-foreground">
+            About 2 h 45 min in all. Take it in one sitting if you can, as on exam day. Each section is a new test you haven&apos;t done.
+          </p>
+          {allowance && allowance.limit > 0 ? (
+            <>
+              <p className="text-sm" data-testid="mock-allowance">
+                {left} of {allowance.limit} mock tests left this month
+              </p>
+              <StartMockTest testType={testType} disabled={left === 0} />
+            </>
+          ) : (
+            <p className="text-sm">
+              Full mock tests are part of Gold and Platinum.{" "}
+              <Link href={routes.upgrade} className="font-medium underline underline-offset-4">
+                See plans
+              </Link>
+            </p>
+          )}
+        </section>
+      )}
+
+      {latest && (
+        <section aria-label="Results" className="flex flex-col gap-3">
+          <h2 className="text-h3">Your results</h2>
+          <ul className="flex flex-col divide-y divide-foreground/5 rounded-2xl border border-foreground/5 bg-card">
+            {(past ?? []).map((t) => (
+              <li key={t.id} className="flex flex-wrap items-center justify-between gap-3 p-4 text-sm" data-testid="mock-result">
+                <span className="flex flex-col">
+                  <span className="font-medium">
+                    {testTypeLabel(t.test_type)} · {t.finished_at ? formatDate(new Date(t.finished_at), timeZone) : ""}
+                  </span>
+                  <span className="text-muted-foreground">
+                    Listening {Number(t.listening_band).toFixed(1)} · Reading {Number(t.reading_band).toFixed(1)} · Writing {Number(t.writing_band).toFixed(1)} ·
+                    Speaking {Number(t.speaking_band).toFixed(1)}
+                  </span>
+                </span>
+                <span className="flex flex-col items-end">
+                  <span className="text-2xl font-semibold tabular-nums">{Number(t.overall_band).toFixed(1)}</span>
+                  <span className="text-xs text-muted-foreground">overall</span>
+                </span>
+              </li>
+            ))}
+          </ul>
+          <p className="text-sm text-muted-foreground">
+            The overall band is the average of the four sections, rounded as IELTS does. Writing counts Task 2 twice as much as Task 1.
+          </p>
+        </section>
+      )}
+    </div>
+  );
+}

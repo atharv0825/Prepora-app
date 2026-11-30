@@ -44,7 +44,7 @@ const plans = [
     features: [
       "220 AI credits a month",
       "4 new full tests a day in every section",
-      "Live AI voice examiner for Speaking",
+      "Real AI voice examiner for Speaking",
       "4 full mock tests a month",
     ],
     variant: "inverted" as const,

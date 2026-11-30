@@ -3,6 +3,7 @@ import Link from "next/link";
 import { Camera, FileText, PenLine } from "lucide-react";
 import { CompletionBar } from "@/components/practice/completion-bar";
 import { PracticeHeader } from "@/components/practice/page-header";
+import { DailyTestsNote } from "@/components/practice/daily-tests-note";
 import { GroupCard } from "@/components/practice/group-card";
 import { BandTrend } from "@/components/writing/band-trend";
 import { formatDate } from "@/lib/credits";
@@ -82,6 +83,7 @@ export default async function WritingListPage({ searchParams }: PageProps<"/app/
           )}
         </p>
       </PracticeHeader>
+      <DailyTestsNote module="writing" />
 
 
       {/* Task 1 and Task 2 side by side; each opens its own page of topics (same filter). */}

@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { Headphones } from "lucide-react";
 import { CompletionBar } from "@/components/practice/completion-bar";
 import { PracticeHeader } from "@/components/practice/page-header";
+import { DailyTestsNote } from "@/components/practice/daily-tests-note";
 import { PracticeCard } from "@/components/practice/practice-card";
 import { PickCard } from "@/components/practice/pick-card";
 import { AttemptHistory } from "@/components/reading/reading-results";
@@ -67,6 +68,7 @@ export default async function ListeningListPage() {
       >
         <p>Four recorded parts and 40 questions. Exam mode plays each part once, as on test day; practice mode lets you replay.</p>
       </PracticeHeader>
+      <DailyTestsNote module="listening" />
 
       <section aria-label="Tests">
         {!tests?.length ? (

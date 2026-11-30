@@ -142,7 +142,7 @@ export function PlanPicker({
                 )}
                 <Feature>{p.limits.mock_tests > 0 ? `${p.limits.mock_tests} full mock tests a month` : "No full mock tests"}</Feature>
                 {p.limits.ocr && <Feature>Handwritten essays from a photo</Feature>}
-                {p.limits.premium_voice && <Feature>Live AI voice examiner for Speaking</Feature>}
+                {p.limits.premium_voice && <Feature>Real AI voice examiner for Speaking</Feature>}
               </ul>
 
               {running ? (

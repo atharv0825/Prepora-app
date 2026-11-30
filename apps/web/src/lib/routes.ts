@@ -33,6 +33,8 @@ export const routes = {
   writing: "/app/writing", // M6-F1/F4: task list (+ ?type=academic|general|all), history and band trend
   speaking: "/app/speaking", // M7-F2/M8-F3: Parts 1–3 practice and the student's answers
   plan: "/app/plan", // M8.7-F2: the student's study plan
+  mock: "/app/mock", // M10-F3: the full mock test (all four sections in order)
+  speakingLive: "/app/speaking/live", // M10-F2: the live AI voice examiner (Platinum)
   privacy: "/privacy",
   terms: "/terms",
   pricingPage: "/pricing", // every product and price, public

@@ -136,8 +136,8 @@ describe("CreditBalance", () => {
 });
 
 describe("credit errors", () => {
-  it("recognises the four codes", () => {
-    expect(creditErrorCodes).toEqual(["insufficient_credits", "daily_cap_reached", "allowance_exceeded", "feature_not_in_plan"]);
+  it("recognises the five codes", () => {
+    expect(creditErrorCodes).toEqual(["insufficient_credits", "daily_cap_reached", "allowance_exceeded", "feature_not_in_plan", "daily_tests_reached"]);
     expect(isCreditErrorCode("daily_cap_reached")).toBe(true);
     expect(isCreditErrorCode("DAILY_CAP_REACHED")).toBe(false);
     expect(isCreditErrorCode("forbidden")).toBe(false);

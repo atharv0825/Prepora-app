@@ -581,6 +581,7 @@ export type Database = {
           reading_attempt_id: string | null
           reading_band: number | null
           speaking_band: number | null
+          speaking_part_session_ids: string[] | null
           speaking_session_id: string | null
           started_at: string
           status: Database["public"]["Enums"]["mock_test_status"]
@@ -600,6 +601,7 @@ export type Database = {
           reading_attempt_id?: string | null
           reading_band?: number | null
           speaking_band?: number | null
+          speaking_part_session_ids?: string[] | null
           speaking_session_id?: string | null
           started_at?: string
           status?: Database["public"]["Enums"]["mock_test_status"]
@@ -619,6 +621,7 @@ export type Database = {
           reading_attempt_id?: string | null
           reading_band?: number | null
           speaking_band?: number | null
+          speaking_part_session_ids?: string[] | null
           speaking_session_id?: string | null
           started_at?: string
           status?: Database["public"]["Enums"]["mock_test_status"]
@@ -1789,6 +1792,7 @@ export type Database = {
           waiting: number
         }[]
       }
+      advance_my_mock_test: { Args: never; Returns: Json }
       allowance_period_start: { Args: never; Returns: string }
       assign_my_study_plan: { Args: { p_restart?: boolean }; Returns: Json }
       billing_apply_event: {

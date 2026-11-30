@@ -21,6 +21,8 @@ export const MockTest = z
     writing_t1_submission_id: id,
     writing_t2_submission_id: id,
     speaking_session_id: id,
+    /** Speaking done part by part: the Part 1, 2 and 3 sessions (else null). */
+    speaking_part_session_ids: z.array(z.uuid()).length(3).nullable(),
     listening_band: band.nullable(),
     reading_band: band.nullable(),
     writing_band: band.nullable(),

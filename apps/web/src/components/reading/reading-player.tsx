@@ -120,7 +120,7 @@ export function ReadingPlayer({ payload }: { payload: ReadingTestPayload }) {
     }
     setSubmitting(false);
     // Allowance refusals open their own dialog (useCredits().run); say something for the rest.
-    if (result.error.code !== "allowance_exceeded") setError(`Your answers couldn't be sent: ${result.error.message} They're saved on this device; try again.`);
+    if (result.error.code !== "allowance_exceeded" && result.error.code !== "daily_tests_reached") setError(`Your answers couldn't be sent: ${result.error.message} They're saved on this device; try again.`);
   }, [draft, key, payload.test.id, router, run, submitting]);
 
   // The clock. At 0 the answers are sent once, as in the test.

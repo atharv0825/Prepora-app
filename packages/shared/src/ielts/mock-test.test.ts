@@ -40,6 +40,7 @@ describe("mock test state machine (M10-C1)", () => {
       writing_t1_submission_id: null,
       writing_t2_submission_id: null,
       speaking_session_id: null,
+      speaking_part_session_ids: null,
       listening_band: 7,
       reading_band: null,
       writing_band: null,

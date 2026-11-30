@@ -220,6 +220,9 @@ export async function handleStub(req: Request, enabled: boolean): Promise<Respon
 
   if (new URL(req.url).pathname.endsWith("text:synthesize") || body.audioConfig) return speech(body);
 
+  // Gemini Live short-lived token (M10-B3): a fake one, so examiner-live can be tested end to end.
+  if (new URL(req.url).pathname.endsWith("/auth_tokens")) return json({ name: `auth_tokens/stub-${crypto.randomUUID()}` }, 200);
+
   if (new URL(req.url).pathname.endsWith(":generateContent") || body.contents) {
     const system = (body.systemInstruction?.parts ?? []).map((p) => p.text ?? "").join("\n");
     const parts = (body.contents ?? []).flatMap((c) => c.parts ?? []);

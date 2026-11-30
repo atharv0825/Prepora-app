@@ -91,6 +91,8 @@ export const creditErrorCodes = [
   "daily_cap_reached",
   "allowance_exceeded",
   "feature_not_in_plan",
+  // Daily full tests (M10-B1, daily-tests.ts): shown in the same dialog.
+  "daily_tests_reached",
 ] as const satisfies readonly ApiErrorCode[];
 export type CreditErrorCode = (typeof creditErrorCodes)[number];
 export const CreditErrorCode = z.enum(creditErrorCodes);
@@ -108,6 +110,7 @@ export const creditErrorStatus: Record<CreditErrorCode, number> = {
   daily_cap_reached: 429,
   allowance_exceeded: 402,
   feature_not_in_plan: 403,
+  daily_tests_reached: 429,
 };
 
 /** What the student sees (dialogs in M3-F3). Short, and says what they can do next. */
@@ -127,6 +130,10 @@ export const creditErrorMessages: Record<CreditErrorCode, { title: string; body:
   feature_not_in_plan: {
     title: "Not in your plan",
     body: "This feature is part of a higher plan. Upgrade to unlock it.",
+  },
+  daily_tests_reached: {
+    title: "That's today's new tests",
+    body: "You've done today's new full tests in this section. Tests you've done before are still open.",
   },
 };
 

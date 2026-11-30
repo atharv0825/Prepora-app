@@ -11,9 +11,11 @@
 //   401 unauthorized           no session
 //   403 forbidden              the test needs a higher plan (details: { min_plan })
 //   404 not_found              no such published test
-//   402 allowance_exceeded     this month's Reading tests are used (details: AllowanceResult fields)
+//   402 allowance_exceeded     Free: this month's Reading tests are used (details: AllowanceResult fields)
+//   429 daily_tests_reached    paid plans: today's new Reading tests are used (details: DailyTestResult fields, M10-B1)
 import { z } from "zod";
 import { AllowanceUsage } from "./credits";
+import { DailyTestUsage } from "./daily-tests";
 import { ReadingQuestionTypeSchema, ReadingResponse } from "../ielts/reading";
 
 export const GradeTestRequest = z
@@ -57,8 +59,10 @@ export const GradeTestResponse = z
     total: z.number().int().min(1).max(40),
     band: z.number().min(0).max(9).multipleOf(0.5),
     results: z.array(QuestionResult),
-    /** The Reading allowance after this test. */
-    allowance: AllowanceUsage,
+    /** Free: the monthly Reading allowance after this test; null on paid plans. */
+    allowance: AllowanceUsage.nullable(),
+    /** Paid plans: today's new Reading tests after this one (M10-B1); null on Free. */
+    daily_tests: DailyTestUsage.nullable(),
   })
   .strict();
 export type GradeTestResponse = z.infer<typeof GradeTestResponse>;

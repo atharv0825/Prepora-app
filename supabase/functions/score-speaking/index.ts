@@ -27,6 +27,7 @@ import { errors, HttpError } from "../_shared/errors.ts";
 import type { DbClient } from "../_shared/auth.ts";
 import type { Json } from "../_shared/db.ts";
 import { createHandler } from "../_shared/handler.ts";
+import { checkDailyTest, dailyTestsErrorFrom } from "../_shared/daily_tests.ts";
 import { AiCallError, type AiUsage, withCredits } from "../_shared/credits.ts";
 import { aiConfigured, aiModel, generateJson } from "../_shared/ai.ts";
 import { sniffAudioType, STT_MODEL, sttConfigured, transcribe } from "../_shared/stt.ts";
@@ -133,6 +134,9 @@ Deno.serve(
         card = parent ? { title: parent.title, points: parent.cue_card_points ?? [] } : null;
       }
 
+      // Paid plans: today's new topics in this part (M10-B1), before spending.
+      await checkDailyTest(db, userId, "speaking", input.part, topic.id);
+
       // The recordings: Part 2 has one; Parts 1 and 3 one per answer. All checked before spending.
       const clips = input.part === 2 ? [{ question: topic.title, audio_path: input.audio_path }] : input.answers;
       if (clips.some((c) => !isOwnPath(userId, c.audio_path))) {
@@ -219,6 +223,8 @@ Deno.serve(
             feedback: feedback as unknown as Json,
             prompt_version: request.version,
           });
+          const daily = dailyTestsErrorFrom(error);
+          if (daily) throw daily;
           if (error?.code === "23505") throw new AiCallError("this part was scored meanwhile", usage);
           if (error) throw new AiCallError(`speaking_responses insert: ${error.code} ${error.message}`, usage);
 

@@ -58,7 +58,17 @@ export type DailyTests = z.infer<typeof DailyTests>;
 
 /** use_daily_test(user_id, module) (M10-B1). Errors are values, so the Edge Function maps them. */
 export const DailyTestResult = z.discriminatedUnion("ok", [
-  z.object({ ok: z.literal(true), module: PracticeModule, used: count, limit: count, resets_at: z.iso.datetime({ offset: true }) }).strict(),
+  z
+    .object({
+      ok: z.literal(true),
+      /** False when nothing was counted: a repeat, a plan without a daily limit (limit 0), or a dry check. */
+      counted: z.boolean(),
+      module: PracticeModule,
+      used: count,
+      limit: count,
+      resets_at: z.iso.datetime({ offset: true }),
+    })
+    .strict(),
   z
     .object({
       ok: z.literal(false),

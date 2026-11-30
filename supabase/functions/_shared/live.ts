@@ -1,0 +1,117 @@
+// The live AI voice examiner (M10-B3): request schemas (copies of packages/shared/src/api/
+// examiner-live.ts, checked by tests/contract.test.ts) and the Gemini Live short-lived token.
+//
+// Token: POST {Gemini base, v1beta}/auth_tokens with the API key in x-goog-api-key. The body's
+// bidiGenerateContentSetup fixes the whole Live session (model, voice, instructions,
+// transcription), so the browser can only connect, not reconfigure. The token string is `name`;
+// the browser opens the Live WebSocket with it (?access_token=…). One use; new sessions must
+// start within NEW_SESSION_SECONDS; it stops working after LIVE_SESSION_MINUTES.
+// Model and voice come from GEMINI_LIVE_MODEL / GEMINI_LIVE_VOICE (defaults below), so a model
+// rename doesn't need a deploy of code.
+
+import { z } from "./deps.ts";
+import { geminiApiBase } from "./ai_gemini.ts";
+import { SpeakingAudioPath } from "./speaking_schemas.ts";
+
+export const LIVE_SESSION_MINUTES = 20;
+export const MAX_LIVE_EVENTS = 400;
+export const NEW_SESSION_SECONDS = 120;
+export const DEFAULT_LIVE_MODEL = "gemini-3.8-live";
+export const DEFAULT_LIVE_VOICE = "Kore";
+
+const part = z.union([z.literal(1), z.literal(2), z.literal(3)]);
+const atMs = z.number().int().min(0).max(LIVE_SESSION_MINUTES * 60_000);
+const text = z.string().trim().min(1).max(5000);
+
+export const LiveTranscriptEvent = z.discriminatedUnion("type", [
+  z.object({ type: z.literal("part_started"), part, at_ms: atMs }).strict(),
+  z.object({ type: z.literal("examiner"), part, text, at_ms: atMs }).strict(),
+  z.object({ type: z.literal("student"), part, text, at_ms: atMs, audio_path: SpeakingAudioPath.optional() }).strict(),
+  z.object({ type: z.literal("ended"), reason: z.enum(["completed", "student_ended", "connection_lost", "expired"]), at_ms: atMs }).strict(),
+]);
+export type LiveTranscriptEvent = z.infer<typeof LiveTranscriptEvent>;
+export type EndReason = Extract<LiveTranscriptEvent, { type: "ended" }>["reason"];
+
+export function liveSessionRefunds(reason: EndReason): boolean {
+  return reason === "connection_lost" || reason === "expired";
+}
+
+const Start = z.object({ action: z.literal("start"), session_id: z.uuid() }).strict();
+const Finish = z
+  .object({
+    action: z.literal("finish"),
+    session_id: z.uuid(),
+    reservation_id: z.uuid(),
+    events: z.array(LiveTranscriptEvent).min(1).max(MAX_LIVE_EVENTS),
+  })
+  .strict()
+  .superRefine((r, ctx) => {
+    if (r.events.at(-1)?.type !== "ended") ctx.addIssue({ code: "custom", path: ["events"], message: "The last event must be ended" });
+    r.events.forEach((e, i) => {
+      const prev = r.events[i - 1];
+      if (prev && e.at_ms < prev.at_ms) ctx.addIssue({ code: "custom", path: ["events", i, "at_ms"], message: "Events must be in time order" });
+      if (e.type === "ended" && i !== r.events.length - 1) ctx.addIssue({ code: "custom", path: ["events", i], message: "Only the last event can be ended" });
+      if (prev && "part" in e && "part" in prev && e.part < prev.part) ctx.addIssue({ code: "custom", path: ["events", i, "part"], message: "Parts go 1 → 2 → 3" });
+    });
+  });
+export const ExaminerLiveInput = z.discriminatedUnion("action", [Start, Finish]);
+export type ExaminerLiveInput = z.infer<typeof ExaminerLiveInput>;
+
+export interface LiveConfig {
+  apiKey: string;
+  model: string;
+  voice: string;
+}
+
+/** The live settings from the environment, or null when GEMINI_API_KEY isn't set. */
+export function liveConfig(): LiveConfig | null {
+  const apiKey = Deno.env.get("GEMINI_API_KEY");
+  if (!apiKey) return null;
+  return {
+    apiKey,
+    model: Deno.env.get("GEMINI_LIVE_MODEL") || DEFAULT_LIVE_MODEL,
+    voice: Deno.env.get("GEMINI_LIVE_VOICE") || DEFAULT_LIVE_VOICE,
+  };
+}
+
+/** The token request body: everything about the session is fixed here. */
+export function liveTokenBody(cfg: Pick<LiveConfig, "model" | "voice">, instructions: string, now: Date) {
+  return {
+    uses: 1,
+    expireTime: new Date(now.getTime() + LIVE_SESSION_MINUTES * 60_000).toISOString(),
+    newSessionExpireTime: new Date(now.getTime() + NEW_SESSION_SECONDS * 1000).toISOString(),
+    bidiGenerateContentSetup: {
+      model: `models/${cfg.model}`,
+      generationConfig: {
+        responseModalities: ["AUDIO"],
+        speechConfig: { voiceConfig: { prebuiltVoiceConfig: { voiceName: cfg.voice } } },
+        temperature: 0.6,
+      },
+      systemInstruction: { parts: [{ text: instructions }] },
+      inputAudioTranscription: {},
+      outputAudioTranscription: {},
+      // A full test can pass the audio-only session limit; compression lifts it.
+      contextWindowCompression: { slidingWindow: {} },
+    },
+  };
+}
+
+/** Creates the short-lived token. Throws on any failure (the caller refunds). */
+export async function createLiveToken(
+  cfg: LiveConfig,
+  instructions: string,
+  now: Date = new Date(),
+  fetchFn: typeof fetch = fetch,
+): Promise<{ token: string; expiresAt: string }> {
+  const body = liveTokenBody(cfg, instructions, now);
+  const res = await fetchFn(`${geminiApiBase()}/auth_tokens`, {
+    method: "POST",
+    headers: { "content-type": "application/json", "x-goog-api-key": cfg.apiKey },
+    body: JSON.stringify(body),
+    signal: AbortSignal.timeout(15_000),
+  });
+  if (!res.ok) throw new Error(`Gemini auth_tokens: HTTP ${res.status}`);
+  const data = await res.json().catch(() => null) as { name?: unknown } | null;
+  if (typeof data?.name !== "string" || !data.name) throw new Error("Gemini auth_tokens: no token in the reply");
+  return { token: data.name, expiresAt: body.expireTime };
+}

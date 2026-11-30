@@ -1,6 +1,6 @@
 -- M3-C2: seeded plans and credit costs match the Implementation Plan §2.5. Run: supabase test db
 begin;
-select plan(19);
+select plan(20);
 
 -- Plans
 select results_eq(
@@ -23,23 +23,27 @@ select results_eq(
   'allowances: reading, listening, practice sessions, mock tests');
 
 select results_eq(
-  $$ select id::text, (limits->>'ocr')::bool, (limits->>'ai_gen')::bool, (limits->>'premium_voice')::bool,
-            (limits->>'detailed_feedback')::bool
+  $$ select id::text, (limits->>'ocr')::bool, (limits->>'premium_voice')::bool, (limits->>'detailed_feedback')::bool
      from public.plans order by id $$,
-  $$ values ('free', false, false, false, false), ('gold', true, false, false, true), ('platinum', true, true, true, true) $$,
-  'feature flags: OCR Gold+, generation and natural voice Platinum, detailed feedback Gold+');
+  $$ values ('free', false, false, false), ('gold', true, false, true), ('platinum', true, true, true) $$,
+  'feature flags: OCR Gold+, voice examiner Platinum, detailed feedback Gold+');
+
+select results_eq(
+  $$ select id::text, (limits->>'daily_full_tests')::int from public.plans order by id $$,
+  $$ values ('free', 0), ('gold', 2), ('platinum', 4) $$,
+  'daily full tests per section (M10-C1): Free none (monthly allowances), Gold 2, Platinum 4');
+select ok(not exists (select 1 from public.plans where limits ? 'ai_gen'), 'no AI-generation flag (M10-C2)');
 
 select is((select (limits->>'monthly_credits')::int + (limits->>'welcome_credits')::int from public.plans where id = 'free'),
   18, 'a new Free user starts with 18 credits (M3 exit criterion)');
 
 -- Credit costs
-select is((select count(*) from public.credit_costs), 10::bigint, 'ten AI actions');
+select is((select count(*) from public.credit_costs), 7::bigint, 'seven AI actions (the gen_* ones removed in M10-C2)');
 select ok((select bool_and(is_active) from public.credit_costs), 'all actions active');
 
 select results_eq(
   $$ select action_key, credits from public.credit_costs order by action_key $$,
-  $$ values ('gen_cue_card', 2), ('gen_reading_passage', 5), ('gen_writing_prompt', 1), ('ocr', 1),
-            ('premium_voice', 4), ('speaking_p1', 5), ('speaking_p2', 4), ('speaking_p3', 6),
+  $$ values ('ocr', 1), ('premium_voice', 4), ('speaking_p1', 5), ('speaking_p2', 4), ('speaking_p3', 6),
             ('writing_t1', 4), ('writing_t2', 4) $$,
   'credits per action (§2.5)');
 
@@ -47,13 +51,10 @@ select is((select sum(credits) from public.credit_costs where action_key in ('sp
   15::bigint, 'a full Speaking test (Parts 1–3) costs 15');
 select is((select sum(credits) from public.credit_costs where action_key in ('speaking_p1', 'speaking_p2', 'speaking_p3', 'writing_t1', 'writing_t2')),
   23::bigint, 'a full mock test''s AI parts cost 23');
-select is((select 3 * credits from public.credit_costs where action_key = 'gen_reading_passage'),
-  15, 'a generated 3-passage Reading test costs 15');
 
 select results_eq(
   $$ select action_key, required_feature from public.credit_costs where required_feature is not null order by action_key $$,
-  $$ values ('gen_cue_card', 'ai_gen'), ('gen_reading_passage', 'ai_gen'), ('gen_writing_prompt', 'ai_gen'),
-            ('ocr', 'ocr'), ('premium_voice', 'premium_voice') $$,
+  $$ values ('ocr', 'ocr'), ('premium_voice', 'premium_voice') $$,
   'plan-gated actions name their feature flag');
 select is((select count(*) from public.credit_costs where required_feature is null), 5::bigint,
   'scoring (speaking parts, writing tasks) is open to every plan');

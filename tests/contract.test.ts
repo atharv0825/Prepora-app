@@ -14,6 +14,7 @@ import {
   planFeatures,
   planLimitCounts,
 } from "../packages/shared/src/api/credits";
+import { DAILY_TESTS_CODE, DAILY_TESTS_STATUS } from "../packages/shared/src/api/daily-tests";
 import { MIN_UPGRADE_MINOR, billingErrorCodes, billingErrorStatus, billingEventActions, packSwitchQuote, packUpgradeQuote } from "../packages/shared/src/api/billing";
 import { BILLING_EVENT_ACTIONS, MIN_UPGRADE_MINOR as EDGE_MIN_UPGRADE, packSwitchQuote as edgeSwitchQuote, packUpgradeQuote as edgeQuote } from "../supabase/functions/_shared/billing_events";
 
@@ -63,6 +64,12 @@ describe("frontend ↔ Edge Function contract", () => {
     }
   });
 
+  it("the daily tests status (M10-C1) matches errors.dailyTestsReached", () => {
+    const edge = read("supabase/functions/_shared/errors.ts");
+    const status = edge.match(new RegExp(`new HttpError\\((\\d{3}), "${DAILY_TESTS_CODE}"`))?.[1];
+    expect(Number(status)).toBe(DAILY_TESTS_STATUS);
+  });
+
   it("billing error statuses (M9-C2) match the errors.* helpers", () => {
     const edge = read("supabase/functions/_shared/errors.ts");
     for (const code of billingErrorCodes) {
@@ -98,8 +105,8 @@ describe("frontend ↔ Edge Function contract", () => {
 });
 
 describe("credits contract (M3-C3) ↔ database", () => {
-  it("plan limit keys match plan_limits_valid()", () => {
-    const fn = migrations().match(/create function public\.plan_limits_valid[\s\S]+?\$\$;/)?.[0] ?? "";
+  it("plan limit keys match the latest plan_limits_valid()", () => {
+    const fn = [...migrations().matchAll(/create (?:or replace )?function public\.plan_limits_valid[\s\S]+?\$\$;/g)].at(-1)?.[0] ?? "";
     const arrays = [...fn.matchAll(/unnest\(array\[([^\]]+)\]\)/g)].map((m) =>
       [...m[1]!.matchAll(/'([a-z_]+)'/g)].map((x) => x[1]!),
     );
@@ -108,7 +115,13 @@ describe("credits contract (M3-C3) ↔ database", () => {
 
   it("action keys and their required features match the credit_costs seed", () => {
     const seed = migrations().match(/insert into public\.credit_costs[\s\S]+?on conflict/)?.[0] ?? "";
-    const rows = [...seed.matchAll(/\('([a-z0-9_]+)',\s*'[^']*',\s*\d+,\s*(?:null|'([a-z_]+)')/g)];
+    // Actions a later migration removed (M10-C2: the gen_* ones) don't count.
+    const removed = new Set(
+      [...migrations().matchAll(/delete from public\.credit_costs[^;]*?action_key in \(([^)]+)\)/g)].flatMap((m) =>
+        [...m[1]!.matchAll(/'([a-z0-9_]+)'/g)].map((x) => x[1]!),
+      ),
+    );
+    const rows = [...seed.matchAll(/\('([a-z0-9_]+)',\s*'[^']*',\s*\d+,\s*(?:null|'([a-z_]+)')/g)].filter((r) => !removed.has(r[1]!));
     expect(rows.map((r) => r[1]).sort()).toEqual([...actionKeys].sort());
     const features = [...new Set(rows.map((r) => r[2]).filter(Boolean))].sort();
     expect(features).toEqual([...gatedFeatures].sort());

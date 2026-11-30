@@ -1,5 +1,6 @@
 import {
   BookOpen,
+  Boxes,
   CalendarRange,
   ClipboardList,
   Coins,
@@ -13,7 +14,6 @@ import {
   Receipt,
   ScrollText,
   Settings,
-  Sparkles,
   Users,
 } from "lucide-react";
 
@@ -121,15 +121,15 @@ export const navGroups: NavGroup[] = [
         ],
       },
       {
-        slug: "review-queue",
-        label: "AI review queue",
-        icon: Sparkles,
+        slug: "content-stock",
+        label: "Content stock",
+        icon: Boxes,
         milestone: "M10",
-        summary: "Approve, edit or reject AI-generated content before it's published.",
+        summary: "How many days of new full tests the published content gives a Platinum student (4 a day).",
         features: [
-          "Generated cue cards, writing prompts and reading passages",
-          "Approve / edit / reject",
-          "Publish to everyone or only to the requesting Platinum user",
+          "Published tests per section and test type",
+          "Days of new tests left at 4 a day",
+          "Warning when a section drops below 30 days",
         ],
       },
     ],

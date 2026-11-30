@@ -54,7 +54,7 @@ export const AdminReadingTest = z.object({
     id: z.uuid(),
     test_type: ReadingTestType,
     title: z.string(),
-    source: z.enum(["admin", "ai"]),
+    source: z.literal("admin"),
     status: ContentStatus,
     min_plan: PlanTier,
     published_at: z.string().nullable(),

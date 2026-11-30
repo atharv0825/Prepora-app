@@ -333,6 +333,30 @@ export type Database = {
           },
         ]
       }
+      daily_test_usage: {
+        Row: {
+          day: string
+          module: Database["public"]["Enums"]["practice_module"]
+          updated_at: string
+          used: number
+          user_id: string
+        }
+        Insert: {
+          day: string
+          module: Database["public"]["Enums"]["practice_module"]
+          updated_at?: string
+          used?: number
+          user_id: string
+        }
+        Update: {
+          day?: string
+          module?: Database["public"]["Enums"]["practice_module"]
+          updated_at?: string
+          used?: number
+          user_id?: string
+        }
+        Relationships: []
+      }
       listening_audio_jobs: {
         Row: {
           audio_hash: string
@@ -543,6 +567,102 @@ export type Database = {
           updated_at?: string
         }
         Relationships: []
+      }
+      mock_tests: {
+        Row: {
+          finished_at: string | null
+          id: string
+          listening_attempt_id: string | null
+          listening_band: number | null
+          overall_band: number | null
+          reading_attempt_id: string | null
+          reading_band: number | null
+          speaking_band: number | null
+          speaking_session_id: string | null
+          started_at: string
+          status: Database["public"]["Enums"]["mock_test_status"]
+          test_type: Database["public"]["Enums"]["ielts_test_type"]
+          updated_at: string
+          user_id: string
+          writing_band: number | null
+          writing_t1_submission_id: string | null
+          writing_t2_submission_id: string | null
+        }
+        Insert: {
+          finished_at?: string | null
+          id?: string
+          listening_attempt_id?: string | null
+          listening_band?: number | null
+          overall_band?: number | null
+          reading_attempt_id?: string | null
+          reading_band?: number | null
+          speaking_band?: number | null
+          speaking_session_id?: string | null
+          started_at?: string
+          status?: Database["public"]["Enums"]["mock_test_status"]
+          test_type: Database["public"]["Enums"]["ielts_test_type"]
+          updated_at?: string
+          user_id: string
+          writing_band?: number | null
+          writing_t1_submission_id?: string | null
+          writing_t2_submission_id?: string | null
+        }
+        Update: {
+          finished_at?: string | null
+          id?: string
+          listening_attempt_id?: string | null
+          listening_band?: number | null
+          overall_band?: number | null
+          reading_attempt_id?: string | null
+          reading_band?: number | null
+          speaking_band?: number | null
+          speaking_session_id?: string | null
+          started_at?: string
+          status?: Database["public"]["Enums"]["mock_test_status"]
+          test_type?: Database["public"]["Enums"]["ielts_test_type"]
+          updated_at?: string
+          user_id?: string
+          writing_band?: number | null
+          writing_t1_submission_id?: string | null
+          writing_t2_submission_id?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "mock_tests_listening_attempt_id_fkey"
+            columns: ["listening_attempt_id"]
+            isOneToOne: false
+            referencedRelation: "test_attempts"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "mock_tests_reading_attempt_id_fkey"
+            columns: ["reading_attempt_id"]
+            isOneToOne: false
+            referencedRelation: "test_attempts"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "mock_tests_speaking_session_id_fkey"
+            columns: ["speaking_session_id"]
+            isOneToOne: false
+            referencedRelation: "speaking_sessions"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "mock_tests_writing_t1_submission_id_fkey"
+            columns: ["writing_t1_submission_id"]
+            isOneToOne: false
+            referencedRelation: "writing_submissions"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "mock_tests_writing_t2_submission_id_fkey"
+            columns: ["writing_t2_submission_id"]
+            isOneToOne: false
+            referencedRelation: "writing_submissions"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       payment_events: {
         Row: {
@@ -1952,6 +2072,7 @@ export type Database = {
         | "map_labelling"
         | "diagram_labelling"
       market_region: "IN" | "SA" | "SEA" | "EA" | "ANZ"
+      mock_test_status: "in_progress" | "completed" | "abandoned"
       payment_provider:
         | "razorpay"
         | "paddle"
@@ -1959,6 +2080,7 @@ export type Database = {
         | "app_store"
         | "manual"
       plan_tier: "free" | "gold" | "platinum"
+      practice_module: "reading" | "listening" | "writing" | "speaking"
       price_kind: "subscription" | "exam_pack" | "topup"
       reading_question_type:
         | "mcq"
@@ -2142,6 +2264,7 @@ export const Constants = {
         "diagram_labelling",
       ],
       market_region: ["IN", "SA", "SEA", "EA", "ANZ"],
+      mock_test_status: ["in_progress", "completed", "abandoned"],
       payment_provider: [
         "razorpay",
         "paddle",
@@ -2150,6 +2273,7 @@ export const Constants = {
         "manual",
       ],
       plan_tier: ["free", "gold", "platinum"],
+      practice_module: ["reading", "listening", "writing", "speaking"],
       price_kind: ["subscription", "exam_pack", "topup"],
       reading_question_type: [
         "mcq",

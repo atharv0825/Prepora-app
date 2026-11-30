@@ -82,8 +82,8 @@ select is(public.spend_credits('d0000000-0000-0000-0000-000000000001', 'ocr'),
   '{"ok": false, "code": "feature_not_in_plan", "action_key": "ocr", "credits": 1, "feature": "ocr"}'::jsonb,
   'Free can''t use OCR: feature_not_in_plan');
 select is((public.spend_credits('d0000000-0000-0000-0000-000000000002', 'ocr') ->> 'ok')::boolean, true, 'Gold can use OCR');
-select is(public.spend_credits('d0000000-0000-0000-0000-000000000002', 'gen_cue_card') ->> 'code', 'feature_not_in_plan',
-  'Gold can''t use AI generation');
+select is(public.spend_credits('d0000000-0000-0000-0000-000000000002', 'premium_voice') ->> 'code', 'feature_not_in_plan',
+  'Gold can''t use the voice examiner');
 
 -- Insufficient credits (user without profile, balance reduced to 2).
 update public.credit_buckets set remaining = 0 where user_id = 'd0000000-0000-0000-0000-000000000003' and source = 'monthly';

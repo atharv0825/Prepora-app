@@ -133,13 +133,16 @@ export function PlanPicker({
                   {p.limits.welcome_credits > 0 && ` (+${p.limits.welcome_credits} welcome)`}
                 </Feature>
                 <Feature>Up to {p.limits.daily_credit_cap} credits a day</Feature>
-                <Feature>
-                  {p.limits.reading_tests} Reading and {p.limits.listening_tests} Listening tests a month
-                </Feature>
+                {p.limits.daily_full_tests > 0 ? (
+                  <Feature>{p.limits.daily_full_tests} new full tests a day in every section</Feature>
+                ) : (
+                  <Feature>
+                    {p.limits.reading_tests} Reading and {p.limits.listening_tests} Listening tests a month
+                  </Feature>
+                )}
                 <Feature>{p.limits.mock_tests > 0 ? `${p.limits.mock_tests} full mock tests a month` : "No full mock tests"}</Feature>
                 {p.limits.ocr && <Feature>Handwritten essays from a photo</Feature>}
-                {p.limits.ai_gen && <Feature>AI-made topics and passages</Feature>}
-                {p.limits.premium_voice && <Feature>Natural examiner voice</Feature>}
+                {p.limits.premium_voice && <Feature>Live AI voice examiner for Speaking</Feature>}
               </ul>
 
               {running ? (

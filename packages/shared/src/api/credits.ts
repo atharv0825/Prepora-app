@@ -25,14 +25,16 @@ export const planLimitCounts = [
   "listening_tests",
   "practice_sessions",
   "mock_tests",
+  /** New full practice tests per day in each section (M10-C1); 0 = monthly allowances apply instead. */
+  "daily_full_tests",
 ] as const;
 
 /** Feature flags in plans.limits. Must match public.plan_limits_valid(). */
-export const planFeatures = ["ocr", "ai_gen", "premium_voice", "detailed_feedback"] as const;
+export const planFeatures = ["ocr", "premium_voice", "detailed_feedback"] as const;
 export type PlanFeature = (typeof planFeatures)[number];
 
 /** Flags an AI action can require (credit_costs.required_feature). */
-export const gatedFeatures = ["ocr", "ai_gen", "premium_voice"] as const satisfies readonly PlanFeature[];
+export const gatedFeatures = ["ocr", "premium_voice"] as const satisfies readonly PlanFeature[];
 export type GatedFeature = (typeof gatedFeatures)[number];
 
 const count = z.number().int().min(0);
@@ -47,8 +49,8 @@ export const PlanLimits = z
     listening_tests: count,
     practice_sessions: count,
     mock_tests: count,
+    daily_full_tests: count,
     ocr: z.boolean(),
-    ai_gen: z.boolean(),
     premium_voice: z.boolean(),
     detailed_feedback: z.boolean(),
   })
@@ -69,10 +71,8 @@ export const actionKeys = [
   "writing_t1",
   "writing_t2",
   "ocr",
+  /** The live AI voice examiner for one Speaking test (M10-B3), Platinum only. */
   "premium_voice",
-  "gen_cue_card",
-  "gen_writing_prompt",
-  "gen_reading_passage",
 ] as const;
 export type ActionKey = (typeof actionKeys)[number];
 export const ActionKey = z.enum(actionKeys);

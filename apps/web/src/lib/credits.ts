@@ -57,8 +57,7 @@ export const allowanceLabels: Record<AllowanceType, { title: string; unit: strin
 
 export const featureLabels: Record<GatedFeature, string> = {
   ocr: "Photo upload of handwritten answers",
-  ai_gen: "AI-generated practice",
-  premium_voice: "The natural examiner voice",
+  premium_voice: "The live AI voice examiner",
 };
 
 export function creditsText(n: number): string {
@@ -220,7 +219,7 @@ export const CreditErrorDetails = z
     balance: z.number(),
     daily_cap: z.number(),
     spent_today: z.number(),
-    feature: z.enum(["ocr", "ai_gen", "premium_voice"]),
+    feature: z.enum(["ocr", "premium_voice"]),
     type: z.enum(["reading_tests", "listening_tests", "practice_sessions", "mock_tests"]),
     used: z.number(),
     limit: z.number(),

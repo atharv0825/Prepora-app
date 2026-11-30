@@ -15,6 +15,8 @@ export type ErrorCode =
   | "daily_cap_reached"
   | "allowance_exceeded"
   | "feature_not_in_plan"
+  // Daily full tests (M10-C1): see packages/shared/src/api/daily-tests.ts.
+  | "daily_tests_reached"
   // Billing (M9-C2): see packages/shared/src/api/billing.ts.
   | "price_not_available"
   | "already_subscribed"
@@ -64,6 +66,9 @@ export const errors = {
     new HttpError(402, "allowance_exceeded", msg),
   featureNotInPlan: (msg = "Not included in your plan") =>
     new HttpError(403, "feature_not_in_plan", msg),
+  // M10-C1. Status matches DAILY_TESTS_STATUS in packages/shared/src/api/daily-tests.ts.
+  dailyTestsReached: (msg = "You have used today's new full tests") =>
+    new HttpError(429, "daily_tests_reached", msg),
   // M9-C2. Statuses match billingErrorStatus in packages/shared/src/api/billing.ts.
   priceNotAvailable: (msg = "This option isn't available in your country") =>
     new HttpError(422, "price_not_available", msg),

@@ -29,7 +29,7 @@ const plans = [
     blurb: "For steady weekly practice.",
     features: [
       "100 AI credits a month",
-      "15 Reading and 15 Listening tests a month",
+      "2 new full tests a day in every section",
       "Detailed feedback and model answers",
       "Photo upload for handwritten writing",
       "2 full mock tests a month",
@@ -43,9 +43,8 @@ const plans = [
     blurb: "For the final push before your exam.",
     features: [
       "220 AI credits a month",
-      "30 Reading and 30 Listening tests a month",
-      "AI-generated extra practice",
-      "Natural AI examiner voice",
+      "4 new full tests a day in every section",
+      "Live AI voice examiner for Speaking",
       "4 full mock tests a month",
     ],
     variant: "inverted" as const,

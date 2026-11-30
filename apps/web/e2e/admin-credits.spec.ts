@@ -28,13 +28,13 @@ test.describe("admin plans & credits RPCs", () => {
     ]);
     const db = adminClient();
     goldLimits = PlanLimits.parse((await db.from("plans").select("limits").eq("id", "gold").single()).data?.limits);
-    promptCredits = (await db.from("credit_costs").select("credits").eq("action_key", "gen_writing_prompt").single()).data!.credits;
+    promptCredits = (await db.from("credit_costs").select("credits").eq("action_key", "premium_voice").single()).data!.credits;
   });
 
   test.afterAll(async () => {
     const db = adminClient();
     await db.from("plans").update({ limits: goldLimits }).eq("id", "gold");
-    await db.from("credit_costs").update({ credits: promptCredits }).eq("action_key", "gen_writing_prompt");
+    await db.from("credit_costs").update({ credits: promptCredits }).eq("action_key", "premium_voice");
     await Promise.all([deleteTestUser(admin), deleteTestUser(editor), deleteTestUser(student)]);
   });
 
@@ -49,9 +49,9 @@ test.describe("admin plans & credits RPCs", () => {
     const bad = await admin.client.rpc("admin_update_plan", { p_id: "gold", p_limits: { ...limits, unlimited: true } });
     expect(bad.error?.code).toBe("22023");
 
-    const cost = await admin.client.rpc("admin_update_credit_cost", { p_action_key: "gen_writing_prompt", p_credits: promptCredits + 1 });
+    const cost = await admin.client.rpc("admin_update_credit_cost", { p_action_key: "premium_voice", p_credits: promptCredits + 1 });
     expect(cost.error).toBeNull();
-    expect((await admin.client.from("credit_costs").select("credits").eq("action_key", "gen_writing_prompt").single()).data?.credits).toBe(
+    expect((await admin.client.from("credit_costs").select("credits").eq("action_key", "premium_voice").single()).data?.credits).toBe(
       promptCredits + 1,
     );
 

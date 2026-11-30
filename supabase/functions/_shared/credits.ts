@@ -27,9 +27,6 @@ export const ACTION_KEYS = [
   "writing_t2",
   "ocr",
   "premium_voice",
-  "gen_cue_card",
-  "gen_writing_prompt",
-  "gen_reading_passage",
 ] as const;
 export type ActionKey = (typeof ACTION_KEYS)[number];
 

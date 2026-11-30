@@ -27,19 +27,22 @@ export const planCountFields: { title: string; note: string; fields: { key: Plan
       { key: "mock_tests", label: "Full mock tests", hint: "Per month" },
     ],
   },
+  {
+    title: "Daily full tests",
+    note: "New full tests a student can start each day in every section (Reading, Listening, Writing, Speaking), in their time zone. 0 = the monthly allowances above apply instead.",
+    fields: [{ key: "daily_full_tests", label: "Per section, per day", hint: "Gold 2, Platinum 4" }],
+  },
 ];
 
 export const planFeatureLabels: Record<PlanFeature, string> = {
   ocr: "Photo upload of handwritten answers (OCR)",
-  ai_gen: "AI-generated practice",
-  premium_voice: "Natural examiner voice",
+  premium_voice: "Live AI voice examiner",
   detailed_feedback: "Detailed AI feedback",
 };
 
 export const gatedFeatureLabels: Record<GatedFeature, string> = {
   ocr: "OCR",
-  ai_gen: "AI generation",
-  premium_voice: "Natural voice",
+  premium_voice: "Voice examiner",
 };
 
 const usd = new Intl.NumberFormat("en-US", { style: "currency", currency: "USD", minimumFractionDigits: 2, maximumFractionDigits: 4 });
@@ -145,9 +148,9 @@ const fieldLabels: Record<string, string> = {
   listening_tests: "listening tests",
   practice_sessions: "practice sessions",
   mock_tests: "mock tests",
+  daily_full_tests: "daily full tests",
   ocr: "OCR",
-  ai_gen: "AI generation",
-  premium_voice: "natural voice",
+  premium_voice: "voice examiner",
   detailed_feedback: "detailed feedback",
   credits: "credits",
 };

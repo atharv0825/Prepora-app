@@ -14,6 +14,8 @@ export type ApiErrorCode =
   | "daily_cap_reached"
   | "allowance_exceeded"
   | "feature_not_in_plan"
+  // Daily full tests (M10-C1): see packages/shared/src/api/daily-tests.ts.
+  | "daily_tests_reached"
   // Billing (M9-C2): see packages/shared/src/api/billing.ts.
   | "price_not_available"
   | "already_subscribed"

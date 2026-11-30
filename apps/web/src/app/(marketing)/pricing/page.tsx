@@ -50,13 +50,16 @@ export default async function PricingPage() {
                     {p.limits.welcome_credits > 0 && ` (+${p.limits.welcome_credits} welcome)`}
                   </li>
                   <li>Up to {p.limits.daily_credit_cap} credits a day</li>
-                  <li>
-                    {p.limits.reading_tests} Reading and {p.limits.listening_tests} Listening tests a month
-                  </li>
+                  {p.limits.daily_full_tests > 0 ? (
+                    <li>{p.limits.daily_full_tests} new full tests a day in every section</li>
+                  ) : (
+                    <li>
+                      {p.limits.reading_tests} Reading and {p.limits.listening_tests} Listening tests a month
+                    </li>
+                  )}
                   <li>{p.limits.mock_tests > 0 ? `${p.limits.mock_tests} full mock tests a month` : "No full mock tests"}</li>
                   {p.limits.ocr && <li>Handwritten essays from a photo</li>}
-                  {p.limits.ai_gen && <li>AI-made topics and passages</li>}
-                  {p.limits.premium_voice && <li>Natural examiner voice</li>}
+                  {p.limits.premium_voice && <li>Live AI voice examiner for Speaking</li>}
                 </ul>
                 {p.id !== "free" && <p className="text-sm text-muted-foreground">Renews every month until cancelled.</p>}
               </li>

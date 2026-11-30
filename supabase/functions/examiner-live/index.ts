@@ -11,7 +11,7 @@
 //           (connection lost, token expired) refunds the voice credits. Each part is then scored
 //           by score-speaking as usual (which also counts the daily tests, M10-B1).
 
-import { errors } from "../_shared/errors.ts";
+import { errors, HttpError } from "../_shared/errors.ts";
 import type { DbClient } from "../_shared/auth.ts";
 import type { Json } from "../_shared/db.ts";
 import { createHandler } from "../_shared/handler.ts";
@@ -97,6 +97,14 @@ Deno.serve(
       if (session.live_reservation_id) throw errors.conflict("This session already has a live examiner");
       const { count } = await db.from("speaking_responses").select("id", { count: "exact", head: true }).eq("session_id", session.id);
       if (count) throw errors.conflict("This session has already started");
+
+      // Platinum only: say so before anything else (spend_credits checks the flag again).
+      const { data: profile } = await db.from("profiles").select("plan").eq("id", userId).maybeSingle();
+      const { data: plan } = await db.from("plans").select("limits").eq("id", profile?.plan ?? "free").maybeSingle();
+      if ((plan?.limits as { premium_voice?: boolean } | null)?.premium_voice !== true) {
+        const e = errors.featureNotInPlan("The voice examiner is part of Platinum");
+        throw new HttpError(e.status, e.code, e.message, { feature: "premium_voice" });
+      }
 
       const topics = await chooseTopics(db, userId);
 

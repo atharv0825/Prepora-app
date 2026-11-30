@@ -21,7 +21,7 @@ describe("DailyTests (M10-C1)", () => {
 
   it("parses both use_daily_test results", () => {
     const base = { module: "writing", used: 4, limit: 4, resets_at: "2026-12-01T18:30:00Z" };
-    expect(DailyTestResult.parse({ ok: true, ...base }).ok).toBe(true);
+    expect(DailyTestResult.parse({ ok: true, counted: true, ...base }).ok).toBe(true);
     expect(DailyTestResult.parse({ ok: false, code: "daily_tests_reached", ...base }).ok).toBe(false);
     expect(DailyTestResult.safeParse({ ok: false, code: "allowance_exceeded", ...base }).success).toBe(false);
   });

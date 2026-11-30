@@ -38,6 +38,7 @@ describe("Listening test payload", () => {
       results: [{ q_no: 1, q_type: "map_labelling", correct: true, given: "B", correct_answer: "B", explanation: null }],
       transcripts: [{ order_no: 1, title: "Part 1", transcript: "Good morning…" }],
       allowance: { type: "listening_tests", used: 1, limit: 2 },
+      daily_tests: null,
     };
     expect(ListeningGradeResponse.parse(res).transcripts[0]?.transcript).toBe("Good morning…");
   });

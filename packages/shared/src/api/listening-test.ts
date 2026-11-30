@@ -7,6 +7,7 @@
 //     Reading result shape plus each section's transcript, shown only after submission.
 import { z } from "zod";
 import { AllowanceUsage, PlanTier } from "./credits";
+import { DailyTestUsage } from "./daily-tests";
 import { ListeningQuestionTypeSchema } from "../ielts/listening";
 import { ReadingResponse } from "../ielts/reading";
 
@@ -92,7 +93,9 @@ export const ListeningGradeResponse = z
     results: z.array(ListeningQuestionResult),
     /** Each section's transcript: first sent here, after submission. */
     transcripts: z.array(z.object({ order_no: z.number().int().min(1).max(4), title: z.string(), transcript: z.string() }).strict()),
-    allowance: AllowanceUsage,
+    /** Free: the monthly allowance; paid plans: today's new tests (M10-B1). The other is null. */
+    allowance: AllowanceUsage.nullable(),
+    daily_tests: DailyTestUsage.nullable(),
   })
   .strict();
 export type ListeningGradeResponse = z.infer<typeof ListeningGradeResponse>;

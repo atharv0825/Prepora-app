@@ -15,6 +15,7 @@ import {
   planLimitCounts,
 } from "../packages/shared/src/api/credits";
 import { DAILY_TESTS_CODE, DAILY_TESTS_STATUS } from "../packages/shared/src/api/daily-tests";
+import { LIVE_SESSION_MINUTES, MAX_LIVE_EVENTS } from "../packages/shared/src/api/examiner-live";
 import { MIN_UPGRADE_MINOR, billingErrorCodes, billingErrorStatus, billingEventActions, packSwitchQuote, packUpgradeQuote } from "../packages/shared/src/api/billing";
 import { BILLING_EVENT_ACTIONS, MIN_UPGRADE_MINOR as EDGE_MIN_UPGRADE, packSwitchQuote as edgeSwitchQuote, packUpgradeQuote as edgeQuote } from "../supabase/functions/_shared/billing_events";
 
@@ -68,6 +69,13 @@ describe("frontend ↔ Edge Function contract", () => {
     const edge = read("supabase/functions/_shared/errors.ts");
     const status = edge.match(new RegExp(`new HttpError\\((\\d{3}), "${DAILY_TESTS_CODE}"`))?.[1];
     expect(Number(status)).toBe(DAILY_TESTS_STATUS);
+  });
+
+  it("live examiner limits (M10-C2) match supabase/functions/_shared/live.ts", () => {
+    const edge = read("supabase/functions/_shared/live.ts");
+    expect(Number(edge.match(/LIVE_SESSION_MINUTES = (\d+)/)?.[1])).toBe(LIVE_SESSION_MINUTES);
+    expect(Number(edge.match(/MAX_LIVE_EVENTS = (\d+)/)?.[1])).toBe(MAX_LIVE_EVENTS);
+    for (const reason of ["completed", "student_ended", "connection_lost", "expired"]) expect(edge).toContain(`"${reason}"`);
   });
 
   it("billing error statuses (M9-C2) match the errors.* helpers", () => {

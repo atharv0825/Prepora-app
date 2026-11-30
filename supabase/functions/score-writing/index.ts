@@ -19,6 +19,7 @@ import { errors } from "../_shared/errors.ts";
 import type { DbClient } from "../_shared/auth.ts";
 import type { Json } from "../_shared/db.ts";
 import { createHandler } from "../_shared/handler.ts";
+import { checkDailyTest, dailyTestsErrorFrom } from "../_shared/daily_tests.ts";
 import { AiCallError, withCredits } from "../_shared/credits.ts";
 import { aiConfigured, aiModel, bytesToBase64, generateJson } from "../_shared/ai.ts";
 import { buildScoringRequest, SCORING_SETTINGS } from "../_shared/prompts/writing.ts";
@@ -91,7 +92,8 @@ Deno.serve(
         throw errors.validation(bad.map((p) => ({ path: "photo_paths", message: `Not one of your photos: ${p}`, code: "custom" })));
       }
 
-      // 2. Everything that can fail cheaply, before spending.
+      // 2. Everything that can fail cheaply, before spending. Paid plans: today's new tasks (M10-B1).
+      await checkDailyTest(db, userId, "writing", task.task_no, task.id);
       const model = aiModel("scoring");
       if (!aiConfigured(model)) throw new Error(`${model.provider} API key is not set (docs/ai.md)`);
       const taskNo = task.task_no as WritingTaskNo;
@@ -138,6 +140,8 @@ Deno.serve(
             prompt_version: request.version,
           });
           // Credits are refunded, and the tokens logged, by withCredits.
+          const daily = dailyTestsErrorFrom(error);
+          if (daily) throw daily;
           if (error) throw new AiCallError(`writing_submissions insert: ${error.code} ${error.message}`, out.usage);
           return { result: { scores: scored.scores, band, feedback }, usage: out.usage };
         },

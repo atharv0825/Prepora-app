@@ -61,7 +61,7 @@ select is(jsonb_array_length(public.get_reading_test('4b100000-0000-0000-0000-00
 reset role;
 select is(public.record_test_attempt('4b000000-0000-0000-0000-000000000001', 'reading', '5eed0000-0000-4000-8000-00000000000a',
   '{"1": "true"}', 12, 6, 1800) - 'attempt_id',
-  '{"ok": true, "allowance": {"type": "reading_tests", "used": 1, "limit": 2}}'::jsonb, 'first attempt saved, 1 of 2 used');
+  '{"ok": true, "allowance": {"type": "reading_tests", "used": 1, "limit": 2}, "daily_tests": null}'::jsonb, 'first attempt saved, 1 of 2 used');
 select public.record_test_attempt('4b000000-0000-0000-0000-000000000001', 'reading', '5eed0000-0000-4000-8000-00000000000b',
   '{}', 5, 4, null);
 select is(public.record_test_attempt('4b000000-0000-0000-0000-000000000001', 'reading', '5eed0000-0000-4000-8000-00000000000a',

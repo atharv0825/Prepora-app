@@ -33,6 +33,7 @@ describe("grade-test contract (M4-C2)", () => {
         { q_no: 2, q_type: "sentence_completion", correct: false, given: "fresh flower pollen", correct_answer: "pollen", also_accepted: ["flower pollen"], note: "over_word_limit", explanation: null },
       ],
       allowance: { type: "reading_tests", used: 1, limit: 2 },
+      daily_tests: null,
     };
     const parsed = GradeTestResponse.parse(response);
     expect(parsed.results[0]).toMatchObject({ also_accepted: [], note: null });

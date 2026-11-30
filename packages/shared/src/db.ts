@@ -337,6 +337,7 @@ export type Database = {
         Row: {
           day: string
           module: Database["public"]["Enums"]["practice_module"]
+          part: number
           updated_at: string
           used: number
           user_id: string
@@ -344,6 +345,7 @@ export type Database = {
         Insert: {
           day: string
           module: Database["public"]["Enums"]["practice_module"]
+          part?: number
           updated_at?: string
           used?: number
           user_id: string
@@ -351,6 +353,7 @@ export type Database = {
         Update: {
           day?: string
           module?: Database["public"]["Enums"]["practice_module"]
+          part?: number
           updated_at?: string
           used?: number
           user_id?: string
@@ -1039,6 +1042,10 @@ export type Database = {
         Row: {
           completed_at: string | null
           id: string
+          live_ended_reason: string | null
+          live_reservation_id: string | null
+          live_started_at: string | null
+          live_transcript: Json | null
           mode: Database["public"]["Enums"]["speaking_session_mode"]
           overall_band: number | null
           part1_band: number | null
@@ -1051,6 +1058,10 @@ export type Database = {
         Insert: {
           completed_at?: string | null
           id?: string
+          live_ended_reason?: string | null
+          live_reservation_id?: string | null
+          live_started_at?: string | null
+          live_transcript?: Json | null
           mode: Database["public"]["Enums"]["speaking_session_mode"]
           overall_band?: number | null
           part1_band?: number | null
@@ -1063,6 +1074,10 @@ export type Database = {
         Update: {
           completed_at?: string | null
           id?: string
+          live_ended_reason?: string | null
+          live_reservation_id?: string | null
+          live_started_at?: string | null
+          live_transcript?: Json | null
           mode?: Database["public"]["Enums"]["speaking_session_mode"]
           overall_band?: number | null
           part1_band?: number | null
@@ -1565,6 +1580,10 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      abandon_mock_test: {
+        Args: { p_mock_test_id: string }
+        Returns: undefined
+      }
       admin_audit_entries: {
         Args: { p_entities: string[]; p_entity_id?: string; p_limit?: number }
         Returns: {
@@ -1881,6 +1900,15 @@ export type Database = {
       credit_day_start: { Args: never; Returns: string }
       credits_spent_today: { Args: { p_user_id: string }; Returns: number }
       credits_summary: { Args: { p_user_id: string }; Returns: Json }
+      daily_item_done: {
+        Args: {
+          p_item_id: string
+          p_module: Database["public"]["Enums"]["practice_module"]
+          p_part: number
+          p_user_id: string
+        }
+        Returns: boolean
+      }
       expire_credit_buckets: { Args: never; Returns: number }
       get_launch_status: {
         Args: { p_country: string }
@@ -1889,6 +1917,7 @@ export type Database = {
       get_listening_attempt: { Args: { p_attempt_id: string }; Returns: Json }
       get_listening_test: { Args: { p_test_id: string }; Returns: Json }
       get_my_credits: { Args: never; Returns: Json }
+      get_my_daily_tests: { Args: never; Returns: Json }
       get_my_dashboard: { Args: never; Returns: Json }
       get_my_streak: { Args: { p_days?: number }; Returns: Json }
       get_my_study_plan: { Args: never; Returns: Json }
@@ -1909,6 +1938,7 @@ export type Database = {
         Args: { p_min_plan: Database["public"]["Enums"]["plan_tier"] }
         Returns: boolean
       }
+      ielts_round: { Args: { p_average: number }; Returns: number }
       is_admin: { Args: never; Returns: boolean }
       is_staff: { Args: never; Returns: boolean }
       join_waitlist: {
@@ -1965,6 +1995,10 @@ export type Database = {
         }
         Returns: string
       }
+      record_mock_module: {
+        Args: { p_mock_test_id: string; p_module: string; p_refs: Json }
+        Returns: Json
+      }
       record_test_attempt: {
         Args: {
           p_answers: Json
@@ -1984,6 +2018,10 @@ export type Database = {
       signup_full_name: { Args: { meta: Json }; Returns: string }
       spend_credits: {
         Args: { p_action_key: string; p_ref_id?: string; p_user_id: string }
+        Returns: Json
+      }
+      start_mock_test: {
+        Args: { p_test_type: Database["public"]["Enums"]["ielts_test_type"] }
         Returns: Json
       }
       study_candidates: {
@@ -2031,6 +2069,20 @@ export type Database = {
       use_allowance: {
         Args: { p_type: string; p_user_id: string }
         Returns: Json
+      }
+      use_daily_test: {
+        Args: {
+          p_dry?: boolean
+          p_item_id: string
+          p_module: Database["public"]["Enums"]["practice_module"]
+          p_part: number
+          p_user_id: string
+        }
+        Returns: Json
+      }
+      user_local_day: {
+        Args: { p_user_id: string }
+        Returns: Record<string, unknown>
       }
       user_plan_limits: { Args: { p_user_id: string }; Returns: Json }
       write_audit: {

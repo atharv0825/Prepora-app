@@ -5,9 +5,10 @@
 //   1. The test must be published (404) and in the student's plan (403, details: { min_plan }).
 //   2. Grade every question against the key (_shared/reading.ts), raw score → band (Reading:
 //      the Academic or General table; Listening: the one Listening table).
-//   3. record_test_attempt: uses one Reading/Listening allowance and saves the attempt, with its
-//      results (and, for Listening, exam or practice mode), in one transaction (402
-//      allowance_exceeded, nothing saved, when the month's tests are used up).
+//   3. record_test_attempt: on paid plans counts a new test against today's limit (M10-B1: 429
+//      daily_tests_reached; repeats are free); on Free uses one monthly allowance (402
+//      allowance_exceeded). Saves the attempt, with its results (and, for Listening, exam or
+//      practice mode), in the same transaction: nothing is saved when refused.
 //   4. Return the results with the correct answers and explanations, and for Listening each
 //      section's transcript: the first time the student sees them.
 // Reads the answer key with the service role; nothing from the client is trusted but the answers.
@@ -17,6 +18,7 @@ import { errors, HttpError } from "../_shared/errors.ts";
 import type { DbClient } from "../_shared/auth.ts";
 import type { Json } from "../_shared/db.ts";
 import { createHandler } from "../_shared/handler.ts";
+import { dailyTestsRefusal } from "../_shared/daily_tests.ts";
 import { type GradableQuestion, gradeListeningTest, gradeTest, type QuestionResult, type TestType } from "../_shared/reading.ts";
 
 // Same as GradeTestRequest (api/grade-test.ts) and ListeningGradeRequest (api/listening-test.ts).
@@ -32,6 +34,7 @@ const Input = z.discriminatedUnion("module", [
 ]);
 type Input = z.infer<typeof Input>;
 type Allowance = { type: string; used: number; limit: number };
+type DailyTests = { module: string; used: number; limit: number };
 
 export interface GradeTestResponse {
   attempt_id: string;
@@ -41,7 +44,8 @@ export interface GradeTestResponse {
   total: number;
   band: number;
   results: QuestionResult[];
-  allowance: Allowance;
+  allowance: Allowance | null;
+  daily_tests: DailyTests | null;
 }
 
 export interface ListeningGradeResponse extends Omit<GradeTestResponse, "module"> {
@@ -62,7 +66,7 @@ async function checkPlan(db: Db, userId: string, minPlan: string) {
   }
 }
 
-/** Uses the allowance and saves the attempt in one transaction; 402 when the month's tests are used up. */
+/** Uses a daily test (paid) or the allowance (Free) and saves the attempt in one transaction; 429 / 402 when refused. */
 async function record(
   db: Db,
   args: {
@@ -74,7 +78,7 @@ async function record(
     graded: { raw_score: number; band: number; results: QuestionResult[] };
     mode?: "exam" | "practice";
   },
-): Promise<{ attempt_id: string; allowance: Allowance }> {
+): Promise<{ attempt_id: string; allowance: Allowance | null; daily_tests: DailyTests | null }> {
   // Keep only answers to questions that exist.
   const known = new Set(args.questions.map((q) => String(q.q_no)));
   const answers = Object.fromEntries(Object.entries(args.input.answers).filter(([k]) => known.has(k)));
@@ -94,14 +98,16 @@ async function record(
   if (saveError) throw new Error(`record_test_attempt: ${saveError.code} ${saveError.message}`);
 
   const result = saved as
-    | { ok: true; attempt_id: string; allowance: Allowance }
+    | { ok: true; attempt_id: string; allowance: Allowance | null; daily_tests: DailyTests | null }
     | { ok: false; code: string; type: string; used: number; limit: number };
+  const daily = dailyTestsRefusal(saved);
+  if (daily) throw daily;
   if (!result.ok) {
     const { ok: _ok, code: _code, ...details } = result;
     const name = args.module === "reading" ? "Reading" : "Listening";
     throw new HttpError(402, "allowance_exceeded", `This month's ${name} tests are used up`, details);
   }
-  return { attempt_id: result.attempt_id, allowance: result.allowance };
+  return { attempt_id: result.attempt_id, allowance: result.allowance ?? null, daily_tests: result.daily_tests ?? null };
 }
 
 async function gradeReading(db: Db, userId: string, input: Input & { module: "reading" }): Promise<GradeTestResponse> {
@@ -136,6 +142,7 @@ async function gradeReading(db: Db, userId: string, input: Input & { module: "re
     band: graded.band,
     results: graded.results,
     allowance: saved.allowance,
+    daily_tests: saved.daily_tests,
   };
 }
 
@@ -171,6 +178,7 @@ async function gradeListening(db: Db, userId: string, input: Input & { module: "
     // Only now: the transcripts would have given the answers away.
     transcripts: (sections ?? []).map((s) => ({ order_no: s.order_no, title: s.title, transcript: s.transcript ?? "" })),
     allowance: saved.allowance,
+    daily_tests: saved.daily_tests,
   };
 }
 

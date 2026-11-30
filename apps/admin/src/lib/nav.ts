@@ -122,6 +122,7 @@ export const navGroups: NavGroup[] = [
       },
       {
         slug: "content-stock",
+        built: true, // M10-A1: days of new tests per section at 4 a day; warns under 30
         label: "Content stock",
         icon: Boxes,
         milestone: "M10",

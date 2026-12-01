@@ -106,7 +106,7 @@ export function LiveExaminerNavButton({ platinum }: { platinum: boolean }) {
   const cls = "block cursor-pointer rounded-full transition-transform hover:scale-110 focus-visible:outline-2 focus-visible:outline-ring";
   const icon = <LiveExaminerMascot className="size-10" />;
   return (
-    <span className="group relative inline-flex">
+    <span className="group relative hidden sm:inline-flex">
       {!platinum || here ? (
         <Link href={routes.speakingLive} aria-label={label} className={cls} data-testid="nav-live-examiner">
           {icon}
@@ -116,13 +116,14 @@ export function LiveExaminerNavButton({ platinum }: { platinum: boolean }) {
           {icon}
         </button>
       )}
-      {/* Our own tooltip (like the dashboard's), below the header icon. */}
+      {/* Our own tooltip (like the dashboard's), below the header icon. Visual only (the button has
+          the label), right-aligned so it never sticks out past the window edge. Hidden on phones. */}
       <span
-        role="tooltip"
+        aria-hidden
         style={{ top: "calc(100% + 10px)" }}
-        className="pointer-events-none absolute left-1/2 z-50 -translate-x-1/2 translate-y-1 rounded-lg bg-foreground px-2.5 py-1.5 text-xs font-medium whitespace-nowrap text-background opacity-0 shadow-md transition-all duration-200 group-focus-within:translate-y-0 group-focus-within:opacity-100 group-hover:translate-y-0 group-hover:opacity-100"
+        className="pointer-events-none invisible absolute right-0 z-50 group-focus-within:visible group-hover:visible translate-y-1 rounded-lg bg-foreground px-2.5 py-1.5 text-xs font-medium whitespace-nowrap text-background opacity-0 shadow-md transition-all duration-200 group-focus-within:translate-y-0 group-focus-within:opacity-100 group-hover:translate-y-0 group-hover:opacity-100"
       >
-        <span className="absolute -top-1 left-1/2 size-2 -translate-x-1/2 rotate-45 bg-foreground" aria-hidden />
+        <span className="absolute -top-1 right-4 size-2 rotate-45 bg-foreground" aria-hidden />
         {platinum ? label : `${label} · Platinum`}
       </span>
       {overlay}

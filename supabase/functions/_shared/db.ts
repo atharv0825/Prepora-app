@@ -1045,6 +1045,7 @@ export type Database = {
         Row: {
           completed_at: string | null
           id: string
+          live_ended_at: string | null
           live_ended_reason: string | null
           live_reservation_id: string | null
           live_started_at: string | null
@@ -1061,6 +1062,7 @@ export type Database = {
         Insert: {
           completed_at?: string | null
           id?: string
+          live_ended_at?: string | null
           live_ended_reason?: string | null
           live_reservation_id?: string | null
           live_started_at?: string | null
@@ -1077,6 +1079,7 @@ export type Database = {
         Update: {
           completed_at?: string | null
           id?: string
+          live_ended_at?: string | null
           live_ended_reason?: string | null
           live_reservation_id?: string | null
           live_started_at?: string | null
@@ -1950,6 +1953,7 @@ export type Database = {
         Returns: undefined
       }
       jsonb_changes: { Args: { p_after: Json; p_before: Json }; Returns: Json }
+      live_voice_credits: { Args: { p_seconds: number }; Returns: number }
       lock_user_credits: { Args: { p_user_id: string }; Returns: undefined }
       next_reading_test_no: {
         Args: { p_type: Database["public"]["Enums"]["ielts_test_type"] }
@@ -2019,6 +2023,10 @@ export type Database = {
       }
       refund_credits: { Args: { p_reservation_id: string }; Returns: Json }
       run_credit_maintenance: { Args: never; Returns: Json }
+      settle_credits: {
+        Args: { p_keep: number; p_reservation_id: string }
+        Returns: Json
+      }
       signup_full_name: { Args: { meta: Json }; Returns: string }
       spend_credits: {
         Args: { p_action_key: string; p_ref_id?: string; p_user_id: string }

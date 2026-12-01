@@ -16,6 +16,14 @@ import { SpeakingAudioPath } from "./speaking_schemas.ts";
 export const LIVE_SESSION_MINUTES = 20;
 export const MAX_LIVE_EVENTS = 400;
 export const NEW_SESSION_SECONDS = 120;
+/** By time: 2 credits + 1 per started 3 minutes (copy of packages/shared liveVoiceCredits). */
+export const LIVE_VOICE_BASE_CREDITS = 2;
+export const LIVE_VOICE_BLOCK_MINUTES = 3;
+
+export function liveVoiceCredits(seconds: number): number {
+  const s = Math.min(Math.max(seconds, 0), LIVE_SESSION_MINUTES * 60);
+  return LIVE_VOICE_BASE_CREDITS + Math.max(1, Math.ceil(s / (LIVE_VOICE_BLOCK_MINUTES * 60)));
+}
 export const DEFAULT_LIVE_MODEL = "gemini-3.8-live";
 export const DEFAULT_LIVE_VOICE = "Kore";
 
@@ -37,6 +45,14 @@ export function liveSessionRefunds(reason: EndReason): boolean {
 }
 
 const Start = z.object({ action: z.literal("start"), session_id: z.uuid() }).strict();
+const Stop = z
+  .object({
+    action: z.literal("stop"),
+    session_id: z.uuid(),
+    reservation_id: z.uuid(),
+    reason: z.enum(["completed", "student_ended", "connection_lost", "expired"]),
+  })
+  .strict();
 const Finish = z
   .object({
     action: z.literal("finish"),
@@ -54,7 +70,7 @@ const Finish = z
       if (prev && "part" in e && "part" in prev && e.part < prev.part) ctx.addIssue({ code: "custom", path: ["events", i, "part"], message: "Parts go 1 → 2 → 3" });
     });
   });
-export const ExaminerLiveInput = z.discriminatedUnion("action", [Start, Finish]);
+export const ExaminerLiveInput = z.discriminatedUnion("action", [Start, Stop, Finish]);
 export type ExaminerLiveInput = z.infer<typeof ExaminerLiveInput>;
 
 export interface LiveConfig {

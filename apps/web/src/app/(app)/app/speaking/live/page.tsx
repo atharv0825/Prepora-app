@@ -15,7 +15,8 @@ export default async function LiveExaminerPage() {
   if (!account) return null;
   const platinum = account.profile?.plan === "platinum";
   const costs = await getCreditCosts();
-  const credits = ["premium_voice", "speaking_p1", "speaking_p2", "speaking_p3"].reduce((sum, k) => sum + (costs?.[k]?.credits ?? 0), 0);
+  // Scoring the three parts; the voice examiner itself is charged by time (shown on the start screen).
+  const credits = ["speaking_p1", "speaking_p2", "speaking_p3"].reduce((sum, k) => sum + (costs?.[k]?.credits ?? 0), 0);
 
   return (
     <div className="mx-auto flex w-full max-w-3xl flex-1 flex-col gap-6 pb-16">

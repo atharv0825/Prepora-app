@@ -11,9 +11,10 @@ import { browserKind, levelFromSamples, MIC_OK_LEVEL, micHelp, type MicProblem, 
  * permission prompt → a mic test with a live level meter ("say something") → ready. A refusal or a
  * missing microphone shows what happened and how to fix it in this browser.
  */
-export function MicCheck({ onReady }: { onReady: (stream: MediaStream) => void }) {
-  const [step, setStep] = useState<"explain" | "asking" | "testing" | "problem">("explain");
-  const [problem, setProblem] = useState<MicProblem | null>(null);
+/** `compact` (voice examiner): shown only when the microphone failed; it opens on the problem and, once allowed, hands over straight away (no explainer, no mic test). */
+export function MicCheck({ onReady, compact = false, initialProblem }: { onReady: (stream: MediaStream) => void; compact?: boolean; initialProblem?: MicProblem }) {
+  const [step, setStep] = useState<"explain" | "asking" | "testing" | "problem">(compact ? "problem" : "explain");
+  const [problem, setProblem] = useState<MicProblem | null>(initialProblem ?? null);
   const [level, setLevel] = useState(0);
   const [heard, setHeard] = useState(false);
   const stream = useRef<MediaStream | null>(null);
@@ -64,6 +65,10 @@ export function MicCheck({ onReady }: { onReady: (stream: MediaStream) => void }
     setStep("asking");
     try {
       stream.current = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true } });
+      if (compact) {
+        handedOver.current = true;
+        return onReady(stream.current);
+      }
       setStep("testing");
     } catch (err) {
       setProblem(micProblem(err));

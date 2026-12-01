@@ -1,15 +1,15 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { AudioLines, MessageCircle, Mic } from "lucide-react";
-import { buttonVariants } from "@prepora/ui/components/button";
+import { MessageCircle, Mic } from "lucide-react";
 import { CompletionBar } from "@/components/practice/completion-bar";
 import { PracticeHeader } from "@/components/practice/page-header";
+import { LiveExaminerLaunch } from "@/components/speaking/live-examiner-launch";
 import { DailyTestsNote } from "@/components/practice/daily-tests-note";
 import { GroupCard } from "@/components/practice/group-card";
 import { formatDate } from "@/lib/credits";
 import { historyScroll } from "@/lib/history-scroll";
 import { validTimeZone } from "@/lib/onboarding";
-import { routes, speakingPartPath, speakingResponsePath } from "@/lib/routes";
+import { speakingPartPath, speakingResponsePath } from "@/lib/routes";
 import { speakingPartNote } from "@/lib/speaking/speaking";
 import { createClient } from "@/lib/supabase/server";
 import { getAccount } from "@/lib/supabase/session";
@@ -86,26 +86,7 @@ export default async function SpeakingPage() {
       </section>
 
       {/* M10-F2: the full test with the real AI voice examiner (Platinum); others see what it is. */}
-      <section aria-label="Voice examiner" className="flex flex-col gap-3 rounded-3xl border border-foreground/5 bg-card p-6 sm:flex-row sm:items-center sm:justify-between" data-testid="live-examiner-card">
-        <div className="flex flex-col gap-1">
-          <h2 className="text-h3">Full test with the real AI voice examiner</h2>
-          <p className="text-sm text-muted-foreground">
-            Parts 1, 2 and 3 as one conversation, out loud, like test day. The examiner listens and follows up on what you say.
-          </p>
-        </div>
-        {account.profile?.plan === "platinum" ? (
-          <Link href={routes.speakingLive} className={buttonVariants()}>
-            <AudioLines /> Start a full test
-          </Link>
-        ) : (
-          <div className="flex flex-col items-start gap-1 sm:items-end">
-            <span className="text-sm">Part of Platinum</span>
-            <Link href={routes.upgrade} className={buttonVariants({ variant: "outline" })}>
-              See plans
-            </Link>
-          </div>
-        )}
-      </section>
+      <LiveExaminerLaunch platinum={account.profile?.plan === "platinum"} />
 
       <section aria-label="Your answers" className="flex flex-col gap-3">
         <h2 className="text-h2">Your answers</h2>

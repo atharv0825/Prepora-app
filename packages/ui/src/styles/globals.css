@@ -20,6 +20,8 @@
    (the package is symlinked under node_modules, which Tailwind skips by default). */
 @source "../";
 @source "../../../../apps/*/src/**/*.{ts,tsx}";
+/* Same, when this file is reached through apps/<app>/node_modules/@prepora/ui (the symlink path). */
+@source "../../../../../../packages/ui/src";
 
 @custom-variant dark (&:is(.dark *));
 

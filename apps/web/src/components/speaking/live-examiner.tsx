@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
-import { Loader2, Mic, PhoneOff, Volume2 } from "lucide-react";
+import { Loader2, Mic, PhoneOff } from "lucide-react";
 import { Button } from "@prepora/ui/components/button";
 import type { ExaminerLiveFinishResponse, ExaminerLiveStartResponse } from "@prepora/shared/api/examiner-live";
 import { useCredits } from "@/components/credits/credits-provider";
@@ -28,11 +28,12 @@ import {
   TranscriptLog,
   VOICE_RATE,
 } from "@/lib/speaking/live";
-import { mmss, pickRecorderType, uploadTypeFor } from "@/lib/speaking/speaking";
+import { levelFromSamples, type MicProblem, micProblem, mmss, pickRecorderType, uploadTypeFor } from "@/lib/speaking/speaking";
 import { uploadWithRetry } from "@/lib/speaking/upload";
 import { createClient } from "@/lib/supabase/client";
 import { getSupabaseEnv } from "@/lib/supabase/env";
 import { invokeFunction } from "@/lib/supabase/functions";
+import { LiveOrb } from "./live-orb";
 import { MicCheck } from "./mic-check";
 
 type Stage = "intro" | "mic" | "connecting" | "live" | "saving" | "scoring" | "stopped" | "error";
@@ -48,10 +49,24 @@ type EndReason = "completed" | "student_ended" | "connection_lost" | "expired";
  * also recorded here; at the end the recordings are uploaded, the transcript is saved, and the
  * three parts are scored by score-speaking as usual, then the session's results open.
  */
-export function LiveExaminer({ userId, wsHost }: { userId: string; wsHost?: string }) {
+export const LIVE_TITLE = "Speaking test with the voice examiner";
+export const LIVE_SUBTITLE = "A real conversation with an AI examiner, Part 1 to Part 3.";
+
+type Props = { userId: string; wsHost?: string; credits?: number };
+
+/** One centred screen at a time: start, microphone, then the examiner orb with captions. */
+export function LiveExaminer(props: Props) {
+  const [stage, setStage] = useState<Stage>("intro");
+  return (
+    <>
+      <LiveExaminerScreens {...props} stage={stage} setStage={setStage} />
+    </>
+  );
+}
+
+function LiveExaminerScreens({ userId, wsHost, credits, stage, setStage }: Props & { stage: Stage; setStage: (s: Stage) => void }) {
   const router = useRouter();
   const { run } = useCredits();
-  const [stage, setStage] = useState<Stage>("intro");
   const [part, setPart] = useState<LivePart>(1);
   const [floor, setFloor] = useState<Floor>("examiner");
   const [talking, setTalking] = useState(false);
@@ -81,6 +96,10 @@ export function LiveExaminer({ userId, wsHost }: { userId: string; wsHost?: stri
   const micCtx = useRef<AudioContext | null>(null);
   const playCtx = useRef<AudioContext | null>(null);
   const playAt = useRef(0);
+  const outLevel = useRef<AnalyserNode | null>(null);
+  /** When the examiner's current turn started playing (for the word highlight); `closed` once the turn is complete. */
+  const turnAudio = useRef<{ start: number; closed: boolean } | null>(null);
+  const micLevel = useRef<AnalyserNode | null>(null);
   const sources = useRef<AudioBufferSourceNode[]>([]);
   const timer = useRef<ReturnType<typeof setInterval> | null>(null);
   const expiry = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -106,6 +125,8 @@ export function LiveExaminer({ userId, wsHost }: { userId: string; wsHost?: stri
     void playCtx.current?.close();
     micCtx.current = null;
     playCtx.current = null;
+    outLevel.current = null;
+    micLevel.current = null;
   }, []);
 
   useEffect(
@@ -115,6 +136,11 @@ export function LiveExaminer({ userId, wsHost }: { userId: string; wsHost?: stri
     },
     [teardown],
   );
+
+  // The test is over without a result: let go of the microphone now (the browser's mic light goes off).
+  useEffect(() => {
+    if (stage === "stopped" || stage === "error") stream.current?.getTracks().forEach((t) => t.stop());
+  }, [stage]);
 
   // ── Recording answers ─────────────────────────────────────────────────────────────────────
   const startAnswer = useCallback((p: LivePart, question: string) => {
@@ -286,7 +312,7 @@ export function LiveExaminer({ userId, wsHost }: { userId: string; wsHost?: stri
       }
       router.push(speakingSessionPath(sessionId.current));
     },
-    [endAnswer, teardown, userId, run, router],
+    [endAnswer, teardown, userId, run, router, setStage],
   );
 
   // ── Audio in and out ──────────────────────────────────────────────────────────────────────
@@ -299,7 +325,12 @@ export function LiveExaminer({ userId, wsHost }: { userId: string; wsHost?: stri
     buffer.copyToChannel(samples as Float32Array<ArrayBuffer>, 0);
     const src = ctx.createBufferSource();
     src.buffer = buffer;
-    src.connect(ctx.destination);
+    if (!outLevel.current) {
+      outLevel.current = ctx.createAnalyser();
+      outLevel.current.fftSize = 512;
+      outLevel.current.connect(ctx.destination);
+    }
+    src.connect(outLevel.current);
     const at = Math.max(ctx.currentTime, playAt.current);
     src.start(at);
     playAt.current = at + buffer.duration;
@@ -321,6 +352,30 @@ export function LiveExaminer({ userId, wsHost }: { userId: string; wsHost?: stri
     };
     source.connect(node);
     node.connect(ctx.destination);
+    const analyser = ctx.createAnalyser();
+    analyser.fftSize = 512;
+    source.connect(analyser);
+    micLevel.current = analyser;
+  }, []);
+
+  /** How much of the examiner's current turn has been heard so far (0..1), for the word highlight. */
+  const spokenFraction = useCallback(() => {
+    const ctx = playCtx.current;
+    const t = turnAudio.current;
+    if (!ctx || !t) return 1;
+    const total = playAt.current - t.start;
+    if (total <= 0) return 1;
+    return Math.min(1, Math.max(0, (ctx.currentTime - t.start) / total));
+  }, []);
+
+  /** The loudness now (0..1): the examiner's voice while it plays, otherwise the student's microphone. */
+  const voiceLevel = useCallback(() => {
+    const ctx = playCtx.current;
+    const a = ctx && playAt.current > ctx.currentTime ? outLevel.current : micLevel.current;
+    if (!a) return 0;
+    const buf = new Float32Array(a.fftSize);
+    a.getFloatTimeDomainData(buf);
+    return levelFromSamples(buf);
   }, []);
 
   // ── The socket ────────────────────────────────────────────────────────────────────────────
@@ -343,12 +398,15 @@ export function LiveExaminer({ userId, wsHost }: { userId: string; wsHost?: stri
           });
           setFloorBoth("examiner");
         }
+        const ctx = playCtx.current;
+        if (ctx && (!turnAudio.current || turnAudio.current.closed)) turnAudio.current = { start: Math.max(ctx.currentTime, playAt.current), closed: false };
         for (const c of m.audio) play(c);
       }
       if (m.interrupted) {
         for (const s of sources.current) s.stop();
         sources.current = [];
         playAt.current = 0;
+        turnAudio.current = null;
       }
       if (m.examinerText) {
         examinerTurn.current += m.examinerText;
@@ -364,6 +422,7 @@ export function LiveExaminer({ userId, wsHost }: { userId: string; wsHost?: stri
         const said = examinerTurn.current.trim();
         log.current!.examiner(partRef.current, said);
         examinerTurn.current = "";
+        if (turnAudio.current) turnAudio.current.closed = true;
         if (said) lastQuestion.current = said;
         if (ending.current) return void finish("completed");
         const p = partRef.current;
@@ -388,7 +447,7 @@ export function LiveExaminer({ userId, wsHost }: { userId: string; wsHost?: stri
         startAnswer(p, lastQuestion.current);
       }
     },
-    [countdown, endAnswer, endLongTurn, finish, goToPart, play, startAnswer],
+    [countdown, endAnswer, endLongTurn, finish, goToPart, play, setStage, startAnswer],
   );
 
   // Who's speaking: the examiner while its audio is queued.
@@ -397,6 +456,27 @@ export function LiveExaminer({ userId, wsHost }: { userId: string; wsHost?: stri
     const t = setInterval(() => setTalking(!!playCtx.current && playAt.current > playCtx.current.currentTime), 150);
     return () => clearInterval(t);
   }, [stage]);
+
+  /** "Start the test": ask the browser for the microphone (it only prompts if not allowed yet), then connect. */
+  const [asking, setAsking] = useState(false);
+  const [micIssue, setMicIssue] = useState<MicProblem>("other");
+  async function startTest() {
+    if (!window.isSecureContext || !navigator.mediaDevices?.getUserMedia) {
+      setMicIssue(window.isSecureContext ? "unsupported" : "insecure");
+      setStage("mic");
+      return;
+    }
+    setAsking(true);
+    try {
+      const s = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true } });
+      void begin(s);
+    } catch (err) {
+      setMicIssue(micProblem(err)); // blocked, no microphone, busy…: MicCheck shows why and how to fix it
+      setStage("mic");
+    } finally {
+      setAsking(false);
+    }
+  }
 
   async function begin(s: MediaStream) {
     stream.current = s;
@@ -432,28 +512,36 @@ export function LiveExaminer({ userId, wsHost }: { userId: string; wsHost?: stri
   // ── Screens ───────────────────────────────────────────────────────────────────────────────
   if (stage === "intro") {
     return (
-      <section className="flex flex-col gap-4 rounded-3xl border border-foreground/5 bg-card p-6 sm:p-8" data-testid="live-intro">
-        <h2 className="text-h3">A full Speaking test, out loud</h2>
-        <ul className="flex list-disc flex-col gap-1 pl-5 text-sm text-muted-foreground">
-          <li>The AI examiner talks with you, like on test day: Part 1, then a cue card (Part 2), then a discussion (Part 3). About 11–14 minutes.</li>
-          <li>Speak naturally; the examiner waits for you to finish. In Part 2 you get a minute to prepare and up to two minutes to talk.</li>
-          <li>The examiner only runs the Speaking test: it won&apos;t answer other questions.</li>
-          <li>At the end each part is scored, with your transcript and feedback.</li>
-        </ul>
-        <Button size="lg" className="self-start" onClick={() => setStage("mic")}>
-          <Mic /> Start the test
-        </Button>
-      </section>
+      <LiveHero testId="live-intro">
+        <div className="flex flex-col items-center gap-5">
+          <div className="flex flex-col gap-2">
+            <h1 className="text-h2 sm:whitespace-nowrap">{LIVE_TITLE}</h1>
+            <p className="text-muted-foreground">{LIVE_SUBTITLE}</p>
+          </div>
+          <div className="flex flex-col items-center gap-2">
+            <Button size="lg" onClick={() => void startTest()} disabled={asking}>
+              <Mic /> {asking ? "Allow the microphone…" : "Start the test"}
+            </Button>
+            {!!credits && <span className="text-sm text-muted-foreground">Uses {credits} credits</span>}
+          </div>
+        </div>
+      </LiveHero>
     );
   }
-  if (stage === "mic") return <MicCheck onReady={(s) => void begin(s)} />;
+  if (stage === "mic") {
+    return (
+      <LiveHero testId="live-mic">
+        <MicCheck compact initialProblem={micIssue} onReady={(s) => void begin(s)} />
+      </LiveHero>
+    );
+  }
   if (stage === "connecting") return <Status text="Connecting to your examiner…" />;
   if (stage === "saving" || stage === "scoring") return <Status text={progress ?? "Scoring…"} />;
   if (stage === "stopped" || stage === "error") {
     return (
-      <section role="alert" className="flex flex-col gap-3 rounded-3xl border border-foreground/5 bg-card p-6" data-testid="live-stopped">
-        <p>{message}</p>
-        <Button variant="outline" className="self-start" onClick={() => window.location.reload()}>
+      <section role="alert" className="mx-auto flex max-w-xl flex-1 flex-col items-center justify-center gap-5 text-center" data-testid="live-stopped">
+        <p className="text-lg">{message}</p>
+        <Button size="lg" onClick={() => window.location.reload()}>
           Start a new test
         </Button>
       </section>
@@ -461,9 +549,11 @@ export function LiveExaminer({ userId, wsHost }: { userId: string; wsHost?: stri
   }
 
   const canMoveOn = (part === 1 || part === 3) && answered[part] >= LIVE_ANSWERS.min && floor !== "examiner";
+  const status =
+    floor === "prep" ? "Prepare your talk" : floor === "long_turn" ? "Your turn: talk about the topic" : talking ? "The examiner is speaking" : floor === "student" ? "Your turn to answer" : "Listening…";
   return (
-    <section className="flex flex-col gap-5 rounded-3xl border border-foreground/5 bg-card p-6 sm:p-8" data-testid="live-test" data-part={part} data-floor={floor}>
-      <div className="flex flex-wrap items-center justify-between gap-3">
+    <section className="mx-auto -mt-4 flex w-full max-w-2xl flex-1 sm:-mt-8 flex-col items-center gap-4 text-center" data-testid="live-test" data-part={part} data-floor={floor}>
+      <div className="flex w-full items-center justify-between gap-3 text-sm">
         <p className="font-medium">
           Part {part}
           {part !== 2 && <span className="font-normal text-muted-foreground"> · {answered[part]} answered</span>}
@@ -473,18 +563,19 @@ export function LiveExaminer({ userId, wsHost }: { userId: string; wsHost?: stri
         </Button>
       </div>
 
-      <div className="flex items-center gap-3" aria-live="polite">
-        <span className={talking ? "grid size-10 place-items-center rounded-full bg-primary text-primary-foreground" : "grid size-10 place-items-center rounded-full bg-secondary"}>
-          {talking ? <Volume2 className="size-5" aria-hidden /> : <Mic className="size-5" aria-hidden />}
-        </span>
+      <div className="-mt-2">
+        <LiveOrb level={voiceLevel} speaking={talking} />
+      </div>
+
+      <div className="flex flex-col items-center gap-1" aria-live="polite">
         <p className="text-sm text-muted-foreground" data-testid="live-floor">
-          {floor === "prep" ? "Prepare your talk" : floor === "long_turn" ? "Your turn: talk about the topic" : talking ? "The examiner is speaking" : floor === "student" ? "Your turn to answer" : "Listening…"}
+          {status}
         </p>
-        {(floor === "prep" || floor === "long_turn") && <span className="ml-auto text-lg font-semibold tabular-nums">{mmss(clock)}</span>}
+        {(floor === "prep" || floor === "long_turn") && <span className="text-2xl font-semibold tabular-nums">{mmss(clock)}</span>}
       </div>
 
       {part === 2 && card && (
-        <div className="rounded-2xl border border-foreground/10 bg-secondary/40 p-4" data-testid="live-card">
+        <div className="w-full max-w-md rounded-2xl bg-secondary/50 p-4 text-left" data-testid="live-card">
           <p className="font-medium">{card.title}</p>
           <p className="mt-2 text-sm text-muted-foreground">You should say:</p>
           <ul className="list-disc pl-5 text-sm">
@@ -495,22 +586,12 @@ export function LiveExaminer({ userId, wsHost }: { userId: string; wsHost?: stri
         </div>
       )}
 
-      <div className="flex flex-col gap-2 text-sm" data-testid="live-captions">
-        {caption.examiner && (
-          <p>
-            <span className="font-medium">Examiner: </span>
-            {caption.examiner}
-          </p>
-        )}
-        {caption.student && (
-          <p className="text-muted-foreground">
-            <span className="font-medium">You: </span>
-            {caption.student}
-          </p>
-        )}
+      <div className="flex min-h-16 w-full flex-col gap-2" data-testid="live-captions">
+        {caption.examiner && <SpokenCaption text={caption.examiner} progress={spokenFraction} />}
+        {caption.student && <p className="text-sm text-muted-foreground">You: {caption.student}</p>}
       </div>
 
-      <div className="flex flex-wrap gap-2">
+      <div className="flex flex-wrap justify-center gap-2">
         {floor === "prep" && (
           <Button variant="outline" onClick={endClock}>
             I&apos;m ready
@@ -527,10 +608,69 @@ export function LiveExaminer({ userId, wsHost }: { userId: string; wsHost?: stri
   );
 }
 
+/** The examiner's words, lit up as they're spoken: heard words dark, the current one on a green pill, the rest faint. */
+function SpokenCaption({ text, progress }: { text: string; progress: () => number }) {
+  const words = text.split(/\s+/).filter(Boolean);
+  const [spoken, setSpoken] = useState(words.length);
+  useEffect(() => {
+    let raf = 0;
+    const tick = () => {
+      setSpoken(Math.round(progress() * words.length));
+      raf = requestAnimationFrame(tick);
+    };
+    tick();
+    return () => cancelAnimationFrame(raf);
+  }, [progress, words.length]);
+  const done = spoken >= words.length;
+  return (
+    <p className="text-lg leading-relaxed" aria-label={text}>
+      {words.map((w, i) => (
+        <span key={i} aria-hidden>
+          <span
+            className={
+              !done && i === spoken - 1 ? "rounded-md bg-primary/30 px-0.5 text-foreground transition-colors" : i < spoken ? "text-foreground transition-colors" : "text-foreground/30 transition-colors"
+            }
+          >
+            {w}
+          </span>{" "}
+        </span>
+      ))}
+    </p>
+  );
+}
+
+/** The calm centred screen (start, microphone): the content in the middle of the page on a soft green glow. */
+function LiveHero({ testId, children }: { testId: string; children: React.ReactNode }) {
+  return (
+    <section className="mx-auto flex min-h-[calc(100dvh-13rem)] w-full max-w-3xl flex-col items-center justify-center gap-5 relative isolate rounded-3xl bg-card p-6 pt-16 pb-0 text-center sm:min-h-[calc(100dvh-15rem)] sm:p-10 sm:pt-16 sm:pb-0" data-testid={testId}>
+      {/* A soft green glow behind the title (blurred, slowly breathing), on the white page. */}
+      <style>{`@keyframes live-glow { 0%,100% { transform: translate(-50%, -50%) scale(1); opacity: .7 } 50% { transform: translate(-50%, -50%) scale(1.08); opacity: .95 } }`}</style>
+      <div
+        aria-hidden
+        style={{
+          position: "absolute",
+          left: "50%",
+          top: "calc(50% + 2rem)",
+          width: "min(56rem, 100%)",
+          height: "30rem",
+          zIndex: -1,
+          pointerEvents: "none",
+          borderRadius: "9999px",
+          transform: "translate(-50%, -50%)",
+          filter: "blur(60px)",
+          background: "radial-gradient(ellipse at center, rgba(63,196,140,.7) 0%, rgba(63,196,140,.35) 40%, rgba(63,196,140,0) 70%)",
+          animation: "live-glow 4s ease-in-out infinite",
+        }}
+      />
+      {children}
+    </section>
+  );
+}
+
 function Status({ text }: { text: string }) {
   return (
-    <p className="flex items-center gap-2 rounded-3xl border border-foreground/5 bg-card p-6 text-sm" role="status">
-      <Loader2 className="size-4 animate-spin" aria-hidden /> {text}
+    <p className="flex flex-1 items-center justify-center gap-3 p-6 text-xl" role="status">
+      <Loader2 className="size-6 animate-spin" aria-hidden /> {text}
     </p>
   );
 }

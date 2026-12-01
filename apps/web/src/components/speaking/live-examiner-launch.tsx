@@ -1,0 +1,196 @@
+"use client";
+
+import { useEffect, useRef, useState } from "react";
+import { createPortal } from "react-dom";
+import Link from "next/link";
+import { usePathname, useRouter } from "next/navigation";
+import { buttonVariants } from "@prepora/ui/components/button";
+import { LiveExaminerMascot } from "@/components/speaking/live-examiner-mascot";
+import { routes } from "@/lib/routes";
+
+// M10-F2 UI: the voice examiner card on the Speaking page. Platinum clicks the animated examiner
+// (or anywhere on the card) and the primary green spills over the whole screen, navbar too, like
+// water, then the voice examiner page opens and the green drains away (LiveSplashReveal).
+
+const SPLASH_KEY = "prepora:live-splash";
+const SPILL_MS = 450;
+
+const copy = (
+  <div className="flex flex-col gap-1 text-left">
+    <h2 className="text-h3">Full test with the real AI voice examiner</h2>
+    <p className="text-sm text-muted-foreground">Parts 1, 2 and 3 as one conversation, out loud, like test day. The examiner listens and follows up on what you say.</p>
+  </div>
+);
+
+/** Click → green spill from `from` over the whole screen → the voice examiner page. */
+function useLiveSpill(enabled: boolean) {
+  const router = useRouter();
+  const pathname = usePathname();
+  const [origin, setOrigin] = useState<{ x: number; y: number } | null>(null);
+  // Once the page has changed, the spill is done: remove it (the header button stays mounted
+  // across pages, so without this the green would cover the new page; LiveSplashReveal drains it).
+  const [path, setPath] = useState(pathname);
+  if (path !== pathname) {
+    setPath(pathname);
+    if (origin) setOrigin(null);
+  }
+
+  useEffect(() => {
+    if (enabled) router.prefetch(routes.speakingLive);
+  }, [enabled, router]);
+
+  const start = (from: HTMLElement | null) => {
+    if (origin) return;
+    const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    if (reduce) return router.push(routes.speakingLive);
+    const r = from?.getBoundingClientRect();
+    setOrigin(r ? { x: r.left + r.width / 2, y: r.top + r.height / 2 } : { x: window.innerWidth / 2, y: window.innerHeight / 2 });
+    sessionStorage.setItem(SPLASH_KEY, "1");
+    setTimeout(() => router.push(routes.speakingLive), SPILL_MS);
+  };
+  const overlay = origin ? createPortal(<Spill x={origin.x} y={origin.y} />, document.body) : null;
+  return { start, overlay };
+}
+
+export function LiveExaminerLaunch({ platinum }: { platinum: boolean }) {
+  const { start, overlay } = useLiveSpill(platinum);
+  const mascot = useRef<HTMLSpanElement>(null);
+
+  if (!platinum) {
+    return (
+      <section aria-label="Voice examiner" className="flex flex-col gap-4 rounded-3xl bg-card p-6 sm:flex-row sm:items-center" data-testid="live-examiner-card">
+        <span className="shrink-0">
+          <LiveExaminerMascot className="size-24" />
+        </span>
+        <div className="flex flex-1 flex-col items-start gap-4">
+          {copy}
+          <div className="flex items-center gap-3">
+            <Link href={routes.upgrade} className={buttonVariants({ variant: "outline" })}>
+              See plans
+            </Link>
+            <span className="text-sm text-muted-foreground">Part of Platinum</span>
+          </div>
+        </div>
+      </section>
+    );
+  }
+
+  return (
+    <>
+      <section aria-label="Voice examiner" data-testid="live-examiner-card">
+        <button
+          type="button"
+          onClick={() => start(mascot.current)}
+          className="group flex w-full cursor-pointer flex-col gap-4 rounded-3xl bg-card p-6 focus-visible:outline-2 focus-visible:outline-primary sm:flex-row sm:items-center"
+        >
+          <span ref={mascot} className="shrink-0 transition-transform duration-300 group-hover:scale-105">
+            <LiveExaminerMascot className="size-24" />
+          </span>
+          <div className="flex flex-1 flex-col items-start gap-4">
+            {copy}
+            <span className={buttonVariants()}>Start a full test</span>
+          </div>
+        </button>
+      </section>
+      {overlay}
+    </>
+  );
+}
+
+/** The examiner in the header, next to the credits: Platinum gets the spill into the voice examiner; others see the Platinum page. */
+export function LiveExaminerNavButton({ platinum }: { platinum: boolean }) {
+  const { start, overlay } = useLiveSpill(platinum);
+  const pathname = usePathname();
+  const here = pathname === routes.speakingLive;
+  const label = "Speaking test with the AI voice examiner";
+  const cls = "block cursor-pointer rounded-full transition-transform hover:scale-110 focus-visible:outline-2 focus-visible:outline-ring";
+  const icon = <LiveExaminerMascot className="size-10" />;
+  return (
+    <span className="group relative inline-flex">
+      {!platinum || here ? (
+        <Link href={routes.speakingLive} aria-label={label} className={cls} data-testid="nav-live-examiner">
+          {icon}
+        </Link>
+      ) : (
+        <button type="button" aria-label={label} onClick={(e) => start(e.currentTarget)} className={cls} data-testid="nav-live-examiner">
+          {icon}
+        </button>
+      )}
+      {/* Our own tooltip (like the dashboard's), below the header icon. */}
+      <span
+        role="tooltip"
+        style={{ top: "calc(100% + 10px)" }}
+        className="pointer-events-none absolute left-1/2 z-50 -translate-x-1/2 translate-y-1 rounded-lg bg-foreground px-2.5 py-1.5 text-xs font-medium whitespace-nowrap text-background opacity-0 shadow-md transition-all duration-200 group-focus-within:translate-y-0 group-focus-within:opacity-100 group-hover:translate-y-0 group-hover:opacity-100"
+      >
+        <span className="absolute -top-1 left-1/2 size-2 -translate-x-1/2 rotate-45 bg-foreground" aria-hidden />
+        {platinum ? label : `${label} · Platinum`}
+      </span>
+      {overlay}
+    </span>
+  );
+}
+
+/** Green liquid growing from (x, y) until it covers the screen; droplets run ahead and merge (goo filter). */
+function Spill({ x, y }: { x: number; y: number }) {
+  const root = useRef<SVGSVGElement>(null);
+  useEffect(() => {
+    const svg = root.current;
+    if (!svg) return;
+    const w = window.innerWidth;
+    const h = window.innerHeight;
+    const R = Math.hypot(Math.max(x, w - x), Math.max(y, h - y)) + 60;
+    const main = svg.querySelector<SVGCircleElement>("[data-main]")!;
+    main.setAttribute("r", String(R));
+    main.animate([{ transform: "scale(0)" }, { transform: "scale(1)" }], { duration: SPILL_MS, easing: "cubic-bezier(.55,0,.35,1)", fill: "forwards" });
+    svg.querySelectorAll<SVGCircleElement>("[data-drop]").forEach((c, i, all) => {
+      const a = (i / all.length) * Math.PI * 2 + Math.random() * 0.5;
+      const d = R * (0.35 + Math.random() * 0.4);
+      c.setAttribute("r", String(18 + Math.random() * 34));
+      c.animate(
+        [
+          { transform: "translate(0,0) scale(0)" },
+          { transform: `translate(${Math.cos(a) * d}px, ${Math.sin(a) * d}px) scale(1)` },
+        ],
+        { duration: SPILL_MS * 0.7, delay: Math.random() * 60, easing: "cubic-bezier(.3,.7,.4,1)", fill: "forwards" },
+      );
+    });
+  }, [x, y]);
+
+  return (
+    <svg ref={root} className="pointer-events-auto fixed inset-0 z-[9999] size-full" aria-hidden data-testid="live-spill">
+      <defs>
+        <filter id="live-goo">
+          <feGaussianBlur in="SourceGraphic" stdDeviation="14" />
+          <feColorMatrix values="1 0 0 0 0  0 1 0 0 0  0 0 1 0 0  0 0 0 24 -10" />
+        </filter>
+      </defs>
+      <g filter="url(#live-goo)" fill="var(--primary)">
+        <circle data-main cx={x} cy={y} r="0" style={{ transformBox: "fill-box", transformOrigin: "center", transform: "scale(0)" }} />
+        {Array.from({ length: 12 }, (_, i) => (
+          <circle key={i} data-drop cx={x} cy={y} r="0" style={{ transformBox: "fill-box", transformOrigin: "center", transform: "scale(0)" }} />
+        ))}
+      </g>
+    </svg>
+  );
+}
+
+/** On the voice examiner page: if we arrived through the spill, start fully green and drain away. */
+export function LiveSplashReveal() {
+  const [show, setShow] = useState(() => typeof window !== "undefined" && sessionStorage.getItem(SPLASH_KEY) === "1");
+  const el = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    sessionStorage.removeItem(SPLASH_KEY);
+    if (!show || !el.current) return;
+    const anim = el.current.animate(
+      [
+        { clipPath: "circle(150% at 50% 50%)", opacity: 1 },
+        { clipPath: "circle(0% at 50% 100%)", opacity: 1 },
+      ],
+      { duration: 400, delay: 50, easing: "cubic-bezier(.65,0,.35,1)", fill: "forwards" },
+    );
+    anim.onfinish = () => setShow(false);
+    return () => anim.cancel();
+  }, [show]);
+  if (!show) return null;
+  return <div ref={el} className="pointer-events-none fixed inset-0 z-[9999] bg-primary" aria-hidden />;
+}

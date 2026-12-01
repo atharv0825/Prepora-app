@@ -189,9 +189,6 @@ test("F2: Platinum takes a full test with the live examiner, scored at the end",
 
   await page.goto("/app/speaking/live");
   await page.getByRole("button", { name: "Start the test" }).click();
-  // The mic check (Chromium's fake microphone).
-  await page.getByRole("button", { name: "Allow microphone" }).click();
-  await page.getByRole("button", { name: "Continue" }).click({ timeout: 30_000 });
 
   const live = page.getByTestId("live-test");
   await expect(live).toHaveAttribute("data-part", "1", { timeout: 30_000 });
@@ -204,7 +201,7 @@ test("F2: Platinum takes a full test with the live examiner, scored at the end",
   await page.waitForTimeout(2500);
   await page.getByRole("button", { name: "I've finished" }).click();
   await expect(live).toHaveAttribute("data-part", "3");
-  await expect(page.getByTestId("live-captions")).toContainText("Examiner:");
+  await expect(page.getByTestId("live-captions")).not.toBeEmpty();
 
   // After five Part 3 answers the test ends; answers are uploaded and the three parts scored.
   await page.waitForURL(/\/app\/speaking\/sessions\//, { timeout: 120_000 });

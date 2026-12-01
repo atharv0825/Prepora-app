@@ -13,7 +13,7 @@ const buttonVariants = cva(
       variant: {
         /** Primary CTA: "Start free", "Start practising free →". */
         default:
-          "border-primary bg-primary text-primary-foreground hover:bg-background hover:text-foreground hover:border-foreground",
+          "border-primary bg-primary text-primary-foreground hover:border-[color-mix(in_oklab,var(--primary)_55%,white)] hover:bg-[color-mix(in_oklab,var(--primary)_55%,white)]",
         /** Secondary CTA: "Try a speaking test". */
         outline:
           "border-foreground/25 bg-transparent text-foreground hover:border-primary hover:bg-primary hover:text-primary-foreground",

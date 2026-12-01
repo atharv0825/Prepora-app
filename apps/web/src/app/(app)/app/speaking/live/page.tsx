@@ -1,7 +1,8 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { buttonVariants } from "@prepora/ui/components/button";
-import { LiveExaminer } from "@/components/speaking/live-examiner";
+import { LIVE_SUBTITLE, LIVE_TITLE, LiveExaminer } from "@/components/speaking/live-examiner";
+import { LiveSplashReveal } from "@/components/speaking/live-examiner-launch";
 import { routes } from "@/lib/routes";
 import { getAccount, getCreditCosts } from "@/lib/supabase/session";
 
@@ -17,16 +18,16 @@ export default async function LiveExaminerPage() {
   const credits = ["premium_voice", "speaking_p1", "speaking_p2", "speaking_p3"].reduce((sum, k) => sum + (costs?.[k]?.credits ?? 0), 0);
 
   return (
-    <div className="mx-auto flex w-full max-w-3xl flex-col gap-6 pb-16">
-      <div className="flex flex-col gap-2">
-        <h1 className="text-h1">Speaking test with the voice examiner</h1>
-        <p className="text-muted-foreground">
-          A real conversation with an AI examiner: it speaks, listens and follows up, from Part 1 to Part 3.
-          {platinum && credits > 0 && ` A full test with its scoring uses ${credits} credits.`}
-        </p>
-      </div>
+    <div className="mx-auto flex w-full max-w-3xl flex-1 flex-col gap-6 pb-16">
+      <LiveSplashReveal />
+      {!platinum && (
+        <div className="flex flex-col gap-2">
+          <h1 className="text-h1">{LIVE_TITLE}</h1>
+          <p className="text-muted-foreground">{LIVE_SUBTITLE}</p>
+        </div>
+      )}
       {platinum ? (
-        <LiveExaminer userId={account.user.id} />
+        <LiveExaminer userId={account.user.id} credits={credits} />
       ) : (
         <section className="flex flex-col gap-3 rounded-3xl border border-foreground/5 bg-card p-6" data-testid="live-upgrade">
           <p>The real AI voice examiner is part of Platinum. On your plan, practise each part with the examiner reading the questions aloud.</p>

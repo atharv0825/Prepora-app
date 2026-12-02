@@ -1,6 +1,6 @@
 // Unit tests for the live examiner helpers (M10-B3) and daily test errors (M10-B1).
 // Run (Deno 2, from supabase/functions): deno test --frozen _shared/
-import { createLiveToken, ExaminerLiveInput, liveSessionRefunds, liveTokenBody } from "./live.ts";
+import { createLiveToken, ExaminerLiveInput, liveSessionRefunds, liveTokenBody, liveVoiceCredits } from "./live.ts";
 import { buildLiveInstructions } from "./prompts/examiner-live.v1.ts";
 import { dailyTestsErrorFrom, dailyTestsRefusal } from "./daily_tests.ts";
 
@@ -79,6 +79,17 @@ Deno.test("finish needs ended last; refunds only when it broke off", () => {
   assert(!bad.success);
   assert(liveSessionRefunds("connection_lost") && liveSessionRefunds("expired"));
   assert(!liveSessionRefunds("completed") && !liveSessionRefunds("student_ended"));
+});
+
+Deno.test("voice examiner by time: 2 credits + 1 per started 3 minutes, 20 minutes max", () => {
+  assertEquals([0, 1, 180, 181, 360, 720, 721, 840, 1200, 5000].map(liveVoiceCredits), [3, 3, 3, 4, 4, 6, 7, 7, 9, 9]);
+});
+
+Deno.test("stop takes a reason; finish no longer carries money", () => {
+  const ids = { session_id: crypto.randomUUID(), reservation_id: crypto.randomUUID() };
+  assert(ExaminerLiveInput.safeParse({ action: "stop", ...ids, reason: "student_ended" }).success);
+  assert(!ExaminerLiveInput.safeParse({ action: "stop", ...ids, reason: "bored" }).success);
+  assert(!ExaminerLiveInput.safeParse({ action: "stop", ...ids }).success);
 });
 
 Deno.test("daily test refusals become 429 daily_tests_reached", () => {

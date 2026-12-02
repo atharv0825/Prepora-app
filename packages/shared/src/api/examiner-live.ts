@@ -5,16 +5,20 @@
 // Gemini Live API: it speaks, listens, and follows up on what the student says. Gold and Free
 // keep the browser-voice examiner (examiner-turn.ts).
 //
-//   1. "start": the server checks the plan (premium_voice flag), charges the premium_voice action
-//      (withCredits, credit_costs) and returns a SHORT-LIVED Gemini token whose configuration
+//   1. "start": the server checks the plan (premium_voice flag), HOLDS the premium_voice credits
+//      (credit_costs: the most a session can cost, see liveVoiceCredits) and returns a SHORT-LIVED Gemini token whose configuration
 //      (model, voice, examiner instructions, the session's topics) is locked on the server. The
 //      API key never reaches the browser.
 //   2. The browser talks to Gemini Live directly with that token. It records each answer from the
 //      student's microphone and uploads it to speaking-audio (as today), and keeps the live
 //      transcript as LiveTranscriptEvents.
-//   3. "finish": saves the transcript on the session. Each part is then scored by score-speaking
-//      exactly as today (speaking_p1/p2/p3 credits), built from the events and recordings.
-//      A session that broke off (connection lost, token expired) refunds the voice credits.
+//   3. "stop": the moment the test ends (also sent with keepalive when the page closes). Charges
+//      the voice examiner BY TIME, measured on the server (live_started_at → now):
+//      liveVoiceCredits(seconds) are kept, the rest of the hold comes back. A session that broke
+//      off on our side (connection lost, token expired) gets everything back. Once per session.
+//   4. "finish": after the answers have uploaded, saves the transcript on the session. Each part
+//      is then scored by score-speaking exactly as today (speaking_p1/p2/p3 credits), only when
+//      the whole test was done.
 //
 // Errors (the shared { error: { code, message, details } } shape):
 //   400 validation_failed      malformed body; events out of order; a recording outside the student's folder
@@ -31,6 +35,18 @@ import { SpeakingAudioPath } from "./score-speaking";
 export const LIVE_SESSION_MINUTES = 20;
 /** Most transcript events one test can send back. */
 export const MAX_LIVE_EVENTS = 400;
+
+/** The voice examiner by time: LIVE_VOICE_BASE_CREDITS, plus 1 per started LIVE_VOICE_BLOCK_MINUTES. */
+export const LIVE_VOICE_BASE_CREDITS = 2;
+export const LIVE_VOICE_BLOCK_MINUTES = 3;
+/** The most a session can cost (the whole LIVE_SESSION_MINUTES): what "start" holds. */
+export const LIVE_VOICE_MAX_CREDITS = LIVE_VOICE_BASE_CREDITS + Math.ceil(LIVE_SESSION_MINUTES / LIVE_VOICE_BLOCK_MINUTES);
+
+/** Credits kept for a session of `seconds` (at least one block). Same rule as public.live_voice_credits. */
+export function liveVoiceCredits(seconds: number): number {
+  const s = Math.min(Math.max(seconds, 0), LIVE_SESSION_MINUTES * 60);
+  return LIVE_VOICE_BASE_CREDITS + Math.max(1, Math.ceil(s / (LIVE_VOICE_BLOCK_MINUTES * 60)));
+}
 
 const part = z.union([z.literal(1), z.literal(2), z.literal(3)]);
 const atMs = z.number().int().min(0).max(LIVE_SESSION_MINUTES * 60_000);
@@ -50,6 +66,7 @@ export const ExaminerLiveStartResponse = z
   .object({
     /** Pass back on "finish" (refunds go to this reservation). */
     reservation_id: z.uuid(),
+    /** Credits held for the voice examiner (the most a session can cost); the unused part comes back on "finish". */
     credits: z.number().int().min(0),
     /** Short-lived Gemini Live token; its configuration is fixed on the server. */
     token: z.string().min(1),
@@ -93,6 +110,32 @@ export function liveSessionRefunds(reason: Extract<LiveTranscriptEvent, { type: 
   return reason === "connection_lost" || reason === "expired";
 }
 
+// ── stop ────────────────────────────────────────────────────────────────────────────────────
+const endReason = z.enum(["completed", "student_ended", "connection_lost", "expired"]);
+
+export const ExaminerLiveStopRequest = z
+  .object({
+    action: z.literal("stop"),
+    session_id: z.uuid(),
+    reservation_id: z.uuid(),
+    reason: endReason,
+  })
+  .strict();
+export type ExaminerLiveStopRequest = z.infer<typeof ExaminerLiveStopRequest>;
+
+export const ExaminerLiveStopResponse = z
+  .object({
+    /** Seconds the session ran, on the server's clock. */
+    seconds: z.number().min(0),
+    /** The session broke off on our side: every held credit came back. */
+    refunded: z.boolean(),
+    credits_refunded: z.number().int().min(0),
+    /** Credits kept for the voice examiner (by time; 0 when refunded). */
+    credits_charged: z.number().int().min(0),
+  })
+  .strict();
+export type ExaminerLiveStopResponse = z.infer<typeof ExaminerLiveStopResponse>;
+
 // ── finish ──────────────────────────────────────────────────────────────────────────────────
 export const ExaminerLiveFinishRequest = z
   .object({
@@ -119,11 +162,9 @@ export type ExaminerLiveFinishRequest = z.infer<typeof ExaminerLiveFinishRequest
 export const ExaminerLiveFinishResponse = z
   .object({
     saved: z.literal(true),
-    refunded: z.boolean(),
-    credits_refunded: z.number().int().min(0),
   })
   .strict();
 export type ExaminerLiveFinishResponse = z.infer<typeof ExaminerLiveFinishResponse>;
 
-export const ExaminerLiveRequest = z.discriminatedUnion("action", [ExaminerLiveStartRequest, ExaminerLiveFinishRequest]);
+export const ExaminerLiveRequest = z.discriminatedUnion("action", [ExaminerLiveStartRequest, ExaminerLiveStopRequest, ExaminerLiveFinishRequest]);
 export type ExaminerLiveRequest = z.infer<typeof ExaminerLiveRequest>;

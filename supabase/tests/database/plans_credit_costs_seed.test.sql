@@ -43,7 +43,7 @@ select ok((select bool_and(is_active) from public.credit_costs), 'all actions ac
 
 select results_eq(
   $$ select action_key, credits from public.credit_costs order by action_key $$,
-  $$ values ('ocr', 1), ('premium_voice', 4), ('speaking_p1', 5), ('speaking_p2', 4), ('speaking_p3', 6),
+  $$ values ('ocr', 1), ('premium_voice', 9), ('speaking_p1', 5), ('speaking_p2', 4), ('speaking_p3', 6),
             ('writing_t1', 4), ('writing_t2', 4) $$,
   'credits per action (§2.5)');
 
@@ -69,9 +69,12 @@ select ok((select 3 * 15 + 12 * 4 + 7 * 1) <= (select (limits->>'monthly_credits
 select ok((select 6 * 15 + 6 * 4 + 18 * 4 + 2 * 15 + 2 * 2) <= (select (limits->>'monthly_credits')::int from public.plans where id = 'platinum'),
   'Platinum example fits 220');
 
--- Budget sanity (§2.6): estimated cost per credit stays within the $0.01 budget.
-select ok((select bool_and(est_cost_usd / credits <= 0.01) from public.credit_costs where est_cost_usd is not null and credits > 0),
-  'every estimated cost is within US$0.01 per credit');
+-- Budget sanity (§2.6): estimated cost per credit stays within the $0.01 budget. The live voice
+-- examiner is charged by time (credits = a hold, see 20261221090000_live_voice_by_time.sql) and is
+-- knowingly above it (about $0.13 for a 12-minute test that keeps 6 credits), so it's left out.
+select ok((select bool_and(est_cost_usd / credits <= 0.01) from public.credit_costs
+           where est_cost_usd is not null and credits > 0 and action_key <> 'premium_voice'),
+  'every estimated cost is within US$0.01 per credit (the voice examiner by time aside)');
 
 -- Re-running the seed changes nothing (on conflict do nothing).
 update public.plans set name = 'Gold (tuned)' where id = 'gold';

@@ -7,8 +7,12 @@
 //           short-lived token whose whole configuration, including the instructions that keep the
 //           examiner on the IELTS test only (prompts/examiner-live.v1.ts), is fixed here. Any
 //           failure after charging refunds.
-//   finish: saves the transcript events on the session; a session that broke off on our side
-//           (connection lost, token expired) refunds the voice credits. Each part is then scored
+//   stop:   the moment the test ends (the page also sends it with keepalive when it closes).
+//           Stamps live_ended_at and charges the voice examiner by time: liveVoiceCredits(seconds
+//           from live_started_at, on this server's clock, never the browser's) are kept and the
+//           rest of the hold comes back (settle_credits). A session that broke off on our side
+//           (connection lost, token expired) refunds everything. Once per session.
+//   finish: after the answers have uploaded, saves the transcript events on the session. Each part is then scored
 //           by score-speaking as usual (which also counts the daily tests, M10-B1).
 
 import { errors, HttpError } from "../_shared/errors.ts";
@@ -16,7 +20,7 @@ import type { DbClient } from "../_shared/auth.ts";
 import type { Json } from "../_shared/db.ts";
 import { createHandler } from "../_shared/handler.ts";
 import { refusalError } from "../_shared/credits.ts";
-import { createLiveToken, ExaminerLiveInput, liveConfig, liveSessionRefunds, type EndReason } from "../_shared/live.ts";
+import { createLiveToken, ExaminerLiveInput, liveConfig, liveSessionRefunds, liveVoiceCredits } from "../_shared/live.ts";
 import { buildLiveInstructions, VERSION } from "../_shared/prompts/examiner-live.v1.ts";
 
 type Topic = { id: string; part: number; title: string; questions: string[] | null; cue_card_points: string[] | null; parent_topic_id: string | null };
@@ -56,36 +60,62 @@ Deno.serve(
 
       const { data: session, error: sError } = await db
         .from("speaking_sessions")
-        .select("id, user_id, mode, status, live_reservation_id, live_transcript")
+        .select("id, user_id, mode, status, live_reservation_id, live_started_at, live_ended_at, live_transcript")
         .eq("id", input.session_id)
         .maybeSingle();
       if (sError) throw new Error(`speaking_sessions: ${sError.code} ${sError.message}`);
       if (!session || session.user_id !== userId) throw errors.notFound("Session not found");
 
+      // ── stop ────────────────────────────────────────────────────────────────────────────
+      if (input.action === "stop") {
+        if (!session.live_reservation_id || session.live_reservation_id !== input.reservation_id) throw errors.notFound("No live examiner for this session");
+        if (session.live_ended_at) throw errors.conflict("This live session has already stopped");
+        const endedAt = new Date();
+        // Claim the stop (only one wins if the page and the keepalive race).
+        const { data: claimed, error: cError } = await db
+          .from("speaking_sessions")
+          .update({ live_ended_at: endedAt.toISOString(), live_ended_reason: input.reason })
+          .eq("id", session.id)
+          .is("live_ended_at", null)
+          .select("id");
+        if (cError) throw new Error(`speaking_sessions update: ${cError.code} ${cError.message}`);
+        if (!claimed?.length) throw errors.conflict("This live session has already stopped");
+
+        const seconds = session.live_started_at ? Math.max(0, (endedAt.getTime() - Date.parse(session.live_started_at)) / 1000) : 0;
+        const brokeOff = liveSessionRefunds(input.reason);
+        let refunded = 0;
+        let kept = 0;
+        if (brokeOff) {
+          const { data, error } = await db.rpc("refund_credits", { p_reservation_id: input.reservation_id });
+          if (error) throw new Error(`refund_credits: ${error.code} ${error.message}`);
+          refunded = Number((data as { refunded?: number } | null)?.refunded ?? 0);
+        } else {
+          const { data, error } = await db.rpc("settle_credits", { p_reservation_id: input.reservation_id, p_keep: liveVoiceCredits(seconds) });
+          if (error) throw new Error(`settle_credits: ${error.code} ${error.message}`);
+          const settled = data as unknown as { refunded?: number; kept?: number | null } | null;
+          refunded = Number(settled?.refunded ?? 0);
+          kept = Number(settled?.kept ?? 0);
+        }
+        // The real length and charge of the session, for cost checks (M11-B5).
+        await db
+          .from("ai_usage")
+          .update({ audio_seconds: Math.round(seconds), credits_charged: kept, ...(brokeOff ? { success: false } : {}) })
+          .eq("reservation_id", input.reservation_id);
+        return { seconds: Math.round(seconds), refunded: brokeOff && refunded > 0, credits_refunded: refunded, credits_charged: kept };
+      }
+
       // ── finish ──────────────────────────────────────────────────────────────────────────
       if (input.action === "finish") {
         if (session.live_reservation_id !== input.reservation_id) throw errors.notFound("No live examiner for this session");
         if (session.live_transcript !== null) throw errors.conflict("This live session is already finished");
-        const last = input.events.at(-1) as { type: "ended"; reason: EndReason; at_ms: number };
+        if (!session.live_ended_at) throw errors.conflict("Stop the live session before finishing it");
         const { error: uError } = await db
           .from("speaking_sessions")
-          .update({ live_transcript: input.events as unknown as Json, live_ended_reason: last.reason })
+          .update({ live_transcript: input.events as unknown as Json })
           .eq("id", session.id)
           .is("live_transcript", null);
         if (uError) throw new Error(`speaking_sessions update: ${uError.code} ${uError.message}`);
-
-        let refunded = 0;
-        if (liveSessionRefunds(last.reason)) {
-          const { data, error } = await db.rpc("refund_credits", { p_reservation_id: input.reservation_id });
-          if (error) throw new Error(`refund_credits: ${error.code} ${error.message}`);
-          refunded = Number((data as { refunded?: number } | null)?.refunded ?? 0);
-        }
-        // The real length of the session, for cost checks (M11-B5).
-        await db
-          .from("ai_usage")
-          .update({ audio_seconds: last.at_ms / 1000, ...(refunded > 0 ? { credits_charged: 0, success: false } : {}) })
-          .eq("reservation_id", input.reservation_id);
-        return { saved: true as const, refunded: refunded > 0, credits_refunded: refunded };
+        return { saved: true as const };
       }
 
       // ── start ───────────────────────────────────────────────────────────────────────────

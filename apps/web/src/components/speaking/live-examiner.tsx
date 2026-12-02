@@ -4,7 +4,24 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { Loader2, Mic, PhoneOff } from "lucide-react";
 import { Button } from "@prepora/ui/components/button";
-import type { ExaminerLiveFinishResponse, ExaminerLiveStartResponse } from "@prepora/shared/api/examiner-live";
+import {
+  type ExaminerLiveFinishResponse,
+  type ExaminerLiveStartResponse,
+  type ExaminerLiveStopResponse,
+  LIVE_VOICE_BASE_CREDITS,
+  LIVE_VOICE_BLOCK_MINUTES,
+  liveVoiceCredits,
+} from "@prepora/shared/api/examiner-live";
+import { PINNED_FUNCTION_REGION } from "@prepora/shared/api/regions";
+import {
+  Dialog,
+  DialogClose,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@prepora/ui/components/dialog";
 import { useCredits } from "@/components/credits/credits-provider";
 import { speakingSessionPath } from "@/lib/routes";
 import { scoreSpeaking } from "@/lib/speaking/api";
@@ -96,6 +113,12 @@ function LiveExaminerScreens({ userId, wsHost, credits, stage, setStage }: Props
   const micCtx = useRef<AudioContext | null>(null);
   const playCtx = useRef<AudioContext | null>(null);
   const playAt = useRef(0);
+  /** When the conversation started (for the timer) and the token for a stop sent as the page closes. */
+  const liveSince = useRef<number | null>(null);
+  const accessToken = useRef("");
+  const stopped = useRef<Promise<ExaminerLiveStopResponse | null> | null>(null);
+  const [elapsed, setElapsed] = useState(0);
+  const [confirmEnd, setConfirmEnd] = useState(false);
   const outLevel = useRef<AnalyserNode | null>(null);
   /** When the examiner's current turn started playing (for the word highlight); `closed` once the turn is complete. */
   const turnAudio = useRef<{ start: number; closed: boolean } | null>(null);
@@ -249,10 +272,25 @@ function LiveExaminerScreens({ userId, wsHost, credits, stage, setStage }: Props
   }, [goToPart]);
 
   // ── The end: upload, save the transcript, score ────────────────────────────────────────────
+  /** Ends the paid part at once: the server stamps the end time and keeps the voice credits by time. */
+  const stopLive = useCallback((reason: EndReason): Promise<ExaminerLiveStopResponse | null> => {
+    if (stopped.current) return stopped.current;
+    const start = live.current;
+    if (!start) return Promise.resolve(null);
+    stopped.current = invokeFunction<ExaminerLiveStopResponse>(createClient(), "examiner-live", {
+      body: { action: "stop", session_id: sessionId.current, reservation_id: start.reservation_id, reason },
+    }).then((r) => {
+      if (r.error) console.error("examiner-live stop failed", r.error.code);
+      return r.data;
+    });
+    return stopped.current;
+  }, []);
+
   const finish = useCallback(
     async (reason: EndReason) => {
       if (finished.current) return;
       finished.current = true;
+      const stopping = stopLive(reason);
       await endAnswer();
       teardown();
       const start = live.current;
@@ -277,6 +315,7 @@ function LiveExaminerScreens({ userId, wsHost, credits, stage, setStage }: Props
         // Recordings that didn't upload can't be scored; the transcript is still saved below.
       }
       const events = log.current.end(reason);
+      const charged = await stopping; // the transcript is saved only after the stop
       const done = await invokeFunction<ExaminerLiveFinishResponse>(supabase, "examiner-live", {
         body: { action: "finish", session_id: sessionId.current, reservation_id: start.reservation_id, events },
       });
@@ -289,8 +328,8 @@ function LiveExaminerScreens({ userId, wsHost, credits, stage, setStage }: Props
         setStage("stopped");
         setMessage(
           reason === "connection_lost" || reason === "expired"
-            ? `The connection to the examiner was lost, so the test stopped early.${done.data?.refunded ? " The voice examiner's credits were given back." : ""} Nothing was scored.`
-            : "The test ended before every part was answered, so it can't be scored. Start a new test when you're ready.",
+            ? `The connection to the examiner was lost, so the test stopped early.${charged?.refunded ? " The voice examiner's credits were given back." : ""} Nothing was scored.`
+            : `The test ended before every part was answered, so it can't be scored.${charged ? ` The voice examiner used ${charged.credits_charged} credits.` : ""} Start a new test when you're ready.`,
         );
         return;
       }
@@ -312,7 +351,50 @@ function LiveExaminerScreens({ userId, wsHost, credits, stage, setStage }: Props
       }
       router.push(speakingSessionPath(sessionId.current));
     },
-    [endAnswer, teardown, userId, run, router, setStage],
+    [endAnswer, teardown, userId, run, router, setStage, stopLive],
+  );
+
+  // The timer (and credits so far) while the conversation runs.
+  useEffect(() => {
+    if (stage !== "live") return;
+    const t = setInterval(() => setElapsed(Math.floor((Date.now() - (liveSince.current ?? Date.now())) / 1000)), 1000);
+    return () => clearInterval(t);
+  }, [stage]);
+
+  // Closing or reloading the tab mid-test: the browser asks first; if they leave anyway, the stop
+  // goes out with keepalive so they pay only for the time used.
+  useEffect(() => {
+    if (stage !== "live") return;
+    const warn = (e: BeforeUnloadEvent) => {
+      e.preventDefault();
+      e.returnValue = "";
+    };
+    const leave = () => {
+      const start = live.current;
+      if (!start || stopped.current || !accessToken.current) return;
+      stopped.current = Promise.resolve(null);
+      const { url, publishableKey } = getSupabaseEnv();
+      void fetch(`${url}/functions/v1/examiner-live`, {
+        method: "POST",
+        keepalive: true,
+        headers: { "content-type": "application/json", apikey: publishableKey, authorization: `Bearer ${accessToken.current}`, "x-region": PINNED_FUNCTION_REGION },
+        body: JSON.stringify({ action: "stop", session_id: sessionId.current, reservation_id: start.reservation_id, reason: "student_ended" }),
+      });
+    };
+    window.addEventListener("beforeunload", warn);
+    window.addEventListener("pagehide", leave);
+    return () => {
+      window.removeEventListener("beforeunload", warn);
+      window.removeEventListener("pagehide", leave);
+    };
+  }, [stage]);
+
+  // Leaving for another page of the app mid-test: stop the paid part too.
+  useEffect(
+    () => () => {
+      if (live.current && !finished.current) void stopLive("student_ended");
+    },
+    [stopLive],
   );
 
   // ── Audio in and out ──────────────────────────────────────────────────────────────────────
@@ -385,6 +467,7 @@ function LiveExaminerScreens({ userId, wsHost, credits, stage, setStage }: Props
       if (m.setupComplete) {
         log.current!.part(1);
         streaming.current = true;
+        liveSince.current = Date.now();
         setStage("live");
         send(controlMessage(LIVE_CONTROL.part1));
         return;
@@ -495,6 +578,9 @@ function LiveExaminerScreens({ userId, wsHost, credits, stage, setStage }: Props
       return setMessage(`The voice examiner couldn't start: ${started.error.message}`);
     }
     live.current = started.data;
+    void supabase.auth.getSession().then(({ data }) => {
+      accessToken.current = data.session?.access_token ?? "";
+    });
     setCard(started.data.topics.part2);
     log.current = new TranscriptLog(Date.now());
     playCtx.current = new AudioContext();
@@ -522,7 +608,10 @@ function LiveExaminerScreens({ userId, wsHost, credits, stage, setStage }: Props
             <Button size="lg" onClick={() => void startTest()} disabled={asking}>
               <Mic /> {asking ? "Allow the microphone…" : "Start the test"}
             </Button>
-            {!!credits && <span className="text-sm text-muted-foreground">Uses {credits} credits</span>}
+            <span className="text-sm text-muted-foreground">
+              {LIVE_VOICE_BASE_CREDITS} credits + 1 per {LIVE_VOICE_BLOCK_MINUTES} minutes (about {liveVoiceCredits(12 * 60)} for a full test)
+              {credits ? `, plus ${credits} to score it` : ""}
+            </span>
           </div>
         </div>
       </LiveHero>
@@ -558,10 +647,39 @@ function LiveExaminerScreens({ userId, wsHost, credits, stage, setStage }: Props
           Part {part}
           {part !== 2 && <span className="font-normal text-muted-foreground"> · {answered[part]} answered</span>}
         </p>
-        <Button variant="ghost" size="sm" onClick={() => void finish("student_ended")}>
-          <PhoneOff /> End test
-        </Button>
+        <div className="flex items-center gap-3">
+          <span className="tabular-nums text-muted-foreground" data-testid="live-timer" title="Time and voice examiner credits so far">
+            {mmss(elapsed)} · {liveVoiceCredits(elapsed)} credits
+          </span>
+          <Button variant="ghost" size="sm" onClick={() => setConfirmEnd(true)}>
+            <PhoneOff /> End test
+          </Button>
+        </div>
       </div>
+
+      <Dialog open={confirmEnd} onOpenChange={setConfirmEnd}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>End the test now?</DialogTitle>
+            <DialogDescription>
+              You&apos;ve used {mmss(elapsed)} of the voice examiner: {liveVoiceCredits(elapsed)} credits. A test that isn&apos;t finished can&apos;t be scored, so you
+              won&apos;t get a band for it.
+            </DialogDescription>
+          </DialogHeader>
+          <DialogFooter>
+            <DialogClose render={<Button variant="outline" />}>Keep going</DialogClose>
+            <Button
+              variant="destructive"
+              onClick={() => {
+                setConfirmEnd(false);
+                void finish("student_ended");
+              }}
+            >
+              End test
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
 
       <div className="-mt-2">
         <LiveOrb level={voiceLevel} speaking={talking} />
@@ -640,7 +758,7 @@ function SpokenCaption({ text, progress }: { text: string; progress: () => numbe
 }
 
 /** The calm centred screen (start, microphone): the content in the middle of the page on a soft green glow. */
-function LiveHero({ testId, children }: { testId: string; children: React.ReactNode }) {
+export function LiveHero({ testId, children }: { testId: string; children: React.ReactNode }) {
   return (
     <section className="mx-auto flex min-h-[calc(100dvh-13rem)] w-full max-w-3xl flex-col items-center justify-center gap-5 relative isolate rounded-3xl bg-card p-6 pt-16 pb-0 text-center sm:min-h-[calc(100dvh-15rem)] sm:p-10 sm:pt-16 sm:pb-0" data-testid={testId}>
       {/* A soft green glow behind the title (blurred, slowly breathing), on the white page. */}

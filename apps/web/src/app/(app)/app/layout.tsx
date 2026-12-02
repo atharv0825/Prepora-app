@@ -6,7 +6,6 @@ import { CreditsProvider } from "@/components/credits/credits-provider";
 import { ThemeProvider } from "@/components/theme/theme-provider";
 import { Logo } from "@/components/layout/logo";
 import { AppNav } from "@/components/layout/app-nav";
-import { LiveExaminerNavButton } from "@/components/speaking/live-examiner-launch";
 import { MockBanner } from "@/components/mock/mock-banner";
 import { routes } from "@/lib/routes";
 import { themeScript } from "@/lib/theme";
@@ -46,7 +45,6 @@ export default async function AppLayout({ children }: LayoutProps<"/app">) {
                 <Logo />
                 <AppNav />
                 <div className="flex items-center gap-2 sm:gap-3">
-                  <LiveExaminerNavButton platinum={account.profile?.plan === "platinum"} />
                   <CreditChip />
                   <AccountMenu name={account.name} email={account.email} avatarUrl={account.avatarUrl} />
                 </div>

@@ -57,7 +57,7 @@ export default async function SpeakingPage() {
       </PracticeHeader>
       <DailyTestsNote module="speaking" />
 
-      {/* One soft panel, like the dashboard tiles: Part 1 | Part 2 (stacked on phones). Each opens its own page. */}
+      {/* One soft panel, like the dashboard tiles: Part 1 | Part 2, then the full test centred below (stacked on phones). */}
       <section aria-label="Practice by part" className="grid gap-3 rounded-[2rem] bg-muted p-3 sm:grid-cols-2 sm:gap-4 sm:p-4">
         <GroupCard
           href={speakingPartPath(1)}
@@ -83,10 +83,9 @@ export default async function SpeakingPage() {
           doneWord="answered"
           testId="speaking-group"
         />
+        {/* M10-F2: the full test with the real AI voice examiner (Platinum; others see what it is), centred below. */}
+        <LiveExaminerLaunch platinum={account.profile?.plan === "platinum"} />
       </section>
-
-      {/* M10-F2: the full test with the real AI voice examiner (Platinum); others see what it is. */}
-      <LiveExaminerLaunch platinum={account.profile?.plan === "platinum"} />
 
       <section aria-label="Your answers" className="flex flex-col gap-3">
         <h2 className="text-h2">Your answers</h2>

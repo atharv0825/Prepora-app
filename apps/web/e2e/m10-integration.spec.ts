@@ -139,6 +139,43 @@ test.describe("M10-I1 daily full tests (API)", () => {
     expect(await balance(gold)).toBe(before);
   });
 
+  test("Platinum: the voice examiner holds 9 credits and keeps them by time on stop", async () => {
+    test.skip(!stubAi, "needs the ai-stub (E2E_AI=1) for the Gemini token");
+    const plat = await student("E2E Voice Platinum", "platinum");
+    const db = adminClient();
+    const topicIds: string[] = [];
+    const one = async (row: Record<string, unknown>) => {
+      const { data, error } = await db.from("speaking_topics").insert(row as never).select("id").single();
+      if (error) throw error;
+      topicIds.push(data.id);
+      return data.id as string;
+    };
+    await one({ part: 1, title: `E2E voice hometown ${stamp}`, questions: ["Where is your hometown?"], status: "published" });
+    const card = await one({ part: 2, title: `E2E voice a teacher ${stamp}`, cue_card_points: ["who", "what they taught", "why you remember them"], status: "published" });
+    await one({ part: 3, title: `E2E voice education ${stamp}`, parent_topic_id: card, questions: ["What makes a good teacher?"], status: "published" });
+    const id = crypto.randomUUID();
+    await adminClient().from("speaking_sessions").insert({ id, user_id: plat.id, mode: "full_test" });
+    const before = await balance(plat);
+    const start = await call("examiner-live", plat, { action: "start", session_id: id });
+    expect(start.status, JSON.stringify(start.body)).toBe(200);
+    expect(start.body.credits).toBe(9);
+    expect(await balance(plat)).toBe(before - 9);
+
+    const ids = { session_id: id, reservation_id: start.body.reservation_id };
+    // Under 3 minutes: 2 + 1 block = 3 credits kept, 6 back.
+    const stop = await call("examiner-live", plat, { action: "stop", ...ids, reason: "student_ended" });
+    expect(stop.status, JSON.stringify(stop.body)).toBe(200);
+    expect(stop.body).toMatchObject({ refunded: false, credits_charged: 3, credits_refunded: 6 });
+    expect(await balance(plat)).toBe(before - 3);
+    // Once only; then the transcript can be saved.
+    expect((await call("examiner-live", plat, { action: "stop", ...ids, reason: "student_ended" })).status).toBe(409);
+    const fin = await call("examiner-live", plat, { action: "finish", ...ids, events: [{ type: "ended", reason: "student_ended", at_ms: 1000 }] });
+    expect(fin.body).toEqual({ saved: true });
+    await db.from("speaking_sessions").delete().eq("id", id);
+    await db.from("speaking_topics").update({ status: "archived" }).in("id", topicIds);
+    for (const t of [...topicIds].reverse()) await db.from("speaking_topics").delete().eq("id", t);
+  });
+
   test("Free and Gold can't start the voice examiner", async () => {
     for (const plan of ["free", "gold"] as const) {
       const u = await student(`E2E Voice ${plan}`, plan);

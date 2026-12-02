@@ -29,10 +29,21 @@
 }
 
 /* About five entries, then the list scrolls. */
+/* The history fills what's left of the window under the top cards and scrolls inside its card
+   (at least about two rows high on short windows). */
 .cu-scroll {
-  max-height: 22rem;
+  max-height: max(9rem, calc(100dvh - 43rem));
   overflow-y: auto;
   padding-right: 0.5rem;
+  scrollbar-width: thin;
+  scrollbar-color: var(--border) transparent;
+}
+
+@media (max-width: 63.999rem) {
+  /* Cards stack on smaller screens, so the window-based height doesn't apply. */
+  .cu-scroll {
+    max-height: 22rem;
+  }
 }
 
 .cu-scroll:focus-visible {

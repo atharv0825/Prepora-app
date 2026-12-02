@@ -6,6 +6,7 @@ import mo from "@/components/dashboard/motion.module.css";
 import { testTypeLabel } from "@/lib/dashboard";
 import { formatBand } from "@/lib/onboarding";
 import { randomTip } from "@/lib/section-tips";
+import "./section-band.css";
 import { getAccount, getMyDashboard } from "@/lib/supabase/session";
 
 // A section's history in three columns (Reading, Listening, Writing, Speaking pages): the list; a
@@ -22,9 +23,9 @@ const UNITS: Record<DashboardModuleKey, [string, string]> = {
 
 export function HistoryWithBand({ module, children }: { module: DashboardModuleKey; children: React.ReactNode }) {
   return (
-    <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
-      {/* Same height side by side: the cards set the height (about 3 rows of history) and the list scrolls. */}
-      <div className="relative flex min-h-0 min-w-0 flex-col md:col-span-2 lg:col-span-1 lg:[&>ul]:absolute lg:[&>ul]:inset-0 lg:[&>ul]:max-h-none!">{children}</div>
+    // Three equal columns on large screens (section-band.css); the cards set the height and the list scrolls.
+    <div className="sb-grid">
+      <div className="sb-history">{children}</div>
       <SectionBandCard module={module} />
       <SectionTipCard module={module} />
     </div>

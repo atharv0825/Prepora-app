@@ -12,8 +12,7 @@ import { routes } from "@/lib/routes";
 
 const still = () => 0;
 
-export function LiveLocked({ plan }: { plan: string }) {
-  const planName = plan === "gold" ? "Gold" : "Free";
+export function LiveLocked() {
   return (
     <LiveHero testId="live-locked">
       {/* What Platinum gets, blurred and out of reach. */}
@@ -34,11 +33,9 @@ export function LiveLocked({ plan }: { plan: string }) {
           <span className="grid size-14 place-items-center rounded-full bg-primary text-primary-foreground ring-8 ring-primary/15">
             <Lock className="size-6" aria-hidden />
           </span>
-          <h1 className="text-h3">The voice examiner is part of Platinum</h1>
-          <p className="text-sm text-muted-foreground">
-            Take the full Speaking test, Parts 1 to 3, as a real conversation with an AI examiner who listens and follows up. Your {planName} plan doesn&apos;t include
-            it; you can still practise each part on its own.
-          </p>
+          <h1 className="text-h3">
+            The voice examiner is part of <span className="text-accent-serif">Platinum</span>
+          </h1>
           <div className="flex w-full flex-col gap-2 sm:flex-row sm:justify-center">
             <Link href={routes.upgrade} className={buttonVariants({ size: "lg" })} data-testid="live-see-plans">
               See Platinum

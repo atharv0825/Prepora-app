@@ -43,7 +43,7 @@ export async function SectionBandCard({ module }: { module: DashboardModuleKey }
   return (
     <section
       aria-labelledby={`${module}-band-heading`}
-      className="flex flex-col gap-5 rounded-3xl bg-card p-5 text-card-foreground shadow-xs sm:p-6"
+      className="flex flex-col gap-5 rounded-3xl border border-foreground/5 bg-card/40 p-5 text-card-foreground backdrop-blur-md sm:p-6"
       data-testid="section-band"
     >
       <div className="flex items-center gap-3">
@@ -103,7 +103,7 @@ export async function SectionBandCard({ module }: { module: DashboardModuleKey }
 export function SectionTipCard({ module }: { module: DashboardModuleKey }) {
   const { label } = MODULE_STYLE[module];
   return (
-    <section aria-labelledby={`${module}-tip-heading`} className="flex flex-col gap-4 rounded-3xl bg-card p-5 text-card-foreground shadow-xs sm:p-6" data-testid="section-tip">
+    <section aria-labelledby={`${module}-tip-heading`} className="flex flex-col gap-4 rounded-3xl border border-foreground/5 bg-card/40 p-5 text-card-foreground backdrop-blur-md sm:p-6" data-testid="section-tip">
       <div className="flex items-center gap-3">
         <span className="grid size-12 shrink-0 place-items-center rounded-full bg-amber-100 text-amber-800 ring-4 ring-amber-100/60">
           <Lightbulb className="size-5" aria-hidden />

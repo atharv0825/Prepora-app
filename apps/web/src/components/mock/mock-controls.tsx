@@ -5,26 +5,28 @@ import { useRouter } from "next/navigation";
 import { Button } from "@prepora/ui/components/button";
 import { abandonMockTest, startMockTest } from "@/lib/mock-actions";
 
-// M10-F3 client pieces: start a mock test, give one up, and the clock since it started.
+// M10-F3 client pieces: start a mock test (from its first section), give one up, and the clock since it started.
 
-export function StartMockTest({ testType, disabled }: { testType: "academic" | "general"; disabled?: boolean }) {
+/** Before a mock test has started, the first section's button: starts it, then opens that section. */
+export function StartMockStep({ testType, label, href, disabled }: { testType: "academic" | "general"; label: string; href: string; disabled?: boolean }) {
   const router = useRouter();
   const [pending, start] = useTransition();
   const [message, setMessage] = useState<string | null>(null);
   return (
     <div className="flex flex-col gap-2">
       <Button
+        size="sm"
         className="self-start"
         disabled={disabled || pending}
         onClick={() =>
           start(async () => {
             const r = await startMockTest(testType);
             setMessage(r.ok ? null : r.message);
-            if (r.ok) router.refresh();
+            if (r.ok) router.push(href);
           })
         }
       >
-        {pending ? "Starting…" : "Start a mock test"}
+        {pending ? "Starting…" : label}
       </Button>
       {message && (
         <p role="alert" className="text-sm text-destructive">

@@ -83,7 +83,7 @@ export default async function MockTestPage() {
       <h1 className="sr-only">Full mock test</h1>
 
       {current || canStart ? (
-        <section aria-label="Your mock test" className="flex flex-col gap-4 rounded-3xl border border-foreground/5 bg-card p-6 sm:p-8" data-testid="mock-current">
+        <section aria-label="Your mock test" className="flex flex-col gap-4 rounded-3xl border border-foreground/5 bg-card/40 p-6 backdrop-blur-md sm:p-8" data-testid="mock-current">
           <div className="flex flex-wrap items-baseline justify-between gap-3">
             <h2 className="text-h3">{testTypeLabel(shownType)} mock test</h2>
             {current ? (
@@ -156,7 +156,7 @@ export default async function MockTestPage() {
           {current && <AbandonMockTest id={current.id} />}
         </section>
       ) : (
-        <section aria-label="Start" className="flex flex-col gap-4 rounded-3xl border border-foreground/5 bg-card p-6 sm:p-8">
+        <section aria-label="Start" className="flex flex-col gap-4 rounded-3xl border border-foreground/5 bg-card/40 p-6 backdrop-blur-md sm:p-8">
           <h2 className="text-h3">{testTypeLabel(testType)} mock test</h2>
           <p className="text-sm text-muted-foreground">
             About 2 h 45 min in all. Take it in one sitting if you can, as on exam day. Each section is a new test you haven&apos;t done.
@@ -173,7 +173,7 @@ export default async function MockTestPage() {
       {latest && (
         <section aria-label="Results" className="flex flex-col gap-3">
           <h2 className="text-h3">Your results</h2>
-          <ul className="flex flex-col divide-y divide-foreground/5 rounded-2xl border border-foreground/5 bg-card">
+          <ul className="flex flex-col divide-y divide-foreground/5 rounded-2xl border border-foreground/5 bg-card/40 backdrop-blur-md">
             {(past ?? []).map((t) => (
               <li key={t.id} className="flex flex-wrap items-center justify-between gap-3 p-4 text-sm" data-testid="mock-result">
                 <span className="flex flex-col">

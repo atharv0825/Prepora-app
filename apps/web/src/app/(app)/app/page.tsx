@@ -73,7 +73,7 @@ export default async function AppHome() {
 
       {/* Phones: one column. Tablets: 2 columns, the trend full width. Wide: goal + streak, then
           the three charts (a 6-column grid so both rows fill evenly). */}
-      <div className={`grid gap-3 rounded-[2rem] bg-muted p-3 sm:gap-4 sm:p-4 md:grid-cols-2 xl:grid-cols-6 ${motion.aurora}`}>
+      <div className={`grid gap-3 rounded-[2rem] border border-foreground/5 bg-card/40 p-3 backdrop-blur-md sm:gap-4 sm:p-4 md:grid-cols-2 xl:grid-cols-6 ${motion.aurora}`}>
         <GoalCard
           index={0}
           className="xl:col-span-3"

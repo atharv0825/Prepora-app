@@ -27,7 +27,7 @@ export function ModuleGrid({
       <h2 id="modules-heading" className="text-h3">
         Practise
       </h2>
-      <ul className="grid gap-3 rounded-[2rem] bg-muted p-3 sm:grid-cols-2 sm:gap-4 sm:p-4 xl:grid-cols-4">
+      <ul className="grid gap-3 rounded-[2rem] border border-foreground/5 bg-card/40 p-3 backdrop-blur-md sm:grid-cols-2 sm:gap-4 sm:p-4 xl:grid-cols-4">
         {modules.map((m) => (
           <li key={m.key}>
             <ModuleTile module={m} recommended={m.key === recommended} stats={stats?.find((s) => s.module === m.key) ?? null} />

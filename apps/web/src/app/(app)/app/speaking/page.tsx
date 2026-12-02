@@ -59,7 +59,7 @@ export default async function SpeakingPage() {
       <DailyTestsNote module="speaking" />
 
       {/* One soft panel, like the dashboard tiles: Part 1 | Part 2, then the full test centred below (stacked on phones). */}
-      <section aria-label="Practice by part" className="grid gap-3 rounded-[2rem] bg-muted p-3 sm:grid-cols-2 sm:gap-4 sm:p-4">
+      <section aria-label="Practice by part" className="grid gap-3 rounded-[2rem] border border-foreground/5 bg-card/40 p-3 backdrop-blur-md sm:grid-cols-2 sm:gap-4 sm:p-4">
         <GroupCard
           href={speakingPartPath(1)}
           title="Part 1: about you"

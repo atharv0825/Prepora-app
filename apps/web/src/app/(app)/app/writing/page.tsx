@@ -88,7 +88,7 @@ export default async function WritingListPage({ searchParams }: PageProps<"/app/
 
 
       {/* Task 1 and Task 2 side by side; each opens its own page of topics (same filter). */}
-      <section aria-label="Tasks" className="grid gap-3 rounded-[2rem] bg-muted p-3 sm:gap-4 sm:p-4 md:grid-cols-2">
+      <section aria-label="Tasks" className="grid gap-3 rounded-[2rem] border border-foreground/5 bg-card/40 p-3 backdrop-blur-md sm:gap-4 sm:p-4 md:grid-cols-2">
         {([1, 2] as const).map((no) => {
           const items = no === 1 ? task1 : task2;
           return (

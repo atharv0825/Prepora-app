@@ -103,6 +103,8 @@ function LiveExaminerScreens({ userId, wsHost, credits, stage, setStage }: Props
   const part2Step = useRef<"intro" | "prep_over" | null>(null);
   const ending = useRef(false);
   const finished = useRef(false);
+  /** False once the page is left: a start still on its way must not open a session in the background. */
+  const mounted = useRef(true);
   const streaming = useRef(false);
   const examinerTurn = useRef("");
   const lastQuestion = useRef("");
@@ -159,6 +161,13 @@ function LiveExaminerScreens({ userId, wsHost, credits, stage, setStage }: Props
     },
     [teardown],
   );
+
+  useEffect(() => {
+    mounted.current = true;
+    return () => {
+      mounted.current = false;
+    };
+  }, []);
 
   // The test is over without a result: let go of the microphone now (the browser's mic light goes off).
   useEffect(() => {
@@ -568,11 +577,21 @@ function LiveExaminerScreens({ userId, wsHost, credits, stage, setStage }: Props
     const id = crypto.randomUUID();
     sessionId.current = id;
     const { error } = await supabase.from("speaking_sessions").insert({ id, user_id: userId, mode: "full_test" });
+    if (!mounted.current) return; // left during "Connecting…": nothing was started, nothing is charged
     if (error) {
       setStage("error");
       return setMessage(`We couldn't start your test (${error.message}). Try again.`);
     }
     const started = await run(() => invokeFunction<ExaminerLiveStartResponse>(supabase, "examiner-live", { body: { action: "start", session_id: id } }));
+    if (!mounted.current) {
+      // Left while the examiner was being set up: never connect, and give the held credits back
+      // (a session that broke off before it began is refunded in full).
+      if (started.data) {
+        live.current = started.data;
+        void stopLive("connection_lost");
+      }
+      return;
+    }
     if (!started.data) {
       setStage("error");
       return setMessage(`The voice examiner couldn't start: ${started.error.message}`);

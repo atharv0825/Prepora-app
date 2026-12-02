@@ -21,7 +21,9 @@
   gap: 1rem;
   border: 1px solid var(--border);
   border-radius: 1.5rem;
-  background: var(--card);
+  /* See-through, frosted: the page's background glow shows through. */
+  background: color-mix(in oklab, var(--card) 40%, transparent);
+  backdrop-filter: blur(12px);
   padding: 1.25rem;
 }
 

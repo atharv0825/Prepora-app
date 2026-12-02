@@ -76,13 +76,7 @@ export default async function MockTestPage() {
 
   return (
     <div className="mx-auto flex w-full max-w-4xl flex-col gap-8 pb-16">
-      <div className="flex flex-col gap-2">
-        <h1 className="text-h1">Full mock test</h1>
-        <p className="max-w-2xl text-muted-foreground">
-          All four sections in exam order: Listening, Reading, Writing, then Speaking. Take each one on its usual page; your results come back here and make an
-          overall band at the end.
-        </p>
-      </div>
+      <h1 className="sr-only">Full mock test</h1>
 
       {current ? (
         <section aria-label="Your mock test" className="flex flex-col gap-4 rounded-3xl border border-foreground/5 bg-card p-6 sm:p-8" data-testid="mock-current">
@@ -157,7 +151,7 @@ export default async function MockTestPage() {
           ) : (
             <p className="text-sm">
               Full mock tests are part of Gold and Platinum.{" "}
-              <Link href={routes.upgrade} className="font-medium underline underline-offset-4">
+              <Link href={routes.upgrade} className="font-medium text-amber-800 italic underline underline-offset-4 hover:text-amber-900 dark:text-amber-400">
                 See plans
               </Link>
             </p>

@@ -20,7 +20,7 @@ export default async function LiveExaminerPage() {
   return (
     <div className="mx-auto flex w-full max-w-3xl flex-1 flex-col gap-6 pb-16">
       <LiveSplashReveal />
-      {plan === "platinum" ? <LiveExaminer userId={account.user.id} credits={credits} /> : <LiveLocked plan={plan} />}
+      {plan === "platinum" ? <LiveExaminer userId={account.user.id} credits={credits} /> : <LiveLocked />}
     </div>
   );
 }

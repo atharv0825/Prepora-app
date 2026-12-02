@@ -1,7 +1,6 @@
 "use client";
 
 import Link from "next/link";
-import { Lock } from "lucide-react";
 import { Button, buttonVariants } from "@prepora/ui/components/button";
 import { LIVE_SUBTITLE, LIVE_TITLE, LiveHero } from "@/components/speaking/live-examiner";
 import { LiveOrb } from "@/components/speaking/live-orb";
@@ -30,9 +29,6 @@ export function LiveLocked() {
           className="flex w-full max-w-md flex-col items-center gap-4 rounded-3xl border border-foreground/5 bg-card/70 p-6 text-center shadow-lg backdrop-blur-xl sm:p-8"
           data-testid="live-upgrade"
         >
-          <span className="grid size-14 place-items-center rounded-full bg-primary text-primary-foreground ring-8 ring-primary/15">
-            <Lock className="size-6" aria-hidden />
-          </span>
           <h1 className="text-h3">
             The voice examiner is part of <span className="text-accent-serif">Platinum</span>
           </h1>

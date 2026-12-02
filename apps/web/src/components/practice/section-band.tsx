@@ -1,13 +1,15 @@
 import type { DashboardModuleKey } from "@prepora/shared/api/dashboard";
 import { cn } from "@prepora/ui/lib/utils";
 import { MODULE_STYLE } from "@/components/dashboard/module-style";
+import mo from "@/components/dashboard/motion.module.css";
 import { testTypeLabel } from "@/lib/dashboard";
 import { formatBand } from "@/lib/onboarding";
 import { getAccount, getMyDashboard } from "@/lib/supabase/session";
 
 // A section's history with its current band beside it (Reading, Listening, Writing, Speaking pages):
 // the list on the left, narrower, and a card like the dashboard's "Your goal" on the right: the
-// section's band (average of the last 5), the latest one, and how many are done. Stacks on smaller screens. Server components (get_my_dashboard, cached per request).
+// section's band (average of the last 5) with a bar out of 9, the latest one, and how many are
+// done. Stacks on smaller screens. Server components (get_my_dashboard, cached per request).
 
 const UNITS: Record<DashboardModuleKey, [string, string]> = {
   reading: ["test", "tests"],
@@ -58,6 +60,29 @@ export async function SectionBandCard({ module }: { module: DashboardModuleKey }
           )}
         </span>
       </p>
+      {/* The band out of 9, the same bar as the dashboard's goal card (without a target). */}
+      <div className="flex flex-col gap-1.5">
+        <div
+          role="meter"
+          aria-label={`${label} band out of 9`}
+          aria-valuemin={0}
+          aria-valuemax={9}
+          aria-valuenow={band ?? 0}
+          aria-valuetext={band !== null ? `${formatBand(band)} of 9` : "No band yet"}
+          className="relative h-3 rounded-full bg-muted p-0.5 shadow-[inset_0_2px_3px_rgb(8_34_43/0.15)]"
+        >
+          {band !== null && (
+            <div
+              className={cn("h-full rounded-full bg-gradient-to-b from-[#62d7a5] via-brand-primary to-brand-logo shadow-[inset_0_1px_0_rgb(255_255_255/0.55)]", mo.growX)}
+              style={{ width: `${(Math.min(band, 9) / 9) * 100}%` }}
+            />
+          )}
+        </div>
+        <p className="flex justify-between text-xs text-muted-foreground tabular-nums">
+          <span>0</span>
+          <span>9</span>
+        </p>
+      </div>
       <div className="mt-auto flex items-center justify-between gap-3">
         <p className="text-sm text-muted-foreground">
           <span className="font-medium text-foreground tabular-nums">{count}</span> {count === 1 ? UNITS[module][0] : UNITS[module][1]} scored

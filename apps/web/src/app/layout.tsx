@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import { Hanken_Grotesk, Instrument_Serif } from "next/font/google";
 import { Toaster } from "@prepora/ui/components/sonner";
+import { CookieNotice } from "@/components/legal/cookie-notice";
 import "@prepora/ui/globals.css";
 
 // Fonts: Hanken Grotesk for headings and body (variable, 100–900, with italics),
@@ -50,6 +51,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
           Skip to content
         </a>
         {children}
+        <CookieNotice />
         <Toaster />
       </body>
     </html>

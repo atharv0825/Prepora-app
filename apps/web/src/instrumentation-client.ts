@@ -1,5 +1,6 @@
 import * as Sentry from "@sentry/nextjs";
 import posthog from "posthog-js";
+import { posthogPersistence, readConsent } from "@/lib/cookie-consent";
 import {
   appEnvironment,
   sentryDataCollection,
@@ -34,8 +35,8 @@ if (posthogKey && environment !== "development") {
     capture_exceptions: false, // Sentry handles errors
     disable_session_recording: true, // only after every text input is masked (plan §7)
     person_profiles: "identified_only",
-    // No cookies or localStorage until the cookie notice exists (plan §7).
-    persistence: "memory",
+    // Cookies / localStorage only after "Accept analytics" in the cookie notice (M11-F1); memory otherwise.
+    persistence: posthogPersistence(readConsent()),
   });
   posthog.register({ environment, app_version: process.env.NEXT_PUBLIC_APP_VERSION });
 }

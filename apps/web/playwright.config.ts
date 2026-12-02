@@ -27,6 +27,12 @@ export default defineConfig({
   reporter: process.env.CI ? [["github"], ["html", { open: "never" }]] : "list",
   use: {
     baseURL: `http://localhost:${PORT}`,
+    // M11-F1: every test starts with a cookie choice made, so the cookie notice doesn't cover the
+    // page. cookie-notice.spec.ts clears it to test the notice itself.
+    storageState: {
+      cookies: [],
+      origins: [{ origin: `http://localhost:${PORT}`, localStorage: [{ name: "prepora:cookie-consent", value: "essential" }] }],
+    },
     trace: "retain-on-failure",
   },
   projects: [

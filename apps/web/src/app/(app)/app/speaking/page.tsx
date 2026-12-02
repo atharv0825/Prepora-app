@@ -92,7 +92,7 @@ export default async function SpeakingPage() {
         {!responses?.length ? (
           <p className="text-sm text-muted-foreground">No scored answers yet.</p>
         ) : (
-          <ul className="flex flex-col divide-y divide-foreground/5 rounded-2xl border border-foreground/5 bg-card" style={historyScroll} data-testid="speaking-history">
+          <ul className="flex flex-col divide-y divide-foreground/5 rounded-2xl border border-foreground/5 bg-card/40 backdrop-blur-md" style={historyScroll} data-testid="speaking-history">
             {responses.map((r) => (
               <li key={r.id}>
                 <Link href={speakingResponsePath(r.id)} className="flex items-center justify-between gap-3 p-4 text-sm hover:bg-secondary/40">

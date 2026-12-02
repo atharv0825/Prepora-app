@@ -129,7 +129,7 @@ export function AttemptHistory({
       {items.length === 0 ? (
         <p className="text-sm text-muted-foreground">No tests taken yet.</p>
       ) : (
-        <ul className="flex flex-col divide-y divide-foreground/5 rounded-2xl border border-foreground/5 bg-card" style={historyScroll}>
+        <ul className="flex flex-col divide-y divide-foreground/5 rounded-2xl border border-foreground/5 bg-card/40 backdrop-blur-md" style={historyScroll}>
           {items.map((a) => (
             <li key={a.id}>
               <Link

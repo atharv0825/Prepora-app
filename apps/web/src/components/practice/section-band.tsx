@@ -20,8 +20,9 @@ const UNITS: Record<DashboardModuleKey, [string, string]> = {
 
 export function HistoryWithBand({ module, children }: { module: DashboardModuleKey; children: React.ReactNode }) {
   return (
-    <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,1fr)_22rem]">
-      <div className="min-w-0">{children}</div>
+    <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_22rem]">
+      {/* Same height side by side: the list stretches to the card (and scrolls past its max height). */}
+      <div className="flex min-w-0 flex-col [&>ul]:flex-1">{children}</div>
       <SectionBandCard module={module} />
     </div>
   );

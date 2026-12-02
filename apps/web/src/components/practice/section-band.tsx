@@ -1,6 +1,5 @@
 import type { DashboardModuleKey } from "@prepora/shared/api/dashboard";
 import { cn } from "@prepora/ui/lib/utils";
-import { GoalGauge } from "@/components/dashboard/overview";
 import { MODULE_STYLE } from "@/components/dashboard/module-style";
 import { testTypeLabel } from "@/lib/dashboard";
 import { formatBand } from "@/lib/onboarding";
@@ -8,8 +7,7 @@ import { getAccount, getMyDashboard } from "@/lib/supabase/session";
 
 // A section's history with its current band beside it (Reading, Listening, Writing, Speaking pages):
 // the list on the left, narrower, and a card like the dashboard's "Your goal" on the right: the
-// section's band (average of the last 5), the latest one, a gauge towards the target band, and how
-// many are done. Stacks on smaller screens. Server components (get_my_dashboard, cached per request).
+// section's band (average of the last 5), the latest one, and how many are done. Stacks on smaller screens. Server components (get_my_dashboard, cached per request).
 
 const UNITS: Record<DashboardModuleKey, [string, string]> = {
   reading: ["test", "tests"],
@@ -32,7 +30,6 @@ export async function SectionBandCard({ module }: { module: DashboardModuleKey }
   const m = stats?.modules.find((x) => x.module === module);
   const { label, icon: Icon, bg, onBg, ring } = MODULE_STYLE[module];
   const band = m?.recent_band ?? null;
-  const target = account?.profile?.target_band != null ? Number(account.profile.target_band) : null;
   const count = m?.count ?? 0;
   const testType = testTypeLabel(account?.profile?.test_type);
 
@@ -57,17 +54,10 @@ export async function SectionBandCard({ module }: { module: DashboardModuleKey }
           {m?.latest_band != null && (
             <span className="block text-xs">
               Latest: <span className="font-medium text-foreground">{formatBand(m.latest_band)}</span>
-              {target !== null && (
-                <>
-                  {" "}
-                  · Target: <span className="font-medium text-foreground">{formatBand(target)}</span>
-                </>
-              )}
             </span>
           )}
         </span>
       </p>
-      {band !== null && target !== null && <GoalGauge estimate={band} target={target} />}
       <div className="mt-auto flex items-center justify-between gap-3">
         <p className="text-sm text-muted-foreground">
           <span className="font-medium text-foreground tabular-nums">{count}</span> {count === 1 ? UNITS[module][0] : UNITS[module][1]} scored

@@ -1,15 +1,17 @@
 import type { DashboardModuleKey } from "@prepora/shared/api/dashboard";
+import { Lightbulb } from "lucide-react";
 import { cn } from "@prepora/ui/lib/utils";
 import { MODULE_STYLE } from "@/components/dashboard/module-style";
 import mo from "@/components/dashboard/motion.module.css";
 import { testTypeLabel } from "@/lib/dashboard";
 import { formatBand } from "@/lib/onboarding";
+import { randomTip } from "@/lib/section-tips";
 import { getAccount, getMyDashboard } from "@/lib/supabase/session";
 
-// A section's history with its current band beside it (Reading, Listening, Writing, Speaking pages):
-// the list on the left, narrower, and a card like the dashboard's "Your goal" on the right: the
-// section's band (average of the last 5) with a bar out of 9, the latest one, and how many are
-// done. Stacks on smaller screens. Server components (get_my_dashboard, cached per request).
+// A section's history in three columns (Reading, Listening, Writing, Speaking pages): the list; a
+// card like the dashboard's "Your goal": the section's band (average of the last 5) with a bar out
+// of 9, the latest one, and how many are done; and a random tip for the section. Stacks on smaller
+// screens. Server components (get_my_dashboard, cached per request).
 
 const UNITS: Record<DashboardModuleKey, [string, string]> = {
   reading: ["test", "tests"],
@@ -20,10 +22,11 @@ const UNITS: Record<DashboardModuleKey, [string, string]> = {
 
 export function HistoryWithBand({ module, children }: { module: DashboardModuleKey; children: React.ReactNode }) {
   return (
-    <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_22rem]">
-      {/* Same height side by side: the card sets the height (about 3 rows of history) and the list scrolls. */}
-      <div className="relative flex min-h-0 min-w-0 flex-col lg:[&>ul]:absolute lg:[&>ul]:inset-0 lg:[&>ul]:max-h-none!">{children}</div>
+    <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
+      {/* Same height side by side: the cards set the height (about 3 rows of history) and the list scrolls. */}
+      <div className="relative flex min-h-0 min-w-0 flex-col md:col-span-2 lg:col-span-1 lg:[&>ul]:absolute lg:[&>ul]:inset-0 lg:[&>ul]:max-h-none!">{children}</div>
       <SectionBandCard module={module} />
+      <SectionTipCard module={module} />
     </div>
   );
 }
@@ -91,6 +94,24 @@ export async function SectionBandCard({ module }: { module: DashboardModuleKey }
         </p>
         {testType && <span className="rounded-full bg-muted px-3 py-1 text-xs font-medium">{testType}</span>}
       </div>
+    </section>
+  );
+}
+
+/** A random tip for the section (a new one on each visit). */
+export function SectionTipCard({ module }: { module: DashboardModuleKey }) {
+  const { label } = MODULE_STYLE[module];
+  return (
+    <section aria-labelledby={`${module}-tip-heading`} className="flex flex-col gap-4 rounded-3xl bg-card p-5 text-card-foreground shadow-xs sm:p-6" data-testid="section-tip">
+      <div className="flex items-center gap-3">
+        <span className="grid size-12 shrink-0 place-items-center rounded-full bg-amber-100 text-amber-800 ring-4 ring-amber-100/60">
+          <Lightbulb className="size-5" aria-hidden />
+        </span>
+        <h2 id={`${module}-tip-heading`} className="text-base leading-snug font-medium">
+          {label} tip
+        </h2>
+      </div>
+      <p className="text-lg leading-relaxed text-pretty">{randomTip(module)}</p>
     </section>
   );
 }

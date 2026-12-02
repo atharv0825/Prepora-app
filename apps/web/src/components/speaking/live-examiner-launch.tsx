@@ -2,7 +2,6 @@
 
 import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
-import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { ArrowUpRight } from "lucide-react";
 import { LiveExaminerMascot } from "@/components/speaking/live-examiner-mascot";
@@ -19,7 +18,7 @@ const TITLE = "Full test with the AI voice examiner";
 const NOTE = "Parts 1, 2 and 3 as one conversation, out loud, like test day. The examiner listens and follows up on what you say.";
 
 /** Click → green spill from `from` over the whole screen → the voice examiner page. */
-function useLiveSpill(enabled: boolean) {
+function useLiveSpill() {
   const router = useRouter();
   const pathname = usePathname();
   const [origin, setOrigin] = useState<{ x: number; y: number } | null>(null);
@@ -31,8 +30,8 @@ function useLiveSpill(enabled: boolean) {
   }
 
   useEffect(() => {
-    if (enabled) router.prefetch(routes.speakingLive);
-  }, [enabled, router]);
+    router.prefetch(routes.speakingLive);
+  }, [router]);
 
   const start = (from: HTMLElement | null) => {
     if (origin) return;
@@ -49,7 +48,7 @@ function useLiveSpill(enabled: boolean) {
 
 /** A tile like the Part 1 / Part 2 cards (GroupCard), centred below them in the same panel. */
 export function LiveExaminerLaunch({ platinum }: { platinum: boolean }) {
-  const { start, overlay } = useLiveSpill(platinum);
+  const { start, overlay } = useLiveSpill();
   const mascot = useRef<HTMLSpanElement>(null);
 
   const inner = (
@@ -81,15 +80,10 @@ export function LiveExaminerLaunch({ platinum }: { platinum: boolean }) {
 
   return (
     <div aria-label="Voice examiner" role="group" className="sm:col-span-2 sm:mx-auto sm:w-[calc(50%-0.5rem)]" data-testid="live-examiner-card">
-      {platinum ? (
-        <button type="button" onClick={() => start(mascot.current)} className={`${cls} cursor-pointer`}>
-          {inner}
-        </button>
-      ) : (
-        <Link href={routes.upgrade} className={cls}>
-          {inner}
-        </Link>
-      )}
+      {/* Free and Gold go the same way, to the page's locked screen (→ plans). */}
+      <button type="button" onClick={() => start(mascot.current)} className={`${cls} cursor-pointer`}>
+        {inner}
+      </button>
       {overlay}
     </div>
   );

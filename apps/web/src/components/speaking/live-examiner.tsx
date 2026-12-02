@@ -758,7 +758,7 @@ function SpokenCaption({ text, progress }: { text: string; progress: () => numbe
 }
 
 /** The calm centred screen (start, microphone): the content in the middle of the page on a soft green glow. */
-function LiveHero({ testId, children }: { testId: string; children: React.ReactNode }) {
+export function LiveHero({ testId, children }: { testId: string; children: React.ReactNode }) {
   return (
     <section className="mx-auto flex min-h-[calc(100dvh-13rem)] w-full max-w-3xl flex-col items-center justify-center gap-5 relative isolate rounded-3xl bg-card p-6 pt-16 pb-0 text-center sm:min-h-[calc(100dvh-15rem)] sm:p-10 sm:pt-16 sm:pb-0" data-testid={testId}>
       {/* A soft green glow behind the title (blurred, slowly breathing), on the white page. */}

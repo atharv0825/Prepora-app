@@ -102,6 +102,7 @@ export default async function ListeningListPage() {
       </section>
 
       <AttemptHistory
+        withBand
         module="listening"
         title="Your attempts"
         items={(attempts ?? []).map((a) => ({

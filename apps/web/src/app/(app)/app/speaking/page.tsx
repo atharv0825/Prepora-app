@@ -6,6 +6,7 @@ import { PracticeHeader } from "@/components/practice/page-header";
 import { LiveExaminerLaunch } from "@/components/speaking/live-examiner-launch";
 import { DailyTestsNote } from "@/components/practice/daily-tests-note";
 import { GroupCard } from "@/components/practice/group-card";
+import { HistoryWithBand } from "@/components/practice/section-band";
 import { formatDate } from "@/lib/credits";
 import { historyScroll } from "@/lib/history-scroll";
 import { validTimeZone } from "@/lib/onboarding";
@@ -89,26 +90,28 @@ export default async function SpeakingPage() {
 
       <section aria-label="Your answers" className="flex flex-col gap-3">
         <h2 className="text-h2">Your answers</h2>
-        {!responses?.length ? (
-          <p className="text-sm text-muted-foreground">No scored answers yet.</p>
-        ) : (
-          <ul className="flex flex-col divide-y divide-foreground/5 rounded-2xl border border-foreground/5 bg-card/40 backdrop-blur-md" style={historyScroll} data-testid="speaking-history">
-            {responses.map((r) => (
-              <li key={r.id}>
-                <Link href={speakingResponsePath(r.id)} className="flex items-center justify-between gap-3 p-4 text-sm hover:bg-secondary/40">
-                  <span className="flex min-w-0 flex-col">
-                    <span className="truncate font-medium">{titleOf.get(r.topic_id) ?? "A topic no longer available"}</span>
-                    <span className="text-muted-foreground">
-                      {formatDate(new Date(r.created_at), timeZone)} · Part {r.part}
-                      {r.duration_sec ? ` · ${Math.floor(r.duration_sec / 60)}:${String(r.duration_sec % 60).padStart(2, "0")}` : ""}
+        <HistoryWithBand module="speaking">
+          {!responses?.length ? (
+            <p className="text-sm text-muted-foreground">No scored answers yet.</p>
+          ) : (
+            <ul className="flex flex-col divide-y divide-foreground/5 rounded-2xl border border-foreground/5 bg-card/40 backdrop-blur-md" style={historyScroll} data-testid="speaking-history">
+              {responses.map((r) => (
+                <li key={r.id}>
+                  <Link href={speakingResponsePath(r.id)} className="flex items-center justify-between gap-3 p-4 text-sm hover:bg-secondary/40">
+                    <span className="flex min-w-0 flex-col">
+                      <span className="truncate font-medium">{titleOf.get(r.topic_id) ?? "A topic no longer available"}</span>
+                      <span className="text-muted-foreground">
+                        {formatDate(new Date(r.created_at), timeZone)} · Part {r.part}
+                        {r.duration_sec ? ` · ${Math.floor(r.duration_sec / 60)}:${String(r.duration_sec % 60).padStart(2, "0")}` : ""}
+                      </span>
                     </span>
-                  </span>
-                  <span className="shrink-0 text-lg font-semibold tabular-nums">{Number(r.band).toFixed(1)}</span>
-                </Link>
-              </li>
-            ))}
-          </ul>
-        )}
+                    <span className="shrink-0 text-lg font-semibold tabular-nums">{Number(r.band).toFixed(1)}</span>
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          )}
+        </HistoryWithBand>
       </section>
     </div>
   );

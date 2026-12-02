@@ -1,0 +1,80 @@
+import type { DashboardModuleKey } from "@prepora/shared/api/dashboard";
+import { cn } from "@prepora/ui/lib/utils";
+import { GoalGauge } from "@/components/dashboard/overview";
+import { MODULE_STYLE } from "@/components/dashboard/module-style";
+import { testTypeLabel } from "@/lib/dashboard";
+import { formatBand } from "@/lib/onboarding";
+import { getAccount, getMyDashboard } from "@/lib/supabase/session";
+
+// A section's history with its current band beside it (Reading, Listening, Writing, Speaking pages):
+// the list on the left, narrower, and a card like the dashboard's "Your goal" on the right: the
+// section's band (average of the last 5), the latest one, a gauge towards the target band, and how
+// many are done. Stacks on smaller screens. Server components (get_my_dashboard, cached per request).
+
+const UNITS: Record<DashboardModuleKey, [string, string]> = {
+  reading: ["test", "tests"],
+  listening: ["test", "tests"],
+  writing: ["answer", "answers"],
+  speaking: ["part", "parts"],
+};
+
+export function HistoryWithBand({ module, children }: { module: DashboardModuleKey; children: React.ReactNode }) {
+  return (
+    <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,1fr)_22rem]">
+      <div className="min-w-0">{children}</div>
+      <SectionBandCard module={module} />
+    </div>
+  );
+}
+
+export async function SectionBandCard({ module }: { module: DashboardModuleKey }) {
+  const [account, stats] = await Promise.all([getAccount(), getMyDashboard()]);
+  const m = stats?.modules.find((x) => x.module === module);
+  const { label, icon: Icon, bg, onBg, ring } = MODULE_STYLE[module];
+  const band = m?.recent_band ?? null;
+  const target = account?.profile?.target_band != null ? Number(account.profile.target_band) : null;
+  const count = m?.count ?? 0;
+  const testType = testTypeLabel(account?.profile?.test_type);
+
+  return (
+    <section
+      aria-labelledby={`${module}-band-heading`}
+      className="flex flex-col gap-5 rounded-3xl bg-card p-5 text-card-foreground shadow-xs sm:p-6"
+      data-testid="section-band"
+    >
+      <div className="flex items-center gap-3">
+        <span className={cn("grid size-12 shrink-0 place-items-center rounded-full ring-4", bg, onBg, ring)}>
+          <Icon className="size-5" aria-hidden />
+        </span>
+        <h2 id={`${module}-band-heading`} className="text-base leading-snug font-medium">
+          Your {label} band
+        </h2>
+      </div>
+      <p className="flex items-start gap-2">
+        <span className="text-5xl leading-none font-light tracking-tight tabular-nums">{band !== null ? formatBand(band) : "—"}</span>
+        <span className="pt-1 text-sm text-muted-foreground">
+          {band !== null ? "current band" : "no band yet"}
+          {m?.latest_band != null && (
+            <span className="block text-xs">
+              Latest: <span className="font-medium text-foreground">{formatBand(m.latest_band)}</span>
+              {target !== null && (
+                <>
+                  {" "}
+                  · Target: <span className="font-medium text-foreground">{formatBand(target)}</span>
+                </>
+              )}
+            </span>
+          )}
+        </span>
+      </p>
+      {band !== null && target !== null && <GoalGauge estimate={band} target={target} />}
+      <div className="mt-auto flex items-center justify-between gap-3">
+        <p className="text-sm text-muted-foreground">
+          <span className="font-medium text-foreground tabular-nums">{count}</span> {count === 1 ? UNITS[module][0] : UNITS[module][1]} scored
+          {band !== null && count > 1 ? ` · average of the last ${Math.min(count, 5)}` : ""}
+        </p>
+        {testType && <span className="rounded-full bg-muted px-3 py-1 text-xs font-medium">{testType}</span>}
+      </div>
+    </section>
+  );
+}

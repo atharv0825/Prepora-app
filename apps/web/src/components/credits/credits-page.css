@@ -28,7 +28,6 @@
   }
 }
 
-/* About five entries, then the list scrolls. */
 /* The history fills what's left of the window under the top cards and scrolls inside its card
    (at least about three rows high on short windows). */
 .cu-scroll {

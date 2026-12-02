@@ -56,3 +56,28 @@ export async function updateProfileName(
   revalidatePath(routes.app, "layout");
   return { status: "saved", name: data[0]!.full_name ?? "" };
 }
+
+export type NotificationPrefs = { email_study_reminders: boolean; email_product_news: boolean };
+
+/** Settings → Notifications (M11-F5): saves one preference. */
+export async function updateNotificationPref(
+  key: keyof NotificationPrefs,
+  value: boolean,
+): Promise<{ ok: true } | { ok: false; message: string }> {
+  if (key !== "email_study_reminders" && key !== "email_product_news") return { ok: false, message: "Unknown setting." };
+  if (typeof value !== "boolean") return { ok: false, message: "Unknown value." };
+
+  const supabase = await createClient();
+  const { data: auth } = await supabase.auth.getUser();
+  if (!auth.user) return { ok: false, message: "Your session has ended. Log in again." };
+
+  // RLS: only the caller's row; column grant: the two email preferences (20261223090000).
+  const patch = key === "email_study_reminders" ? { email_study_reminders: value } : { email_product_news: value };
+  const { data, error } = await supabase.from("profiles").update(patch).eq("id", auth.user.id).select("id");
+  if (error || !data?.length) {
+    if (error) console.error("updateNotificationPref failed", error.code, error.message);
+    return { ok: false, message: "Couldn't save that. Please try again." };
+  }
+  revalidatePath(routes.settings);
+  return { ok: true };
+}

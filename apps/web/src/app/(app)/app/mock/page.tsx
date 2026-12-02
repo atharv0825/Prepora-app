@@ -152,7 +152,7 @@ export default async function MockTestPage() {
           ) : (
             <p className="text-sm">
               Full mock tests are part of Gold and Platinum.{" "}
-              <Link href={routes.upgrade} className="font-medium text-amber-800 italic underline underline-offset-4 hover:text-amber-900 dark:text-amber-400">
+              <Link href={routes.upgrade} className="text-accent-serif text-base underline underline-offset-4">
                 See plans
               </Link>
             </p>

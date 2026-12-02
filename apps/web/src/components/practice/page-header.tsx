@@ -15,7 +15,7 @@ export function PracticeHeader({
   return (
     <div className="flex flex-col gap-6 sm:flex-row sm:items-end sm:justify-between">
       <div className="flex max-w-2xl flex-col gap-2">
-        <h1 className="text-h1 text-amber-800 italic dark:text-amber-400">{title}</h1>
+        <h1 className="text-h1 text-accent-serif">{title}</h1>
         <div className="text-muted-foreground">{children}</div>
       </div>
       {/* The space between the text and the bar, with the control in its middle. Inline styles, so a

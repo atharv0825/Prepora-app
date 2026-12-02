@@ -11,8 +11,8 @@ import "@/components/account/profile.css";
 export const metadata: Metadata = { title: "Profile · Prepora", robots: { index: false } };
 
 // Profile page (M1-F3). Three cards side by side: who you are; practice streak with a 12-week
-// calendar (M8.5-F2); subscription (M9-F3: change plan, Paddle billing portal;
-// routes.subscription links here). Below them, lifetime progress per module.
+// calendar (M8.5-F2); lifetime progress per module. Below them, the subscription (M9-F3: change
+// plan, Paddle billing portal; routes.subscription links here).
 export default async function ProfilePage() {
   const [account, streak, stats] = await Promise.all([getAccount(), getMyStreak(STREAK_CALENDAR_DAYS), getMyDashboard()]);
   if (!account) return null; // the layout redirects first
@@ -26,10 +26,10 @@ export default async function ProfilePage() {
         <ProfileCard name={account.name} email={account.email} avatarUrl={account.avatarUrl} canEdit={Boolean(account.profile)} />
 
         <ProfileStreak streak={streak} />
-        <SubscriptionSettings plan={account.profile?.plan ?? "free"} subscription={subscription} monthly={pricing?.subscriptions ?? []} packs={pricing?.exam_packs ?? []} />
+        <LifetimeProgress stats={stats} />
       </div>
 
-      <LifetimeProgress stats={stats} />
+      <SubscriptionSettings plan={account.profile?.plan ?? "free"} subscription={subscription} monthly={pricing?.subscriptions ?? []} packs={pricing?.exam_packs ?? []} />
     </div>
   );
 }

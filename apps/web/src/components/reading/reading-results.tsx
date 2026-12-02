@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { Check, X } from "lucide-react";
 import { cn } from "cn";
+import { HistoryWithBand } from "@/components/practice/section-band";
 import { Badge } from "@prepora/ui/components/badge";
 import type { QuestionResult } from "@prepora/shared/api/grade-test";
 import { readingQuestionTypeLabels } from "@prepora/shared/ielts/reading";
@@ -116,16 +117,18 @@ export function AttemptHistory({
   items,
   currentId,
   module = "reading",
+  withBand = false,
 }: {
   title: string;
   items: readonly HistoryItem[];
   currentId?: string;
   module?: "reading" | "listening";
+  /** On the section's own page: the current band card beside the list. */
+  withBand?: boolean;
 }) {
   const pathOf = module === "reading" ? readingAttemptPath : listeningAttemptPath;
-  return (
-    <section className="flex flex-col gap-3" aria-label={title}>
-      <h2 className="text-h3">{title}</h2>
+  const list = (
+    <>
       {items.length === 0 ? (
         <p className="text-sm text-muted-foreground">No tests taken yet.</p>
       ) : (
@@ -150,6 +153,12 @@ export function AttemptHistory({
           ))}
         </ul>
       )}
+    </>
+  );
+  return (
+    <section className="flex flex-col gap-3" aria-label={title}>
+      <h2 className="text-h3">{title}</h2>
+      {withBand ? <HistoryWithBand module={module}>{list}</HistoryWithBand> : list}
     </section>
   );
 }

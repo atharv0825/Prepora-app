@@ -165,7 +165,7 @@ export function GoalCard({
 }
 
 /** Estimate → target as a 3D bar out of 9, the target marked; grows in on load. */
-function GoalGauge({ estimate, target }: { estimate: number; target: number }) {
+export function GoalGauge({ estimate, target }: { estimate: number; target: number }) {
   const reached = estimate >= target;
   return (
     <div className="flex flex-col gap-1.5" data-testid="goal-gauge">

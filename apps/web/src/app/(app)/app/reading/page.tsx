@@ -110,6 +110,7 @@ export default async function ReadingListPage({ searchParams }: PageProps<"/app/
       </section>
 
       <AttemptHistory
+        withBand
         title="Your attempts"
         items={(attempts ?? []).map((a) => ({
           id: a.id,

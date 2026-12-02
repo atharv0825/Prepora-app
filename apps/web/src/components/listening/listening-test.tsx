@@ -165,7 +165,8 @@ export function ListeningTest({ payload, grade }: { payload: ListeningTestPayloa
 
   return (
     <div className="flex flex-col gap-6">
-      <div className="sticky top-16 z-30 -mx-1 bg-background/90 px-1 pt-2 pb-1 backdrop-blur">
+      {/* No background of its own: the player card is solid, so no square box shows around it. */}
+      <div className="sticky top-16 z-30 -mx-1 px-1 pt-2 pb-1">
         <AudioPlayer sections={payload.sections} mode={mode} onProgress={onProgress} />
         {checkLeft !== null && (
           <p className="mt-2 rounded-2xl bg-secondary px-4 py-2 text-sm" role="status" data-testid="check-time">

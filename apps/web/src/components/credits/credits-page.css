@@ -30,9 +30,9 @@
 
 /* About five entries, then the list scrolls. */
 /* The history fills what's left of the window under the top cards and scrolls inside its card
-   (at least about two rows high on short windows). */
+   (at least about three rows high on short windows). */
 .cu-scroll {
-  max-height: max(9rem, calc(100dvh - 43rem));
+  max-height: max(16rem, calc(100dvh - 36rem));
   overflow-y: auto;
   padding-right: 0.5rem;
   scrollbar-width: thin;

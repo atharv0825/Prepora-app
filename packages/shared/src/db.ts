@@ -104,21 +104,21 @@ export type Database = {
           id: number
           provider: Database["public"]["Enums"]["payment_provider"]
           ref: string
-          user_id: string
+          user_id: string | null
         }
         Insert: {
           created_at?: string
           id?: never
           provider: Database["public"]["Enums"]["payment_provider"]
           ref: string
-          user_id: string
+          user_id?: string | null
         }
         Update: {
           created_at?: string
           id?: never
           provider?: Database["public"]["Enums"]["payment_provider"]
           ref?: string
-          user_id?: string
+          user_id?: string | null
         }
         Relationships: []
       }
@@ -137,7 +137,7 @@ export type Database = {
           provider_payment_id: string | null
           refunded_at: string | null
           subscription_id: string | null
-          user_id: string
+          user_id: string | null
         }
         Insert: {
           amount_minor?: number | null
@@ -153,7 +153,7 @@ export type Database = {
           provider_payment_id?: string | null
           refunded_at?: string | null
           subscription_id?: string | null
-          user_id: string
+          user_id?: string | null
         }
         Update: {
           amount_minor?: number | null
@@ -169,7 +169,7 @@ export type Database = {
           provider_payment_id?: string | null
           refunded_at?: string | null
           subscription_id?: string | null
-          user_id?: string
+          user_id?: string | null
         }
         Relationships: [
           {
@@ -1239,7 +1239,7 @@ export type Database = {
           scheduled_price_id: string | null
           status: Database["public"]["Enums"]["subscription_status"]
           updated_at: string
-          user_id: string
+          user_id: string | null
         }
         Insert: {
           amount_minor?: number | null
@@ -1261,7 +1261,7 @@ export type Database = {
           scheduled_price_id?: string | null
           status?: Database["public"]["Enums"]["subscription_status"]
           updated_at?: string
-          user_id: string
+          user_id?: string | null
         }
         Update: {
           amount_minor?: number | null
@@ -1283,7 +1283,7 @@ export type Database = {
           scheduled_price_id?: string | null
           status?: Database["public"]["Enums"]["subscription_status"]
           updated_at?: string
-          user_id?: string
+          user_id?: string | null
         }
         Relationships: [
           {
@@ -1590,6 +1590,7 @@ export type Database = {
         Args: { p_mock_test_id: string }
         Returns: undefined
       }
+      account_delete_prepare: { Args: { p_user_id: string }; Returns: Json }
       admin_audit_entries: {
         Args: { p_entities: string[]; p_entity_id?: string; p_limit?: number }
         Returns: {
@@ -1778,7 +1779,7 @@ export type Database = {
           scheduled_price_id: string | null
           status: Database["public"]["Enums"]["subscription_status"]
           updated_at: string
-          user_id: string
+          user_id: string | null
         }[]
         SetofOptions: {
           from: "*"
@@ -1850,7 +1851,7 @@ export type Database = {
           scheduled_price_id: string | null
           status: Database["public"]["Enums"]["subscription_status"]
           updated_at: string
-          user_id: string
+          user_id: string | null
         }
         SetofOptions: {
           from: "*"
@@ -1881,7 +1882,7 @@ export type Database = {
           scheduled_price_id: string | null
           status: Database["public"]["Enums"]["subscription_status"]
           updated_at: string
-          user_id: string
+          user_id: string | null
         }
         SetofOptions: {
           from: "*"
@@ -1917,6 +1918,7 @@ export type Database = {
         Returns: boolean
       }
       expire_credit_buckets: { Args: never; Returns: number }
+      export_my_data: { Args: never; Returns: Json }
       get_launch_status: {
         Args: { p_country: string }
         Returns: Database["public"]["Enums"]["launch_status"]
@@ -2023,6 +2025,7 @@ export type Database = {
       }
       refund_credits: { Args: { p_reservation_id: string }; Returns: Json }
       run_credit_maintenance: { Args: never; Returns: Json }
+      scrub_personal_data: { Args: { p_doc: Json }; Returns: Json }
       settle_credits: {
         Args: { p_keep: number; p_reservation_id: string }
         Returns: Json

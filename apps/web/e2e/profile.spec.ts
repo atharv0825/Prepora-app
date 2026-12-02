@@ -15,7 +15,7 @@ test.afterEach(async () => {
   await deleteTestUser(user);
 });
 
-test("shows the three cards and lifetime progress, with nothing wider than the window", async ({ page }) => {
+test("shows the three cards and the subscription, with nothing wider than the window", async ({ page }) => {
   await page.goto("/app/profile");
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("Your profile");
   const account = page.getByRole("region", { name: "Your account" });
@@ -27,10 +27,10 @@ test("shows the three cards and lifetime progress, with nothing wider than the w
   await expect(lifetime).toContainText("0 scored practices so far.");
   await expect(lifetime.getByRole("listitem")).toHaveCount(4);
 
-  const boxes = await Promise.all([account, streak, subscription, lifetime].map(async (l) => (await l.boundingBox())!));
+  const boxes = await Promise.all([account, streak, lifetime, subscription].map(async (l) => (await l.boundingBox())!));
   const [a, b, c, d] = boxes as [(typeof boxes)[number], (typeof boxes)[number], (typeof boxes)[number], (typeof boxes)[number]];
   if (page.viewportSize()!.width >= 768) {
-    // One row: account, streak, subscription, left to right; lifetime progress underneath.
+    // One row: account, streak, lifetime progress, left to right; the subscription underneath.
     expect(Math.abs(a.y - b.y) + Math.abs(b.y - c.y)).toBeLessThan(2);
     expect(a.x).toBeLessThan(b.x);
     expect(b.x).toBeLessThan(c.x);

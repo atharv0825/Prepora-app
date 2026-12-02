@@ -75,7 +75,8 @@ export default async function MockTestPage() {
   const stage = current ? mockModules.find((m) => bandOf(m) === null) ?? null : null;
 
   return (
-    <div className="mx-auto flex w-full max-w-4xl flex-col gap-8 pb-16">
+    // Centred in the window (like the voice examiner's start screen); longer content just grows.
+    <div className="mx-auto flex min-h-[calc(100dvh-13rem)] w-full max-w-4xl flex-col justify-center gap-8 pb-16 sm:min-h-[calc(100dvh-15rem)]">
       <h1 className="sr-only">Full mock test</h1>
 
       {current ? (

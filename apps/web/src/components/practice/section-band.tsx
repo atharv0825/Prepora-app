@@ -22,7 +22,7 @@ export function HistoryWithBand({ module, children }: { module: DashboardModuleK
   return (
     <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_22rem]">
       {/* Same height side by side: the card sets the height (about 3 rows of history) and the list scrolls. */}
-      <div className="relative flex min-h-0 min-w-0 flex-col lg:[&>ul]:absolute lg:[&>ul]:inset-0">{children}</div>
+      <div className="relative flex min-h-0 min-w-0 flex-col lg:[&>ul]:absolute lg:[&>ul]:inset-0 lg:[&>ul]:max-h-none!">{children}</div>
       <SectionBandCard module={module} />
     </div>
   );

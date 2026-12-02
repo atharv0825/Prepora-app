@@ -22,7 +22,7 @@ import { routes } from "@/lib/routes";
 // "Credits & usage" (M3-F1): balance, buckets with expiry, allowance meters, history from the
 // ledger. Server components: the page loads everything in one request.
 
-const cardClass = "cu-card flex flex-col gap-5 rounded-3xl border border-border bg-card p-6";
+const cardClass = "cu-card flex flex-col gap-5 rounded-3xl border border-border bg-card/40 p-6 backdrop-blur-md";
 
 export function BalanceCard({ credits }: { credits: CreditBalance }) {
   const today = spendableToday(credits);

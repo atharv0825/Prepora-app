@@ -5,6 +5,7 @@ import { CreditChip } from "@/components/credits/credit-chip";
 import { CreditsProvider } from "@/components/credits/credits-provider";
 import { ThemeProvider } from "@/components/theme/theme-provider";
 import { Logo } from "@/components/layout/logo";
+import { AppGlow } from "@/components/layout/app-glow";
 import { AppNav } from "@/components/layout/app-nav";
 import { MockBanner } from "@/components/mock/mock-banner";
 import { routes } from "@/lib/routes";
@@ -28,7 +29,9 @@ export default async function AppLayout({ children }: LayoutProps<"/app">) {
       <script dangerouslySetInnerHTML={{ __html: themeScript }} />
       <ThemeProvider>
         <CreditsProvider initialCredits={credits} costs={costs}>
-          <div className="flex min-h-dvh flex-1 flex-col">
+          {/* isolate: the background glow sits behind the page but above the body colour. */}
+          <div className="relative isolate flex min-h-dvh flex-1 flex-col">
+            <AppGlow />
             <UserAnalytics
               userId={account.user.id}
               person={{

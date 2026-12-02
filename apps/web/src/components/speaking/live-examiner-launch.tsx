@@ -70,7 +70,7 @@ export function LiveExaminerLaunch({ platinum }: { platinum: boolean }) {
           <span className="font-medium text-foreground">Parts 1–3</span> · about 11–14 minutes
         </span>
         <span className={platinum ? "rounded-full bg-primary px-2.5 py-1 font-medium text-primary-foreground" : "rounded-full bg-muted px-2.5 py-1 font-medium"}>
-          {platinum ? "Start" : "Part of Platinum"}
+          {platinum ? "Start" : <span className="text-accent-serif text-sm">Part of Platinum</span>}
         </span>
       </span>
     </>

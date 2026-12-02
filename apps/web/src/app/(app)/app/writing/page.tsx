@@ -5,6 +5,7 @@ import { CompletionBar } from "@/components/practice/completion-bar";
 import { PracticeHeader } from "@/components/practice/page-header";
 import { DailyTestsNote } from "@/components/practice/daily-tests-note";
 import { GroupCard } from "@/components/practice/group-card";
+import { HistoryWithBand } from "@/components/practice/section-band";
 import { BandTrend } from "@/components/writing/band-trend";
 import { formatDate } from "@/lib/credits";
 import { validTimeZone } from "@/lib/onboarding";
@@ -87,7 +88,7 @@ export default async function WritingListPage({ searchParams }: PageProps<"/app/
 
 
       {/* Task 1 and Task 2 side by side; each opens its own page of topics (same filter). */}
-      <section aria-label="Tasks" className="grid gap-3 rounded-[2rem] bg-muted p-3 sm:gap-4 sm:p-4 md:grid-cols-2">
+      <section aria-label="Tasks" className="grid gap-3 rounded-[2rem] border border-foreground/5 bg-card/40 p-3 backdrop-blur-md sm:gap-4 sm:p-4 md:grid-cols-2">
         {([1, 2] as const).map((no) => {
           const items = no === 1 ? task1 : task2;
           return (
@@ -125,29 +126,31 @@ export default async function WritingListPage({ searchParams }: PageProps<"/app/
           </div>
         )}
 
-        {rows.length > 0 && (
-          <ul className="flex flex-col divide-y divide-foreground/5 rounded-2xl border border-foreground/5 bg-card" style={historyScroll} aria-label="Your scored answers">
-            {rows.map((r) => (
-              <li key={r.id}>
-                <Link href={writingSubmissionPath(r.id)} className="flex items-center justify-between gap-3 p-4 text-sm hover:bg-secondary/40">
-                  <span className="flex min-w-0 flex-col">
-                    <span className="truncate font-medium">{taskOf.get(r.task_id)?.title ?? "A task no longer available"}</span>
-                    <span className="flex items-center gap-1 text-muted-foreground">
-                      {formatDate(new Date(r.created_at), timeZone)} · {labelOf(r.task_id)} · {r.word_count} words
-                      {r.input_mode === "photo" && (
-                        <>
-                          {" "}
-                          · <Camera className="size-3.5" aria-label="from a photo" />
-                        </>
-                      )}
+        <HistoryWithBand module="writing">
+          {rows.length > 0 && (
+            <ul className="flex flex-col divide-y divide-foreground/5 rounded-2xl border border-foreground/5 bg-card/40 backdrop-blur-md" style={historyScroll} aria-label="Your scored answers">
+              {rows.map((r) => (
+                <li key={r.id}>
+                  <Link href={writingSubmissionPath(r.id)} className="flex items-center justify-between gap-3 p-4 text-sm hover:bg-secondary/40">
+                    <span className="flex min-w-0 flex-col">
+                      <span className="truncate font-medium">{taskOf.get(r.task_id)?.title ?? "A task no longer available"}</span>
+                      <span className="flex items-center gap-1 text-muted-foreground">
+                        {formatDate(new Date(r.created_at), timeZone)} · {labelOf(r.task_id)} · {r.word_count} words
+                        {r.input_mode === "photo" && (
+                          <>
+                            {" "}
+                            · <Camera className="size-3.5" aria-label="from a photo" />
+                          </>
+                        )}
+                      </span>
                     </span>
-                  </span>
-                  <span className="shrink-0 text-lg font-semibold tabular-nums">{Number(r.band).toFixed(1)}</span>
-                </Link>
-              </li>
-            ))}
-          </ul>
-        )}
+                    <span className="shrink-0 text-lg font-semibold tabular-nums">{Number(r.band).toFixed(1)}</span>
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          )}
+        </HistoryWithBand>
       </section>
     </div>
   );

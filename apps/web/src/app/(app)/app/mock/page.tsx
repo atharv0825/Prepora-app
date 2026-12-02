@@ -5,7 +5,7 @@ import { cn } from "cn";
 import { buttonVariants } from "@prepora/ui/components/button";
 import { MockTest } from "@prepora/shared/api/mock-test";
 import { MOCK_MINUTES, type MockModule, mockModules } from "@prepora/shared/ielts/mock-test";
-import { AbandonMockTest, MockElapsed, StartMockTest } from "@/components/mock/mock-controls";
+import { AbandonMockTest, MockElapsed, StartMockStep } from "@/components/mock/mock-controls";
 import { formatDate } from "@/lib/credits";
 import { testTypeLabel } from "@/lib/dashboard";
 import { validTimeZone } from "@/lib/onboarding";
@@ -73,24 +73,39 @@ export default async function MockTestPage() {
   const latest = past?.[0];
   const bandOf = (m: MockModule) => (current ? current[`${m}_band`] : null);
   const stage = current ? mockModules.find((m) => bandOf(m) === null) ?? null : null;
+  // Gold and Platinum see the sections straight away; the first one's button starts the test.
+  const canStart = !current && !!allowance && allowance.limit > 0;
+  const shownType = current ? current.test_type : testType;
 
   return (
     // Centred in the window (like the voice examiner's start screen); longer content just grows.
     <div className="mx-auto flex min-h-[calc(100dvh-13rem)] w-full max-w-4xl flex-col justify-center gap-8 pb-16 sm:min-h-[calc(100dvh-15rem)]">
       <h1 className="sr-only">Full mock test</h1>
 
-      {current ? (
-        <section aria-label="Your mock test" className="flex flex-col gap-4 rounded-3xl border border-foreground/5 bg-card p-6 sm:p-8" data-testid="mock-current">
+      {current || canStart ? (
+        <section aria-label="Your mock test" className="flex flex-col gap-4 rounded-3xl border border-foreground/5 bg-card/40 p-6 backdrop-blur-md sm:p-8" data-testid="mock-current">
           <div className="flex flex-wrap items-baseline justify-between gap-3">
-            <h2 className="text-h3">{testTypeLabel(current.test_type)} mock test</h2>
-            <p className="text-sm text-muted-foreground">
-              Started {formatDate(new Date(current.started_at), timeZone)} · <MockElapsed since={current.started_at} />
-            </p>
+            <h2 className="text-h3">{testTypeLabel(shownType)} mock test</h2>
+            {current ? (
+              <p className="text-sm text-muted-foreground">
+                Started {formatDate(new Date(current.started_at), timeZone)} · <MockElapsed since={current.started_at} />
+              </p>
+            ) : (
+              <p className="text-sm text-muted-foreground" data-testid="mock-allowance">
+                {left} of {allowance!.limit} mock tests left this month
+              </p>
+            )}
           </div>
+          {!current && (
+            <p className="text-sm text-muted-foreground">
+              About 2 h 45 min in all. Take it in one sitting if you can, as on exam day. Starting Listening uses one of this month&apos;s mock tests.
+            </p>
+          )}
           <ol className="flex flex-col gap-3">
             {mockModules.map((m, i) => {
               const band = bandOf(m);
-              const now = stage === m;
+              const now = current ? stage === m : i === 0;
+              const steps = stepsFor(m, { testType: testTypeLabel(shownType) ?? "", platinum: plan === "platinum" });
               return (
                 <li
                   key={m}
@@ -114,13 +129,17 @@ export default async function MockTestPage() {
                   {now && (
                     <div className="flex flex-col gap-2">
                       <div className="flex flex-wrap gap-2">
-                        {stepsFor(m, { testType: testTypeLabel(current.test_type) ?? "", platinum: plan === "platinum" }).map((s) => (
-                          <Link key={s.label} href={s.href} className={buttonVariants({ size: "sm" })}>
-                            {s.label}
-                          </Link>
-                        ))}
+                        {steps.map((s) =>
+                          current ? (
+                            <Link key={s.label} href={s.href} className={buttonVariants({ size: "sm" })}>
+                              {s.label}
+                            </Link>
+                          ) : (
+                            <StartMockStep key={s.label} testType={testType} label={s.label} href={s.href} disabled={left === 0} />
+                          ),
+                        )}
                       </div>
-                      {stepsFor(m, { testType: "", platinum: plan === "platinum" })
+                      {steps
                         .filter((s) => s.note)
                         .map((s) => (
                           <p key={s.label} className="text-sm text-muted-foreground">
@@ -134,36 +153,27 @@ export default async function MockTestPage() {
               );
             })}
           </ol>
-          <AbandonMockTest id={current.id} />
+          {current && <AbandonMockTest id={current.id} />}
         </section>
       ) : (
-        <section aria-label="Start" className="flex flex-col gap-4 rounded-3xl border border-foreground/5 bg-card p-6 sm:p-8">
+        <section aria-label="Start" className="flex flex-col gap-4 rounded-3xl border border-foreground/5 bg-card/40 p-6 backdrop-blur-md sm:p-8">
           <h2 className="text-h3">{testTypeLabel(testType)} mock test</h2>
           <p className="text-sm text-muted-foreground">
             About 2 h 45 min in all. Take it in one sitting if you can, as on exam day. Each section is a new test you haven&apos;t done.
           </p>
-          {allowance && allowance.limit > 0 ? (
-            <>
-              <p className="text-sm" data-testid="mock-allowance">
-                {left} of {allowance.limit} mock tests left this month
-              </p>
-              <StartMockTest testType={testType} disabled={left === 0} />
-            </>
-          ) : (
-            <p className="text-sm">
-              Full mock tests are part of Gold and Platinum.{" "}
-              <Link href={routes.upgrade} className="text-accent-serif text-base underline underline-offset-4">
-                See plans
-              </Link>
-            </p>
-          )}
+          <p className="text-sm">
+            Full mock tests are part of Gold and Platinum.{" "}
+            <Link href={routes.upgrade} className="text-accent-serif text-base underline underline-offset-4">
+              See plans
+            </Link>
+          </p>
         </section>
       )}
 
       {latest && (
         <section aria-label="Results" className="flex flex-col gap-3">
           <h2 className="text-h3">Your results</h2>
-          <ul className="flex flex-col divide-y divide-foreground/5 rounded-2xl border border-foreground/5 bg-card">
+          <ul className="flex flex-col divide-y divide-foreground/5 rounded-2xl border border-foreground/5 bg-card/40 backdrop-blur-md">
             {(past ?? []).map((t) => (
               <li key={t.id} className="flex flex-wrap items-center justify-between gap-3 p-4 text-sm" data-testid="mock-result">
                 <span className="flex flex-col">

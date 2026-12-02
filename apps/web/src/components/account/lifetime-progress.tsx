@@ -21,25 +21,26 @@ export function LifetimeProgress({ stats }: { stats: DashboardStats | null }) {
       </div>
 
       {stats && (
-        <ul className="pf-modules">
+        // One row per module (it sits in a third of the page): icon, name and band, then the count.
+        <ul className="flex flex-col gap-2">
           {stats.modules.map((m) => {
             const { label, icon: Icon, bg, onBg } = MODULE_STYLE[m.module];
             return (
-              <li key={m.module} className="pf-module">
-                <p className="flex items-center gap-2 font-medium">
-                  <span className={`pf-dot ${bg} ${onBg}`}>
-                    <Icon aria-hidden />
+              <li key={m.module} className="flex min-w-0 items-center gap-3 rounded-2xl border border-border px-3 py-2.5">
+                <span className={`pf-dot ${bg} ${onBg}`}>
+                  <Icon aria-hidden />
+                </span>
+                <span className="flex min-w-0 flex-1 flex-col">
+                  <span className="truncate font-medium">{label}</span>
+                  <span className="truncate text-xs text-muted-foreground tabular-nums">
+                    {m.latest_band === null
+                      ? "No band yet"
+                      : `Latest ${formatBand(m.latest_band)}${m.recent_band === null ? "" : ` · last 5 avg ${formatBand(m.recent_band)}`}`}
                   </span>
-                  {label}
-                </p>
-                <p>
-                  <span className="text-h3 tabular-nums">{m.count}</span> <span className="text-sm text-muted-foreground">done</span>
-                </p>
-                <p className="text-sm text-muted-foreground tabular-nums">
-                  {m.latest_band === null
-                    ? "No band yet"
-                    : `Latest band ${formatBand(m.latest_band)}${m.recent_band === null ? "" : ` · last 5 avg ${formatBand(m.recent_band)}`}`}
-                </p>
+                </span>
+                <span className="shrink-0 text-right">
+                  <span className="text-lg font-medium tabular-nums">{m.count}</span> <span className="text-xs text-muted-foreground">done</span>
+                </span>
               </li>
             );
           })}

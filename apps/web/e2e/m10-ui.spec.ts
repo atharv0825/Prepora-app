@@ -84,8 +84,12 @@ test("F3: mock test — start, a finished section comes back, the banner, give u
   const u = await student(context, baseURL!, "E2E Mock Platinum", "platinum");
   await page.goto("/app/mock");
   await expect(page.getByTestId("mock-allowance")).toHaveText("4 of 4 mock tests left this month");
-  await page.getByRole("button", { name: "Start a mock test" }).click();
+  // The sections show straight away; Listening's button starts the mock test and opens a test.
   const current = page.getByTestId("mock-current");
+  await expect(current.locator("[data-module=listening]")).toHaveAttribute("data-state", "current");
+  await current.getByRole("button", { name: "Take a Listening test" }).click();
+  await expect(page).not.toHaveURL(/\/app\/mock$/);
+  await page.goto("/app/mock");
   await expect(current.locator("[data-module=listening]")).toHaveAttribute("data-state", "current");
   await expect(current.getByRole("link", { name: "Take a Listening test" })).toHaveAttribute("href", "/app/pick/listening_test");
 
@@ -108,7 +112,7 @@ test("F3: Free sees that mock tests are part of the paid plans", async ({ page, 
   await student(context, baseURL!, "E2E Mock Free", "free");
   await page.goto("/app/mock");
   await expect(page.getByText("Full mock tests are part of Gold and Platinum.")).toBeVisible();
-  await expect(page.getByRole("button", { name: "Start a mock test" })).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "Take a Listening test" })).toHaveCount(0);
 });
 
 test("F2: Gold sees the voice examiner as a Platinum feature", async ({ page, context, baseURL }) => {

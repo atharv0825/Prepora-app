@@ -1,0 +1,27 @@
+/* A section's history, band and tip: three equal columns side by side on large screens, one column
+   on smaller ones. The two cards set the row's height; the history list fills it and scrolls. */
+.sb-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 1rem;
+}
+
+.sb-history {
+  position: relative;
+  display: flex;
+  min-width: 0;
+  min-height: 0;
+  flex-direction: column;
+}
+
+@media (min-width: 64rem) {
+  .sb-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  .sb-history > ul {
+    position: absolute;
+    inset: 0;
+    max-height: none !important;
+  }
+}

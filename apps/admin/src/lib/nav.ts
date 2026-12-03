@@ -2,6 +2,7 @@ import {
   BookOpen,
   Boxes,
   CalendarRange,
+  CircleDollarSign,
   ClipboardList,
   Coins,
   FileClock,
@@ -219,6 +220,19 @@ export const navGroups: NavGroup[] = [
           "Subscriptions and exam packs with status and period",
           "Revenue by currency (net, refunded, last 30 days)",
           "Manual plan change for support cases",
+        ],
+      },
+      {
+        slug: "ai-costs",
+        label: "AI costs",
+        icon: CircleDollarSign,
+        milestone: "M11",
+        built: true, // M11-B5: weekly cost report, real cost per credit vs the $0.01 budget
+        summary: "What AI really costs per credit, week by week, against the $0.01 budget.",
+        features: [
+          "Cost, credits kept and cost per credit for each action",
+          "Last 8 weeks, flagged when over $0.01 a credit",
+          "Voice examiner cost estimated from session length",
         ],
       },
     ],

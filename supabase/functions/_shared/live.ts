@@ -17,6 +17,13 @@ export const LIVE_SESSION_MINUTES = 20;
 export const MAX_LIVE_EVENTS = 400;
 export const NEW_SESSION_SECONDS = 120;
 /** By time: 2 credits + 1 per started 3 minutes (copy of packages/shared liveVoiceCredits). */
+/**
+ * Estimated Gemini Live cost per minute of session, in USD, for the cost report (M11-B5): audio in
+ * and out plus the text tokens, from the M10 billing analysis (about ₹0.94 a minute). Gemini Live
+ * doesn't return a cost per session, so ai_usage.cost_usd for premium_voice is this × the minutes.
+ */
+export const LIVE_COST_USD_PER_MINUTE = 0.011;
+
 export const LIVE_VOICE_BASE_CREDITS = 2;
 export const LIVE_VOICE_BLOCK_MINUTES = 3;
 

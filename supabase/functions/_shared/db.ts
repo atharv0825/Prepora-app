@@ -1597,6 +1597,19 @@ export type Database = {
         Returns: undefined
       }
       account_delete_prepare: { Args: { p_user_id: string }; Returns: Json }
+      admin_ai_cost_report: {
+        Args: { p_weeks?: number }
+        Returns: {
+          action_key: string
+          calls: number
+          cost_per_credit: number
+          cost_usd: number
+          credits: number
+          estimated: boolean
+          failed: number
+          week_start: string
+        }[]
+      }
       admin_audit_entries: {
         Args: { p_entities: string[]; p_entity_id?: string; p_limit?: number }
         Returns: {
@@ -1803,6 +1816,7 @@ export type Database = {
         }[]
       }
       advance_my_mock_test: { Args: never; Returns: Json }
+      ai_cost_budget_per_credit: { Args: never; Returns: number }
       allowance_period_start: { Args: never; Returns: string }
       assign_my_study_plan: { Args: { p_restart?: boolean }; Returns: Json }
       billing_apply_event: {

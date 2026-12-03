@@ -20,7 +20,7 @@ import type { DbClient } from "../_shared/auth.ts";
 import type { Json } from "../_shared/db.ts";
 import { createHandler } from "../_shared/handler.ts";
 import { refusalError } from "../_shared/credits.ts";
-import { createLiveToken, ExaminerLiveInput, liveConfig, liveSessionRefunds, liveVoiceCredits } from "../_shared/live.ts";
+import { createLiveToken, ExaminerLiveInput, LIVE_COST_USD_PER_MINUTE, liveConfig, liveSessionRefunds, liveVoiceCredits } from "../_shared/live.ts";
 import { buildLiveInstructions, VERSION } from "../_shared/prompts/examiner-live.v1.ts";
 
 type Topic = { id: string; part: number; title: string; questions: string[] | null; cue_card_points: string[] | null; parent_topic_id: string | null };
@@ -99,7 +99,13 @@ Deno.serve(
         // The real length and charge of the session, for cost checks (M11-B5).
         await db
           .from("ai_usage")
-          .update({ audio_seconds: Math.round(seconds), credits_charged: kept, ...(brokeOff ? { success: false } : {}) })
+          .update({
+            audio_seconds: Math.round(seconds),
+            credits_charged: kept,
+            // Estimated (Gemini Live has no per-session cost); a session that broke off still cost this.
+            cost_usd: Math.round((seconds / 60) * LIVE_COST_USD_PER_MINUTE * 1e6) / 1e6,
+            ...(brokeOff ? { success: false } : {}),
+          })
           .eq("reservation_id", input.reservation_id);
         return { seconds: Math.round(seconds), refunded: brokeOff && refunded > 0, credits_refunded: refunded, credits_charged: kept };
       }

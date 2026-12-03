@@ -851,6 +851,129 @@ export type Database = {
         }
         Relationships: []
       }
+      promo_codes: {
+        Row: {
+          active: boolean
+          amount_off_minor: number | null
+          code: string
+          countries: string[] | null
+          created_at: string
+          created_by: string | null
+          credit_days: number | null
+          credits: number | null
+          currency: string | null
+          description: string
+          ends_at: string | null
+          id: string
+          kind: string
+          max_per_user: number
+          max_uses: number | null
+          percent_off: number | null
+          plan_ids: string[] | null
+          product_kinds: string[] | null
+          starts_at: string | null
+          updated_at: string
+        }
+        Insert: {
+          active?: boolean
+          amount_off_minor?: number | null
+          code: string
+          countries?: string[] | null
+          created_at?: string
+          created_by?: string | null
+          credit_days?: number | null
+          credits?: number | null
+          currency?: string | null
+          description?: string
+          ends_at?: string | null
+          id?: string
+          kind: string
+          max_per_user?: number
+          max_uses?: number | null
+          percent_off?: number | null
+          plan_ids?: string[] | null
+          product_kinds?: string[] | null
+          starts_at?: string | null
+          updated_at?: string
+        }
+        Update: {
+          active?: boolean
+          amount_off_minor?: number | null
+          code?: string
+          countries?: string[] | null
+          created_at?: string
+          created_by?: string | null
+          credit_days?: number | null
+          credits?: number | null
+          currency?: string | null
+          description?: string
+          ends_at?: string | null
+          id?: string
+          kind?: string
+          max_per_user?: number
+          max_uses?: number | null
+          percent_off?: number | null
+          plan_ids?: string[] | null
+          product_kinds?: string[] | null
+          starts_at?: string | null
+          updated_at?: string
+        }
+        Relationships: []
+      }
+      promo_redemptions: {
+        Row: {
+          amount_saved_minor: number | null
+          bucket_id: string | null
+          created_at: string
+          credits_granted: number
+          currency: string | null
+          id: string
+          kind: string
+          order_ref: string | null
+          promo_id: string
+          user_id: string | null
+        }
+        Insert: {
+          amount_saved_minor?: number | null
+          bucket_id?: string | null
+          created_at?: string
+          credits_granted?: number
+          currency?: string | null
+          id?: string
+          kind: string
+          order_ref?: string | null
+          promo_id: string
+          user_id?: string | null
+        }
+        Update: {
+          amount_saved_minor?: number | null
+          bucket_id?: string | null
+          created_at?: string
+          credits_granted?: number
+          currency?: string | null
+          id?: string
+          kind?: string
+          order_ref?: string | null
+          promo_id?: string
+          user_id?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "promo_redemptions_bucket_id_fkey"
+            columns: ["bucket_id"]
+            isOneToOne: false
+            referencedRelation: "credit_buckets"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "promo_redemptions_promo_id_fkey"
+            columns: ["promo_id"]
+            isOneToOne: false
+            referencedRelation: "promo_codes"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       rate_limit_counters: {
         Row: {
           hits: number
@@ -1807,6 +1930,8 @@ export type Database = {
         }
         Returns: Json
       }
+      admin_list_promo_codes: { Args: never; Returns: Json }
+      admin_list_referrals: { Args: { p_limit?: number }; Returns: Json }
       admin_list_subscriptions: {
         Args: {
           p_limit?: number
@@ -1865,6 +1990,11 @@ export type Database = {
         Args: { p_note: string; p_reservation_id: string; p_user_id: string }
         Returns: Json
       }
+      admin_reverse_referral: {
+        Args: { p_id: string; p_note: string }
+        Returns: Json
+      }
+      admin_save_promo_code: { Args: { p: Json }; Returns: string }
       admin_save_study_template: {
         Args: {
           p_days: number
@@ -1885,6 +2015,10 @@ export type Database = {
         }
         Returns: Json
       }
+      admin_set_promo_active: {
+        Args: { p_active: boolean; p_id: string }
+        Returns: undefined
+      }
       admin_set_study_template_active: {
         Args: { p_active: boolean; p_id: string }
         Returns: undefined
@@ -1897,6 +2031,7 @@ export type Database = {
         Args: { p_id: Database["public"]["Enums"]["plan_tier"]; p_limits: Json }
         Returns: Json
       }
+      admin_update_referral_program: { Args: { p: Json }; Returns: undefined }
       admin_user_credits: { Args: { p_user_id: string }; Returns: Json }
       admin_user_ledger: {
         Args: { p_limit?: number; p_user_id: string }
@@ -2156,6 +2291,13 @@ export type Database = {
           isSetofReturn: true
         }
       }
+      promo_code_problem: {
+        Args: {
+          p_promo: Database["public"]["Tables"]["promo_codes"]["Row"]
+          p_user_id: string
+        }
+        Returns: string
+      }
       rate_limit_cleanup: { Args: never; Returns: number }
       rate_limit_hit: {
         Args: {
@@ -2191,6 +2333,7 @@ export type Database = {
         }
         Returns: Json
       }
+      redeem_promo_code: { Args: { p_code: string }; Returns: Json }
       referral_try_reward: { Args: { p_invitee: string }; Returns: boolean }
       refund_credits: { Args: { p_reservation_id: string }; Returns: Json }
       run_credit_maintenance: { Args: never; Returns: Json }

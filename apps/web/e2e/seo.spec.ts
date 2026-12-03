@@ -17,8 +17,11 @@ test("robots.txt keeps non-production hosts out; the sitemap lists the public pa
 test("pages carry Open Graph tags with an absolute image", async ({ page, request }) => {
   await page.goto("/ielts-band-calculator");
   const image = await page.locator('meta[property="og:image"]').first().getAttribute("content");
-  expect(image).toMatch(/^https:\/\/prepora\.site\/opengraph-image/);
-  expect((await request.get(new URL(image!).pathname + new URL(image!).search)).ok()).toBe(true);
+  expect(image).toBe("https://prepora.site/og.png");
+  expect((await request.get("/og.png")).ok()).toBe(true);
+  // The home page sets its own Open Graph text and still has the image.
+  await page.goto("/");
+  await expect(page.locator('meta[property="og:image"]').first()).toHaveAttribute("content", "https://prepora.site/og.png");
   await expect(page.locator('link[rel="canonical"]')).toHaveAttribute("href", "https://prepora.site/ielts-band-calculator");
 });
 

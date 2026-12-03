@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { buttonVariants } from "@prepora/ui/components/button";
 import { routes } from "@/lib/routes";
+import { OPEN_GRAPH } from "@/lib/site";
 import { createClient } from "@/lib/supabase/server";
 
 export const metadata: Metadata = {
@@ -9,7 +10,7 @@ export const metadata: Metadata = {
   description:
     "Free list of IELTS Speaking practice topics: Part 1 questions, Part 2 cue cards with their bullet points, and the Part 3 discussion questions for each card.",
   alternates: { canonical: routes.speakingTopics },
-  openGraph: { title: "IELTS Speaking topics · Prepora", url: routes.speakingTopics },
+  openGraph: { ...OPEN_GRAPH, title: "IELTS Speaking topics · Prepora", url: routes.speakingTopics },
 };
 
 // M11-F2: free content page. The published Speaking topics, as students see them in the app

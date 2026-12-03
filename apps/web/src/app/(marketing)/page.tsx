@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { OPEN_GRAPH } from "@/lib/site";
 import { FeatureStrip } from "@/components/landing/feature-strip";
 import { FinalCta } from "@/components/landing/final-cta";
 import { Hero } from "@/components/landing/hero";
@@ -14,10 +15,10 @@ export const metadata: Metadata = {
   description:
     "Practise IELTS Speaking, Writing, Reading and Listening with instant AI band scores and feedback on all 4 official criteria. Join the free beta waitlist.",
   openGraph: {
+    ...OPEN_GRAPH,
     title: "Prepora — Your AI IELTS coach",
     description:
       "Instant AI band scores for IELTS Speaking, Writing, Reading and Listening. Join the free beta.",
-    type: "website",
   },
 };
 

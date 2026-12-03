@@ -4,7 +4,7 @@ import { Toaster } from "@prepora/ui/components/sonner";
 import { CookieNotice } from "@/components/legal/cookie-notice";
 import { ServiceWorkerManager } from "@/components/pwa/service-worker";
 import "@prepora/ui/globals.css";
-import { SITE_URL } from "@/lib/site";
+import { OPEN_GRAPH, SITE_URL } from "@/lib/site";
 
 // Fonts: Hanken Grotesk for headings and body (variable, 100–900, with italics),
 // Instrument Serif italic for the single accent phrase (Prepora_UI_Design.md).
@@ -33,7 +33,7 @@ export const metadata: Metadata = {
   // M11-F3: iOS home screen icon and title (the manifest covers the other browsers).
   icons: { apple: "/icons/apple-touch-icon.png" },
   appleWebApp: { capable: true, title: "Prepora", statusBarStyle: "default" },
-  openGraph: { siteName: "Prepora", type: "website", locale: "en" },
+  openGraph: OPEN_GRAPH,
   twitter: { card: "summary_large_image" },
 };
 

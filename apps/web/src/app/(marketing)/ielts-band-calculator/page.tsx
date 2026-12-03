@@ -3,13 +3,14 @@ import Link from "next/link";
 import { buttonVariants } from "@prepora/ui/components/button";
 import { BandCalculator } from "@/components/tools/band-calculator";
 import { routes } from "@/lib/routes";
+import { OPEN_GRAPH } from "@/lib/site";
 
 export const metadata: Metadata = {
   title: "IELTS band score calculator: Listening, Reading and overall band · Prepora",
   description:
     "Free IELTS band score calculator. Turn your Listening and Reading raw scores (Academic or General Training) into bands, add Writing and Speaking, and get your overall band, rounded the IELTS way.",
   alternates: { canonical: routes.bandCalculator },
-  openGraph: { title: "IELTS band score calculator · Prepora", url: routes.bandCalculator },
+  openGraph: { ...OPEN_GRAPH, title: "IELTS band score calculator · Prepora", url: routes.bandCalculator },
 };
 
 // M11-F2: free tool. The conversion and rounding are the app's own (packages/shared/src/ielts).

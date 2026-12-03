@@ -12,6 +12,8 @@ const PAGES: { path: string; priority: number; changeFrequency: MetadataRoute.Si
   { path: routes.privacy, priority: 0.3, changeFrequency: "yearly" },
   { path: routes.terms, priority: 0.3, changeFrequency: "yearly" },
   { path: routes.refunds, priority: 0.3, changeFrequency: "yearly" },
+  { path: routes.cookies, priority: 0.2, changeFrequency: "yearly" },
+  { path: routes.deleteAccount, priority: 0.2, changeFrequency: "yearly" },
 ];
 
 export default function sitemap(): MetadataRoute.Sitemap {

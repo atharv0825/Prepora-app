@@ -2,7 +2,7 @@
 
 import { useState, useTransition } from "react";
 import Link from "next/link";
-import { Coins, LogOut, Monitor, Moon, Sun, UserRound } from "lucide-react";
+import { Coins, LogOut, Monitor, Moon, Settings, Sun, UserRound } from "lucide-react";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -56,6 +56,9 @@ export function AccountMenu({ name, email, avatarUrl }: { name: string; email: s
         </DropdownMenuLinkItem>
         <DropdownMenuLinkItem render={<Link href={routes.credits} />}>
           <Coins aria-hidden /> Credits &amp; usage
+        </DropdownMenuLinkItem>
+        <DropdownMenuLinkItem render={<Link href={routes.settings} />}>
+          <Settings aria-hidden /> Settings
         </DropdownMenuLinkItem>
         <DropdownMenuSeparator />
         <DropdownMenuLabel className="pb-1 text-xs font-medium text-muted-foreground" id="appearance-label">

@@ -804,6 +804,8 @@ export type Database = {
         Row: {
           country_code: string | null
           created_at: string
+          email_product_news: boolean
+          email_study_reminders: boolean
           exam_date: string | null
           full_name: string | null
           id: string
@@ -818,6 +820,8 @@ export type Database = {
         Insert: {
           country_code?: string | null
           created_at?: string
+          email_product_news?: boolean
+          email_study_reminders?: boolean
           exam_date?: string | null
           full_name?: string | null
           id: string
@@ -832,6 +836,8 @@ export type Database = {
         Update: {
           country_code?: string | null
           created_at?: string
+          email_product_news?: boolean
+          email_study_reminders?: boolean
           exam_date?: string | null
           full_name?: string | null
           id?: string

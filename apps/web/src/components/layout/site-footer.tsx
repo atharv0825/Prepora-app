@@ -10,7 +10,7 @@ const commit = process.env.NEXT_PUBLIC_COMMIT_SHA ?? "dev";
 export function SiteFooter() {
   return (
     <footer className="mint mt-auto border-t border-border">
-      <div className="container-page grid gap-10 py-12 sm:py-16 md:grid-cols-[1.4fr_repeat(3,1fr)]">
+      <div className="container-page grid gap-10 py-12 sm:py-16 sm:grid-cols-2 md:grid-cols-[1.4fr_repeat(4,1fr)]">
         <div className="flex flex-col gap-3">
           <Logo />
           <p className="max-w-xs text-sm text-muted-foreground">

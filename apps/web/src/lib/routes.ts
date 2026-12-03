@@ -42,6 +42,8 @@ export const routes = {
   refunds: "/refunds", // refund and cancellation policy
   cookies: "/cookies", // M11-F1: cookie notice details and changing the choice
   contactPage: "/contact", // business and support details (the nav's Contact stays on the landing page)
+  speakingTopics: "/ielts-speaking-topics", // M11-F2: free content, public
+  bandCalculator: "/ielts-band-calculator", // M11-F2: free tool, public
   reviewLogin: "/review-login", // the payment reviewer's password sign-in; linked nowhere
   deleteAccount: "/account/delete", // M11 (required by Play Store, design doc §4)
   status: "/status",
@@ -88,6 +90,13 @@ export const footerNav = [
       { label: "Modules", href: routes.modules },
       { label: "How it works", href: routes.howItWorks },
       { label: "Plans & pricing", href: routes.pricingPage },
+    ],
+  },
+  {
+    title: "Free tools",
+    links: [
+      { label: "IELTS Speaking topics", href: routes.speakingTopics },
+      { label: "Band score calculator", href: routes.bandCalculator },
     ],
   },
   {

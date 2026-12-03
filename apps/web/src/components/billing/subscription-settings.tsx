@@ -4,7 +4,7 @@ import { useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { ExternalLink } from "lucide-react";
-import { CreateCheckoutResponse, MIN_UPGRADE_MINOR, type Offer, formatMoney, packSwitchQuote, packUpgradeQuote } from "@prepora/shared/api/billing";
+import { MIN_UPGRADE_MINOR, ProviderCheckout, type Offer, formatMoney, packSwitchQuote, packUpgradeQuote } from "@prepora/shared/api/billing";
 import { Badge } from "@prepora/ui/components/badge";
 import { Button, buttonVariants } from "@prepora/ui/components/button";
 import {
@@ -71,7 +71,7 @@ export function SubscriptionSettings({
     if (checkout) {
       const since = Date.now() - 2 * 60_000;
       try {
-        const c = CreateCheckoutResponse.parse(checkout);
+        const c = ProviderCheckout.parse(checkout);
         const outcome = c.provider === "razorpay" ? await openRazorpay(c) : await openPaddle(c);
         if (outcome !== "paid") return;
         const offer = typeof body.price_id === "string" ? monthly.find((o) => o.id === body.price_id) : undefined;
@@ -99,7 +99,7 @@ export function SubscriptionSettings({
         toast.error(res.error.code === "internal" ? "Couldn't reach the payment provider. Please try again." : res.error.message);
         return;
       }
-      const checkout = CreateCheckoutResponse.parse(res.data?.checkout);
+      const checkout = ProviderCheckout.parse(res.data?.checkout);
       setConfirm(null);
       const outcome = checkout.provider === "razorpay" ? await openRazorpay(checkout) : await openPaddle(checkout);
       if (outcome === "paid") router.push(`${routes.checkoutDone}?price=${encodeURIComponent(offer.id)}&since=${since}`);

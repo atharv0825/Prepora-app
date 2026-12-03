@@ -20,6 +20,8 @@ export type ErrorCode =
   // Billing (M9-C2): see packages/shared/src/api/billing.ts.
   | "price_not_available"
   | "already_subscribed"
+  // Discount codes at checkout (M11.5-B3): see packages/shared/src/api/promo.ts.
+  | "promo_invalid"
   | "rate_limited"
   | "wrong_region"
   | "internal";
@@ -74,6 +76,9 @@ export const errors = {
     new HttpError(422, "price_not_available", msg),
   alreadySubscribed: (msg = "You already have a plan") =>
     new HttpError(409, "already_subscribed", msg),
+  // M11.5-B3: a discount code that can't be used for this purchase; details.status says why.
+  promoInvalid: (status: string, msg = "That code can't be used for this purchase") =>
+    new HttpError(422, "promo_invalid", msg, { status }),
   rateLimited: (msg = "Too many requests") => new HttpError(429, "rate_limited", msg),
   wrongRegion: (expected: string, actual: string) =>
     new HttpError(421, "wrong_region", `Must be invoked in ${expected}, ran in ${actual}`),

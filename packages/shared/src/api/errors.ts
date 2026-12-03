@@ -19,6 +19,8 @@ export type ApiErrorCode =
   // Billing (M9-C2): see packages/shared/src/api/billing.ts.
   | "price_not_available"
   | "already_subscribed"
+  // Discount codes at checkout (M11.5-B3): see packages/shared/src/api/promo.ts.
+  | "promo_invalid"
   | "rate_limited"
   | "wrong_region"
   | "internal";

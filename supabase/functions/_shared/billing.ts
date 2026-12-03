@@ -79,6 +79,8 @@ export interface NormalisedEvent {
   switch_from?: string;
   /** A Razorpay plan change: the old subscription (sub_…) the new one replaces. */
   replaces?: string;
+  /** M11.5-B3: a one-time purchase with a discount code: its held use (promo_redemptions.id). */
+  promo_redemption?: string;
 }
 
 type Obj = Record<string, unknown>;
@@ -94,7 +96,7 @@ const PRICE_ID = /^[a-z][a-z0-9_]{2,59}$/;
 /** Checkout metadata (Razorpay notes / Paddle custom_data): { user_id, price_id }, if valid. */
 function metadata(
   ...sources: unknown[]
-): { user_id?: string; price_id?: string; upgrade_of?: string; upgrade_credits?: string; switch_from?: string; replaces?: string } {
+): { user_id?: string; price_id?: string; upgrade_of?: string; upgrade_credits?: string; switch_from?: string; replaces?: string; promo_redemption?: string } {
   for (const s of sources) {
     const m = obj(s);
     const user = str(m.user_id);
@@ -102,6 +104,7 @@ function metadata(
     const of = str(m.upgrade_of);
     const replaces = str(m.replaces);
     const from = str(m.switch_from);
+    const promo = str(m.promo_redemption);
     const credits = str(m.upgrade_credits) ?? (int(m.upgrade_credits) !== undefined ? String(int(m.upgrade_credits)) : undefined);
     if (user && UUID.test(user)) {
       return {
@@ -111,6 +114,7 @@ function metadata(
         upgrade_credits: credits && /^\d{1,5}$/.test(credits) ? credits : undefined,
         replaces: replaces && /^sub_[A-Za-z0-9]+$/.test(replaces) ? replaces : undefined,
         switch_from: from && UUID.test(from) ? from : undefined,
+        promo_redemption: promo && UUID.test(promo) ? promo : undefined,
       };
     }
   }
@@ -182,6 +186,7 @@ export function normaliseRazorpay(eventType: string, payload: unknown): Normalis
     upgrade_of: meta.upgrade_of,
     upgrade_credits: meta.upgrade_of ? meta.upgrade_credits : undefined,
     switch_from: meta.switch_from,
+    promo_redemption: meta.promo_redemption,
     order_id: str(order.id) ?? str(pay.order_id),
     payment_id: str(pay.id),
     customer_id: str(pay.customer_id),
@@ -227,6 +232,7 @@ export function normalisePaddle(eventType: string, payload: unknown): Normalised
       upgrade_of: subscriptionId ? undefined : meta.upgrade_of,
       upgrade_credits: !subscriptionId && meta.upgrade_of ? meta.upgrade_credits : undefined,
       switch_from: subscriptionId ? undefined : meta.switch_from,
+      promo_redemption: subscriptionId ? undefined : meta.promo_redemption,
       subscription_id: subscriptionId,
       payment_id: str(d.id),
       customer_id: str(d.customer_id),

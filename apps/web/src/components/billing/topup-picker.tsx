@@ -24,7 +24,7 @@ export function TopupPicker({ topups, canBuy, email }: { topups: Offer[]; canBuy
               <span className="block font-medium tabular-nums">{t.credits} credits</span>
               <span className="text-sm text-muted-foreground tabular-nums">{formatMoney(t.amount_minor, t.currency)}</span>
             </span>
-            {canBuy && <BuyButton priceId={t.id} label="Buy" email={email} variant="outline" testId={`buy-${t.id}`} />}
+            {canBuy && <BuyButton priceId={t.id} label="Buy" email={email} variant="outline" testId={`buy-${t.id}`} discountable />}
           </li>
         ))}
       </ul>
@@ -47,7 +47,7 @@ export function TopupPicker({ topups, canBuy, email }: { topups: Offer[]; canBuy
             for <strong className="font-semibold text-foreground tabular-nums" data-testid="topup-credits">{pick.credits}</strong> credits
           </span>
         </p>
-        {canBuy && <BuyButton priceId={pick.id} label={`Buy ${pick.credits} credits`} email={email} testId="buy-topup" />}
+        {canBuy && <BuyButton priceId={pick.id} label={`Buy ${pick.credits} credits`} email={email} testId="buy-topup" discountable />}
       </div>
 
       <div className="flex flex-col gap-2">

@@ -31,6 +31,30 @@ export const PROMO_MESSAGES: Record<PromoProblem, string> = {
   checkout_only: "That's a discount code: enter it at checkout when you buy a plan or credits.",
 };
 
+// ── Checkout (M11.5-B3) ─────────────────────────────────────────────────────────────────────────
+export const PromoQuote = z.union([
+  z.object({
+    status: z.literal("ok"),
+    code: z.string(),
+    price_id: z.string(),
+    currency: z.string(),
+    amount_minor: z.number().int(),
+    discount_minor: z.number().int(),
+    final_minor: z.number().int(),
+    free: z.boolean(),
+  }),
+  z.object({ status: z.union([PromoProblem, z.literal("credits_code"), z.literal("not_for_product")]) }),
+]);
+export type PromoQuote = z.infer<typeof PromoQuote>;
+
+/** Why a code can't be used at checkout, for the student. */
+export const PROMO_CHECKOUT_MESSAGES: Record<Exclude<PromoQuote["status"], "ok">, string> = {
+  ...PROMO_MESSAGES,
+  checkout_only: PROMO_MESSAGES.checkout_only,
+  credits_code: "That code gives credits: use it under \"Have a promo code?\" on this page.",
+  not_for_product: "That code can't be used for this purchase. Discount codes work on exam packs and top-ups.",
+};
+
 /** A code as typed: upper case, or null when it can't be one. */
 export function parsePromoCode(raw: string | null | undefined): string | null {
   const code = (raw ?? "").trim().toUpperCase();

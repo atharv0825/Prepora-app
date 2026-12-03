@@ -929,8 +929,11 @@ export type Database = {
           currency: string | null
           id: string
           kind: string
+          list_amount_minor: number | null
           order_ref: string | null
+          price_id: string | null
           promo_id: string
+          status: string
           user_id: string | null
         }
         Insert: {
@@ -941,8 +944,11 @@ export type Database = {
           currency?: string | null
           id?: string
           kind: string
+          list_amount_minor?: number | null
           order_ref?: string | null
+          price_id?: string | null
           promo_id: string
+          status?: string
           user_id?: string | null
         }
         Update: {
@@ -953,8 +959,11 @@ export type Database = {
           currency?: string | null
           id?: string
           kind?: string
+          list_amount_minor?: number | null
           order_ref?: string | null
+          price_id?: string | null
           promo_id?: string
+          status?: string
           user_id?: string | null
         }
         Relationships: [
@@ -963,6 +972,13 @@ export type Database = {
             columns: ["bucket_id"]
             isOneToOne: false
             referencedRelation: "credit_buckets"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "promo_redemptions_price_id_fkey"
+            columns: ["price_id"]
+            isOneToOne: false
+            referencedRelation: "prices"
             referencedColumns: ["id"]
           },
           {
@@ -2297,6 +2313,37 @@ export type Database = {
           p_user_id: string
         }
         Returns: string
+      }
+      promo_grant_free: {
+        Args: { p_code: string; p_price_id: string; p_user_id: string }
+        Returns: Json
+      }
+      promo_mark_paid: {
+        Args: {
+          p_amount_minor: number
+          p_currency: string
+          p_payment_ref: string
+          p_redemption_id: string
+          p_user_id: string
+        }
+        Returns: boolean
+      }
+      promo_quote: {
+        Args: { p_code: string; p_price_id: string; p_user_id: string }
+        Returns: Json
+      }
+      promo_reserve: {
+        Args: { p_code: string; p_price_id: string; p_user_id: string }
+        Returns: Json
+      }
+      promo_set_order: {
+        Args: { p_order_ref: string; p_redemption_id: string }
+        Returns: undefined
+      }
+      provider_minimum_minor: { Args: { p_currency: string }; Returns: number }
+      quote_promo_code: {
+        Args: { p_code: string; p_price_id: string }
+        Returns: Json
       }
       rate_limit_cleanup: { Args: never; Returns: number }
       rate_limit_hit: {

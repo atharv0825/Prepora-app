@@ -158,6 +158,7 @@ export function PlanPicker({
                   email={email}
                   variant={p.id === POPULAR ? "default" : "outline"}
                   testId={`buy-${offer.id}`}
+                  discountable={term !== "month"}
                 />
               ) : null}
             </li>

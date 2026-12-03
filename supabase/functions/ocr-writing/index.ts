@@ -15,6 +15,7 @@
 import { errors, HttpError } from "../_shared/errors.ts";
 import type { DbClient } from "../_shared/auth.ts";
 import { createHandler } from "../_shared/handler.ts";
+import { RATE_LIMITS } from "../_shared/rate_limit.ts";
 import { withCredits } from "../_shared/credits.ts";
 import { ADAPTERS, aiConfigured, aiModel, bytesToBase64, generateJson } from "../_shared/ai.ts";
 import { buildOcrRequest, OCR_SETTINGS } from "../_shared/prompts/writing.ts";
@@ -60,7 +61,7 @@ async function download(db: DbClient, path: string): Promise<{ mimeType: string;
 
 Deno.serve(
   createHandler(
-    { name: "ocr-writing", methods: ["POST"], auth: "required", input: OcrWritingInput, requirePinnedRegion: true },
+    { name: "ocr-writing", rateLimit: RATE_LIMITS.ocrWriting, methods: ["POST"], auth: "required", input: OcrWritingInput, requirePinnedRegion: true },
     async ({ input, user, admin }): Promise<OcrWritingResponse> => {
       const db = admin();
       const userId = user!.id;

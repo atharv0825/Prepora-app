@@ -18,6 +18,7 @@ import { errors, HttpError } from "../_shared/errors.ts";
 import type { DbClient } from "../_shared/auth.ts";
 import type { Json } from "../_shared/db.ts";
 import { createHandler } from "../_shared/handler.ts";
+import { RATE_LIMITS } from "../_shared/rate_limit.ts";
 import { dailyTestsRefusal } from "../_shared/daily_tests.ts";
 import { type GradableQuestion, gradeListeningTest, gradeTest, type QuestionResult, type TestType } from "../_shared/reading.ts";
 
@@ -184,7 +185,7 @@ async function gradeListening(db: Db, userId: string, input: Input & { module: "
 
 Deno.serve(
   createHandler(
-    { name: "grade-test", methods: ["POST"], auth: "required", input: Input },
+    { name: "grade-test", rateLimit: RATE_LIMITS.gradeTest, methods: ["POST"], auth: "required", input: Input },
     async ({ input, user, admin }): Promise<GradeTestResponse | ListeningGradeResponse> => {
       const db = admin();
       return input.module === "reading" ? await gradeReading(db, user!.id, input) : await gradeListening(db, user!.id, input);

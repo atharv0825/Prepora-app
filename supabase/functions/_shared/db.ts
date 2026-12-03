@@ -851,6 +851,30 @@ export type Database = {
         }
         Relationships: []
       }
+      rate_limit_counters: {
+        Row: {
+          hits: number
+          key: string
+          user_id: string
+          window_seconds: number
+          window_start: string
+        }
+        Insert: {
+          hits?: number
+          key: string
+          user_id: string
+          window_seconds: number
+          window_start: string
+        }
+        Update: {
+          hits?: number
+          key?: string
+          user_id?: string
+          window_seconds?: number
+          window_start?: string
+        }
+        Relationships: []
+      }
       reading_passages: {
         Row: {
           body: string
@@ -2017,6 +2041,16 @@ export type Database = {
           isOneToOne: false
           isSetofReturn: true
         }
+      }
+      rate_limit_cleanup: { Args: never; Returns: number }
+      rate_limit_hit: {
+        Args: {
+          p_key: string
+          p_per_hour: number
+          p_per_minute: number
+          p_user_id: string
+        }
+        Returns: Json
       }
       reading_test_title: {
         Args: {

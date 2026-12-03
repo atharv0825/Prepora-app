@@ -19,6 +19,7 @@ import { errors } from "../_shared/errors.ts";
 import type { DbClient } from "../_shared/auth.ts";
 import type { Json } from "../_shared/db.ts";
 import { createHandler } from "../_shared/handler.ts";
+import { RATE_LIMITS } from "../_shared/rate_limit.ts";
 import { checkDailyTest, dailyTestsErrorFrom } from "../_shared/daily_tests.ts";
 import { AiCallError, withCredits } from "../_shared/credits.ts";
 import { aiConfigured, aiModel, bytesToBase64, generateJson } from "../_shared/ai.ts";
@@ -74,7 +75,7 @@ async function fetchImage(url: string): Promise<{ mimeType: string; data: string
 
 Deno.serve(
   createHandler(
-    { name: "score-writing", methods: ["POST"], auth: "required", input: ScoreWritingInput, requirePinnedRegion: true },
+    { name: "score-writing", rateLimit: RATE_LIMITS.scoreWriting, methods: ["POST"], auth: "required", input: ScoreWritingInput, requirePinnedRegion: true },
     async ({ input, user, admin }): Promise<ScoreWritingResponse> => {
       const db = admin();
       const userId = user!.id;

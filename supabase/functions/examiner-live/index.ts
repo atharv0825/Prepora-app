@@ -19,6 +19,7 @@ import { errors, HttpError } from "../_shared/errors.ts";
 import type { DbClient } from "../_shared/auth.ts";
 import type { Json } from "../_shared/db.ts";
 import { createHandler } from "../_shared/handler.ts";
+import { RATE_LIMITS } from "../_shared/rate_limit.ts";
 import { refusalError } from "../_shared/credits.ts";
 import { createLiveToken, ExaminerLiveInput, LIVE_COST_USD_PER_MINUTE, liveConfig, liveSessionRefunds, liveVoiceCredits } from "../_shared/live.ts";
 import { buildLiveInstructions, VERSION } from "../_shared/prompts/examiner-live.v1.ts";
@@ -53,7 +54,7 @@ async function chooseTopics(db: DbClient, userId: string) {
 
 Deno.serve(
   createHandler(
-    { name: "examiner-live", methods: ["POST"], auth: "required", input: ExaminerLiveInput, requirePinnedRegion: true },
+    { name: "examiner-live", rateLimit: RATE_LIMITS.examinerLive, methods: ["POST"], auth: "required", input: ExaminerLiveInput, requirePinnedRegion: true },
     async ({ input, user, admin }) => {
       const db = admin();
       const userId = user!.id;

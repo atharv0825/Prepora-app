@@ -57,7 +57,8 @@ export default function PrivacyPage() {
       </Section>
       <Section title="How long we keep it">
         <p>
-          We keep your account and practice data while your account exists. When you delete your account, everything in it is deleted
+          Voice recordings are deleted 30 days after you make them; the transcript, scores and feedback stay. We keep the rest of your
+          account and practice data while your account exists. When you delete your account, everything in it is deleted
           straight away, including your recordings and photos. Payment records are kept for accounting and tax, without your name, email
           or phone number.
         </p>

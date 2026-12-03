@@ -2031,12 +2031,16 @@ export type Database = {
       }
       refund_credits: { Args: { p_reservation_id: string }; Returns: Json }
       run_credit_maintenance: { Args: never; Returns: Json }
+      run_speaking_audio_cleanup: { Args: never; Returns: string }
       scrub_personal_data: { Args: { p_doc: Json }; Returns: Json }
       settle_credits: {
         Args: { p_keep: number; p_reservation_id: string }
         Returns: Json
       }
       signup_full_name: { Args: { meta: Json }; Returns: string }
+      speaking_audio_clear_expired: { Args: never; Returns: number }
+      speaking_audio_expired: { Args: { p_limit?: number }; Returns: string[] }
+      speaking_audio_retention: { Args: never; Returns: string }
       spend_credits: {
         Args: { p_action_key: string; p_ref_id?: string; p_user_id: string }
         Returns: Json

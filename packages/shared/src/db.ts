@@ -1060,8 +1060,10 @@ export type Database = {
           code: string
           created_at: string
           id: string
+          invitee_bucket_id: string | null
           invitee_credits: number
           invitee_id: string
+          referrer_bucket_id: string | null
           referrer_credits: number
           referrer_id: string
           rewarded_at: string | null
@@ -1073,8 +1075,10 @@ export type Database = {
           code: string
           created_at?: string
           id?: string
+          invitee_bucket_id?: string | null
           invitee_credits?: number
           invitee_id: string
+          referrer_bucket_id?: string | null
           referrer_credits?: number
           referrer_id: string
           rewarded_at?: string | null
@@ -1086,14 +1090,31 @@ export type Database = {
           code?: string
           created_at?: string
           id?: string
+          invitee_bucket_id?: string | null
           invitee_credits?: number
           invitee_id?: string
+          referrer_bucket_id?: string | null
           referrer_credits?: number
           referrer_id?: string
           rewarded_at?: string | null
           status?: string
         }
-        Relationships: []
+        Relationships: [
+          {
+            foreignKeyName: "referrals_invitee_bucket_id_fkey"
+            columns: ["invitee_bucket_id"]
+            isOneToOne: false
+            referencedRelation: "credit_buckets"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "referrals_referrer_bucket_id_fkey"
+            columns: ["referrer_bucket_id"]
+            isOneToOne: false
+            referencedRelation: "credit_buckets"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       speaking_responses: {
         Row: {

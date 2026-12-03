@@ -52,12 +52,15 @@ create table public.referrals (
   referrer_id uuid not null references auth.users (id) on delete cascade,
   invitee_id uuid not null unique references auth.users (id) on delete cascade,
   code text not null,
-  status text not null default 'pending' check (status in ('pending', 'rewarded', 'blocked')),
+  status text not null default 'pending' check (status in ('pending', 'rewarded', 'blocked', 'reversed')),
   block_reason text check (block_reason in ('same_person', 'program_off')),
   referrer_credits integer not null default 0 check (referrer_credits >= 0),
   invitee_credits integer not null default 0 check (invitee_credits >= 0),
   -- The referrer was over the monthly cap: the friend got credits, the referrer didn't.
   capped boolean not null default false,
+  -- The credit buckets the reward made, so an admin can take the unspent part back (M11.5-A1).
+  referrer_bucket_id uuid references public.credit_buckets (id) on delete set null,
+  invitee_bucket_id uuid references public.credit_buckets (id) on delete set null,
   created_at timestamptz not null default now(),
   rewarded_at timestamptz,
   check (referrer_id <> invitee_id),
@@ -219,6 +222,8 @@ declare
   v_rules public.referral_program;
   v_capped boolean;
   v_expires timestamptz;
+  v_referrer_bucket uuid;
+  v_invitee_bucket uuid;
 begin
   select * into v_ref from public.referrals where invitee_id = p_invitee and status = 'pending' for update;
   if not found then
@@ -240,14 +245,15 @@ begin
                  and r.rewarded_at >= date_trunc('month', now())) >= v_rules.monthly_cap;
 
   if v_rules.invitee_credits > 0 then
-    perform public.grant_credits(p_invitee, 'referral', v_rules.invitee_credits, v_expires);
+    v_invitee_bucket := public.grant_credits(p_invitee, 'referral', v_rules.invitee_credits, v_expires);
   end if;
   if v_rules.referrer_credits > 0 and not v_capped then
-    perform public.grant_credits(v_ref.referrer_id, 'referral', v_rules.referrer_credits, v_expires);
+    v_referrer_bucket := public.grant_credits(v_ref.referrer_id, 'referral', v_rules.referrer_credits, v_expires);
   end if;
 
   update public.referrals
   set status = 'rewarded', rewarded_at = now(), capped = v_capped,
+      referrer_bucket_id = v_referrer_bucket, invitee_bucket_id = v_invitee_bucket,
       invitee_credits = v_rules.invitee_credits,
       referrer_credits = case when v_capped then 0 else v_rules.referrer_credits end
   where id = v_ref.id;

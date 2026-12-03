@@ -15,6 +15,8 @@ import {
   Receipt,
   ScrollText,
   Settings,
+  Ticket,
+  UserPlus,
   Users,
 } from "lucide-react";
 
@@ -221,6 +223,24 @@ export const navGroups: NavGroup[] = [
           "Revenue by currency (net, refunded, last 30 days)",
           "Manual plan change for support cases",
         ],
+      },
+      {
+        slug: "promo-codes",
+        label: "Promo codes",
+        icon: Ticket,
+        milestone: "M11.5",
+        built: true, // M11.5-A1: create, edit, pause; uses, credits given, money saved
+        summary: "Codes for credits or a discount at checkout, with their limits and usage.",
+        features: ["Credits, percent or amount off", "Products, plans, countries, dates and use limits", "Pause and resume; uses and impact per code"],
+      },
+      {
+        slug: "referrals",
+        label: "Referrals",
+        icon: UserPlus,
+        milestone: "M11.5",
+        built: true, // M11.5-A1: rules, latest referrals with flags, audited reversal
+        summary: "The referral rules and who invited whom, with abuse flags.",
+        features: ["Credits for each side, how long they last, monthly cap", "Latest referrals with both emails", "Reverse a reward (audited)"],
       },
       {
         slug: "ai-costs",

@@ -4,6 +4,7 @@ import { buttonVariants } from "@prepora/ui/components/button";
 import { cn } from "@prepora/ui/lib/utils";
 import { PlanPicker } from "@/components/billing/plan-picker";
 import { TopupPicker } from "@/components/billing/topup-picker";
+import { PromoCodeBox } from "@/components/billing/promo-code-box";
 import { fetchMySubscription, fetchPlans, fetchPricing } from "@/lib/billing";
 import { routes } from "@/lib/routes";
 import { getAccount } from "@/lib/supabase/session";
@@ -81,6 +82,8 @@ export default async function PlansPage() {
         ) : (
           <p className="text-sm text-muted-foreground">Top-ups aren&apos;t on sale in your country yet.</p>
         )}
+        {/* M11.5-F2: credits codes are redeemed here; discount codes go in at checkout. */}
+        <PromoCodeBox />
       </section>
 
     </div>

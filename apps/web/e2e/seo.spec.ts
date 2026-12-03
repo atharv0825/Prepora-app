@@ -14,15 +14,16 @@ test("robots.txt keeps non-production hosts out; the sitemap lists the public pa
   expect(sitemap).not.toContain("/app");
 });
 
-test("pages carry Open Graph tags with an absolute image", async ({ page, request }) => {
-  await page.goto("/ielts-band-calculator");
-  const image = await page.locator('meta[property="og:image"]').first().getAttribute("content");
-  expect(image).toBe("https://prepora.site/og.png");
+test("pages carry Open Graph tags with an absolute image", async ({ request }) => {
+  // What a crawler gets: the HTML itself (browsers get page metadata streamed in later).
+  const meta = (html: string, prop: string) => html.match(new RegExp(`<meta property="${prop}" content="([^"]*)"`))?.[1];
+  const calc = await (await request.get("/ielts-band-calculator")).text();
+  expect(meta(calc, "og:image")).toBe("https://prepora.site/og.png");
+  expect(meta(calc, "og:title")).toBe("IELTS band score calculator · Prepora");
+  expect(calc).toContain('<link rel="canonical" href="https://prepora.site/ielts-band-calculator"');
   expect((await request.get("/og.png")).ok()).toBe(true);
   // The home page sets its own Open Graph text and still has the image.
-  await page.goto("/");
-  await expect(page.locator('meta[property="og:image"]').first()).toHaveAttribute("content", "https://prepora.site/og.png");
-  await expect(page.locator('link[rel="canonical"]')).toHaveAttribute("href", "https://prepora.site/ielts-band-calculator");
+  expect(meta(await (await request.get("/")).text(), "og:image")).toBe("https://prepora.site/og.png");
 });
 
 test("band score calculator: raw scores to bands, overall rounded the IELTS way", async ({ page }) => {

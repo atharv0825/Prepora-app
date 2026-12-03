@@ -159,7 +159,7 @@ export function HistoryList({ rows, timeZone }: { rows: HistoryRow[]; timeZone: 
                   </span>
                 </div>
                 <span
-                  className={cn("font-medium tabular-nums", r.delta > 0 ? "text-primary" : "text-foreground")}
+                  className={cn("font-medium tabular-nums", r.delta > 0 ? "text-accent-green" : "text-foreground")}
                   aria-label={`${r.delta > 0 ? "plus" : "minus"} ${creditsText(Math.abs(r.delta))}`}
                 >
                   {signedCredits(r.delta)}

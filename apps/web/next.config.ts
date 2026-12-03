@@ -52,6 +52,15 @@ export default withSentryConfig(nextConfig, {
   sourcemaps: { disable: !process.env.SENTRY_AUTH_TOKEN },
   telemetry: false,
   silent: !process.env.CI,
+  // M11-F4: leave out SDK code we don't use. Tracing is off (sentryTracesSampleRate = 0) and
+  // Session Replay isn't used, so their code is dropped from the browser bundle.
+  bundleSizeOptimizations: {
+    excludeDebugStatements: true,
+    excludeTracing: true,
+    excludeReplayIframe: true,
+    excludeReplayShadowDom: true,
+    excludeReplayWorker: true,
+  },
 });
 
 // Gives `next dev` access to Cloudflare bindings via getCloudflareContext().

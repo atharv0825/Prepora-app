@@ -23,9 +23,10 @@ const ANALYTICS: [string, string, string][] = [
   ["ph_…_posthog (cookie and local storage)", "An anonymous id, so PostHog can count how features are used across visits.", "1 year"],
 ];
 
-function Table({ rows }: { rows: [string, string, string][] }) {
+function Table({ rows, label }: { rows: [string, string, string][]; label: string }) {
   return (
-    <div className="overflow-x-auto">
+    // Scrolls sideways on narrow screens: focusable, so it can be scrolled with the keyboard too.
+    <div className="overflow-x-auto rounded-xl focus-visible:outline-2 focus-visible:outline-ring" tabIndex={0} role="region" aria-label={label}>
       <table className="w-full min-w-[32rem] text-left text-sm">
         <thead className="text-muted-foreground">
           <tr>
@@ -60,7 +61,7 @@ export default function CookiesPage() {
       </Section>
       <Section title="Needed for Prepora to work">
         <p>These are always on: without them you couldn&apos;t sign in or keep your answers while you practise.</p>
-        <Table rows={ESSENTIAL} />
+        <Table rows={ESSENTIAL} label="Cookies needed for Prepora to work" />
       </Section>
       <Section title="Analytics (only if you accept)">
         <p>
@@ -68,7 +69,7 @@ export default function CookiesPage() {
           visits can be linked. Without it, PostHog stores nothing on your device. Error reports (Sentry) store nothing on your device
           either.
         </p>
-        <Table rows={ANALYTICS} />
+        <Table rows={ANALYTICS} label="Analytics cookies" />
       </Section>
       <Section title="Your choice">
         <p>You can change your choice at any time. It&apos;s kept on this device and browser only.</p>

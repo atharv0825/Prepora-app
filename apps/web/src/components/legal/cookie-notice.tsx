@@ -2,8 +2,8 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
-import posthog from "posthog-js";
 import { Button } from "@prepora/ui/components/button";
+import { withPosthog } from "@/lib/analytics/posthog";
 import { CONSENT_EVENT, type Consent, posthogPersistence, readConsent, reopenConsent, writeConsent } from "@/lib/cookie-consent";
 import { routes } from "@/lib/routes";
 
@@ -12,8 +12,7 @@ import { routes } from "@/lib/routes";
 // Shown after the first render only (the choice lives in localStorage), so the server HTML never has it.
 
 function apply(consent: Consent | null) {
-  if (!posthog.__loaded) return;
-  posthog.set_config({ persistence: posthogPersistence(consent) });
+  withPosthog((ph) => ph.set_config({ persistence: posthogPersistence(consent) }));
 }
 
 export function CookieNotice() {

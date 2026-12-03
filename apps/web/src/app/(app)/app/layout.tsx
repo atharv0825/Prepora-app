@@ -8,6 +8,7 @@ import { Logo } from "@/components/layout/logo";
 import { AppGlow } from "@/components/layout/app-glow";
 import { AppNav } from "@/components/layout/app-nav";
 import { MockBanner } from "@/components/mock/mock-banner";
+import { InstallPrompt } from "@/components/pwa/install-prompt";
 import { routes } from "@/lib/routes";
 import { themeScript } from "@/lib/theme";
 import { getAccount, getCreditCosts, getMyCredits } from "@/lib/supabase/session";
@@ -57,6 +58,7 @@ export default async function AppLayout({ children }: LayoutProps<"/app">) {
             <main id="main" className="container-page flex flex-1 flex-col py-10 sm:py-14">
               {children}
             </main>
+            <InstallPrompt />
           </div>
         </CreditsProvider>
       </ThemeProvider>

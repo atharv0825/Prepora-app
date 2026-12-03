@@ -8,6 +8,7 @@ import {
 } from "@/lib/analytics/auth-event";
 import { callbackStep, loginUrlWithError } from "@/lib/auth";
 import { recordSignupCountry, requestCountry } from "@/lib/signup-country";
+import { parseReferralCode, REFERRAL_COOKIE } from "@prepora/shared/api/referral";
 import { createClient } from "@/lib/supabase/server";
 
 // Google OAuth return URL (M1-F1, docs/auth.md). Supabase redirects here with ?code= (PKCE).
@@ -33,11 +34,13 @@ export async function GET(request: NextRequest) {
     }
     kind = authEventKind(data.user?.created_at, data.user?.last_sign_in_at);
     await saveSignupCountry(supabase, data.user.id, request);
+    if (kind === "signup") await claimReferral(supabase, request);
   } catch (err) {
     console.error("auth callback failed", err);
     return go(loginUrlWithError("config", step.next));
   }
 
+  // The referral code (if any) has done its job either way.
   // M1-F4: tell the browser which analytics event to send (signup_completed / login_completed).
   // Readable by JS on purpose; it holds only "signup" or "login".
   const response = go(step.next);
@@ -48,7 +51,21 @@ export async function GET(request: NextRequest) {
     secure: request.nextUrl.protocol === "https:",
     httpOnly: false,
   });
+  if (request.cookies.has(REFERRAL_COOKIE)) response.cookies.delete(REFERRAL_COOKIE);
   return response;
+}
+
+// M11.5-B1: a new account that came through a friend's link (/r/<code>) records the referral; the
+// credits follow after onboarding and a first scored practice. Never blocks sign-in.
+async function claimReferral(supabase: Awaited<ReturnType<typeof createClient>>, request: NextRequest) {
+  const code = parseReferralCode(request.cookies.get(REFERRAL_COOKIE)?.value);
+  if (!code) return;
+  try {
+    const { error } = await supabase.rpc("claim_referral", { p_code: code });
+    if (error) console.warn("auth callback: claim_referral failed", error.code);
+  } catch (err) {
+    console.warn("auth callback: claim_referral failed", err);
+  }
 }
 
 // M2-B3: store the sign-up country before redirecting, so the first page (and the

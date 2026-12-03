@@ -83,7 +83,7 @@ export type AllowanceType = (typeof allowanceTypes)[number];
 export const AllowanceType = z.enum(allowanceTypes);
 
 export type CreditSource = Enums["credit_source"];
-export const CreditSource = z.enum(["monthly", "welcome", "exam_pack", "topup", "admin"] satisfies CreditSource[]);
+export const CreditSource = z.enum(["monthly", "welcome", "exam_pack", "topup", "admin", "referral", "promo"] satisfies CreditSource[]);
 
 // ── Errors ──────────────────────────────────────────────────────────────────────────────────
 export const creditErrorCodes = [

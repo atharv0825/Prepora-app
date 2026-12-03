@@ -47,6 +47,8 @@ export const sourceLabels: Record<CreditSource, string> = {
   exam_pack: "Exam pack",
   topup: "Top-up",
   admin: "From Prepora support",
+  referral: "Referral credits",
+  promo: "Promo code",
 };
 
 export const allowanceLabels: Record<AllowanceType, { title: string; unit: string }> = {

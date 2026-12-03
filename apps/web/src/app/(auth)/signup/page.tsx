@@ -15,6 +15,8 @@ export default async function SignupPage({ searchParams }: PageProps<"/signup">)
   // Signed-in visitors never reach this page: src/middleware.ts sends them on (M1-F2).
 
   const error = typeof params.error === "string" ? params.error : null;
+  // M11.5-F1: came through a friend's referral link (/r/<code>).
+  const invited = params.invited === "1";
   const loginHref = next === routes.app ? routes.login : `${routes.login}?next=${encodeURIComponent(next)}`;
 
   return (
@@ -24,7 +26,11 @@ export default async function SignupPage({ searchParams }: PageProps<"/signup">)
           Start practising <span className="text-accent-serif">free</span>
         </>
       }
-      description="Create your Prepora account with Google. No password to remember."
+      description={
+        invited
+          ? "A friend invited you. Create your account with Google, finish setting up and do your first practice: you both get free credits."
+          : "Create your Prepora account with Google. No password to remember."
+      }
       next={next}
       error={error}
       footer={

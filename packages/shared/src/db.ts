@@ -1005,6 +1005,117 @@ export type Database = {
         }
         Relationships: []
       }
+      referral_codes: {
+        Row: {
+          code: string
+          created_at: string
+          user_id: string
+        }
+        Insert: {
+          code: string
+          created_at?: string
+          user_id: string
+        }
+        Update: {
+          code?: string
+          created_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
+      referral_program: {
+        Row: {
+          credit_days: number
+          enabled: boolean
+          id: boolean
+          invitee_credits: number
+          monthly_cap: number
+          referrer_credits: number
+          updated_at: string
+        }
+        Insert: {
+          credit_days?: number
+          enabled?: boolean
+          id?: boolean
+          invitee_credits?: number
+          monthly_cap?: number
+          referrer_credits?: number
+          updated_at?: string
+        }
+        Update: {
+          credit_days?: number
+          enabled?: boolean
+          id?: boolean
+          invitee_credits?: number
+          monthly_cap?: number
+          referrer_credits?: number
+          updated_at?: string
+        }
+        Relationships: []
+      }
+      referrals: {
+        Row: {
+          block_reason: string | null
+          capped: boolean
+          code: string
+          created_at: string
+          id: string
+          invitee_bucket_id: string | null
+          invitee_credits: number
+          invitee_id: string
+          referrer_bucket_id: string | null
+          referrer_credits: number
+          referrer_id: string
+          rewarded_at: string | null
+          status: string
+        }
+        Insert: {
+          block_reason?: string | null
+          capped?: boolean
+          code: string
+          created_at?: string
+          id?: string
+          invitee_bucket_id?: string | null
+          invitee_credits?: number
+          invitee_id: string
+          referrer_bucket_id?: string | null
+          referrer_credits?: number
+          referrer_id: string
+          rewarded_at?: string | null
+          status?: string
+        }
+        Update: {
+          block_reason?: string | null
+          capped?: boolean
+          code?: string
+          created_at?: string
+          id?: string
+          invitee_bucket_id?: string | null
+          invitee_credits?: number
+          invitee_id?: string
+          referrer_bucket_id?: string | null
+          referrer_credits?: number
+          referrer_id?: string
+          rewarded_at?: string | null
+          status?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "referrals_invitee_bucket_id_fkey"
+            columns: ["invitee_bucket_id"]
+            isOneToOne: false
+            referencedRelation: "credit_buckets"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "referrals_referrer_bucket_id_fkey"
+            columns: ["referrer_bucket_id"]
+            isOneToOne: false
+            referencedRelation: "credit_buckets"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       speaking_responses: {
         Row: {
           audio_paths: string[]
@@ -1948,6 +2059,7 @@ export type Database = {
         Args: { p_user_id: string }
         Returns: Database["public"]["Enums"]["plan_tier"]
       }
+      claim_referral: { Args: { p_code: string }; Returns: Json }
       credit_balance: { Args: { p_user_id: string }; Returns: number }
       credit_day_start: { Args: never; Returns: string }
       credits_spent_today: { Args: { p_user_id: string }; Returns: number }
@@ -1972,6 +2084,7 @@ export type Database = {
       get_my_credits: { Args: never; Returns: Json }
       get_my_daily_tests: { Args: never; Returns: Json }
       get_my_dashboard: { Args: never; Returns: Json }
+      get_my_referral: { Args: never; Returns: Json }
       get_my_streak: { Args: { p_days?: number }; Returns: Json }
       get_my_study_plan: { Args: never; Returns: Json }
       get_prices: { Args: { p_country: string }; Returns: Json }
@@ -2005,6 +2118,7 @@ export type Database = {
         Args: { p_type: Database["public"]["Enums"]["ielts_test_type"] }
         Returns: number
       }
+      normalized_email: { Args: { p_email: string }; Returns: string }
       pick_next: {
         Args: {
           p_exclude?: string[]
@@ -2077,6 +2191,7 @@ export type Database = {
         }
         Returns: Json
       }
+      referral_try_reward: { Args: { p_invitee: string }; Returns: boolean }
       refund_credits: { Args: { p_reservation_id: string }; Returns: Json }
       run_credit_maintenance: { Args: never; Returns: Json }
       run_speaking_audio_cleanup: { Args: never; Returns: string }
@@ -2179,7 +2294,14 @@ export type Database = {
         | "refund"
         | "expire"
         | "admin_adjust"
-      credit_source: "monthly" | "welcome" | "exam_pack" | "topup" | "admin"
+      credit_source:
+        | "monthly"
+        | "welcome"
+        | "exam_pack"
+        | "topup"
+        | "admin"
+        | "referral"
+        | "promo"
       ielts_test_type: "academic" | "general"
       launch_status: "enabled" | "waitlist"
       listening_question_type:
@@ -2370,7 +2492,15 @@ export const Constants = {
         "expire",
         "admin_adjust",
       ],
-      credit_source: ["monthly", "welcome", "exam_pack", "topup", "admin"],
+      credit_source: [
+        "monthly",
+        "welcome",
+        "exam_pack",
+        "topup",
+        "admin",
+        "referral",
+        "promo",
+      ],
       ielts_test_type: ["academic", "general"],
       launch_status: ["enabled", "waitlist"],
       listening_question_type: [

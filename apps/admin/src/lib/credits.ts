@@ -68,6 +68,8 @@ export const sourceLabels: Record<CreditSource, string> = {
   exam_pack: "Exam pack",
   topup: "Top-up",
   admin: "Admin grant",
+  referral: "Referral",
+  promo: "Promo code",
 };
 
 export type LedgerRow = {

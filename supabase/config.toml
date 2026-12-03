@@ -449,6 +449,10 @@ verify_jwt = false
 [functions.billing-webhook]
 verify_jwt = false
 
+# M11-B3: called by pg_cron through pg_net with a shared secret (x-cleanup-secret), not a user token.
+[functions.cleanup-speaking-audio]
+verify_jwt = false
+
 # The payment reviewer's password sign-in: called signed out. Off unless its secrets are set.
 [functions.review-login]
 verify_jwt = false

@@ -93,6 +93,7 @@ jobs:
           LISTENING_AUDIO_DEV_PUBLIC_URL=http://127.0.0.1:54321
           RAZORPAY_WEBHOOK_SECRET=e2e-razorpay-webhook-secret
           PADDLE_WEBHOOK_SECRET=e2e-paddle-webhook-secret
+          SPEAKING_AUDIO_CLEANUP_SECRET=e2e-speaking-audio-cleanup-secret-0000000000
           ENV
       # Only what the tests use: Postgres, Auth (GoTrue), PostgREST, Storage (the M5-B3 image
       # bucket), the Kong gateway and the edge runtime, which serves supabase/functions

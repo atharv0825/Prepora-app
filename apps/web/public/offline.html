@@ -1,0 +1,54 @@
+<!doctype html>
+<!-- M11-F3: shown by the service worker (/sw.js) when a page can't load without a connection.
+     Self-contained: no scripts or app styles, so it works fully offline. -->
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="theme-color" content="#0ea366" />
+    <title>You're offline · Prepora</title>
+    <style>
+      :root { color-scheme: light dark; }
+      * { box-sizing: border-box; }
+      body {
+        margin: 0;
+        min-height: 100dvh;
+        display: grid;
+        place-items: center;
+        padding: 24px;
+        font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+        background: radial-gradient(60% 50% at 20% 10%, rgba(63, 196, 140, 0.22), transparent 70%),
+          radial-gradient(50% 50% at 90% 90%, rgba(167, 230, 201, 0.35), transparent 70%), #ffffff;
+        color: #08222b;
+      }
+      main { max-width: 26rem; text-align: center; display: flex; flex-direction: column; align-items: center; gap: 16px; }
+      img { width: 64px; height: 64px; }
+      h1 { margin: 8px 0 0; font-size: 1.75rem; font-weight: 500; letter-spacing: -0.02em; }
+      p { margin: 0; line-height: 1.6; color: #4b5d63; }
+      button {
+        margin-top: 8px;
+        border: 0;
+        border-radius: 999px;
+        padding: 12px 28px;
+        font: inherit;
+        font-weight: 500;
+        background: #0ea366;
+        color: #ffffff;
+        cursor: pointer;
+      }
+      button:focus-visible { outline: 2px solid #08222b; outline-offset: 3px; }
+      @media (prefers-color-scheme: dark) {
+        body { background: #0b1a1f; color: #eafaf0; }
+        p { color: #a9bdb7; }
+      }
+    </style>
+  </head>
+  <body>
+    <main>
+      <img src="/logo.png" alt="" />
+      <h1>You're offline</h1>
+      <p>Prepora needs an internet connection to load this page. Your answers in a test you've started are kept on this device.</p>
+      <button type="button" onclick="location.reload()">Try again</button>
+    </main>
+  </body>
+</html>

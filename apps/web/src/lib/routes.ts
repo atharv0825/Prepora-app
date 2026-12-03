@@ -21,6 +21,7 @@ export const routes = {
   authCallback: "/auth/callback", // M1-F1, Google OAuth return (docs/auth.md)
   app: "/app", // signed-in home (M1-F1 placeholder)
   profile: "/app/profile", // M1-F3
+  settings: "/app/settings", // M11-F5: notifications, export data, delete account
   onboarding: "/app/onboarding", // M2-F2: 3 steps after the first sign-in
   credits: "/app/credits", // M3-F1: "Credits & usage"
   // M3-F3 buttons and paywalls → the plans page, where plans and top-ups are bought (M9-F1…F3).
@@ -39,6 +40,7 @@ export const routes = {
   terms: "/terms",
   pricingPage: "/pricing", // every product and price, public
   refunds: "/refunds", // refund and cancellation policy
+  cookies: "/cookies", // M11-F1: cookie notice details and changing the choice
   contactPage: "/contact", // business and support details (the nav's Contact stays on the landing page)
   reviewLogin: "/review-login", // the payment reviewer's password sign-in; linked nowhere
   deleteAccount: "/account/delete", // M11 (required by Play Store, design doc §4)
@@ -101,6 +103,7 @@ export const footerNav = [
       { label: "Privacy", href: routes.privacy },
       { label: "Terms", href: routes.terms },
       { label: "Refunds & cancellation", href: routes.refunds },
+      { label: "Cookies", href: routes.cookies },
     ],
   },
 ] as const;

@@ -12,4 +12,4 @@ export const business = {
 export const REFUND_DAYS = 7;
 
 /** The date shown as "Last updated" on the policy pages. */
-export const POLICIES_UPDATED = "29 November 2026";
+export const POLICIES_UPDATED = "2 December 2026";

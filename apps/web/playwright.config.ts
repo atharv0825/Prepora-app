@@ -27,6 +27,22 @@ export default defineConfig({
   reporter: process.env.CI ? [["github"], ["html", { open: "never" }]] : "list",
   use: {
     baseURL: `http://localhost:${PORT}`,
+    // M11-F1/F3: every test starts with a cookie choice made and the install card dismissed, so
+    // neither covers the page. cookie-notice.spec.ts and pwa.spec.ts clear them to test those.
+    storageState: {
+      cookies: [],
+      origins: [
+        {
+          origin: `http://localhost:${PORT}`,
+          localStorage: [
+            { name: "prepora:cookie-consent", value: "essential" },
+            { name: "prepora:install-dismissed", value: String(Date.now()) },
+          ],
+        },
+      ],
+    },
+    // M11-F3: the service worker stays off in tests (it would serve pages); pwa.spec.ts allows it.
+    serviceWorkers: "block",
     trace: "retain-on-failure",
   },
   projects: [

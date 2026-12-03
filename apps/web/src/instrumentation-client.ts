@@ -1,5 +1,6 @@
 import * as Sentry from "@sentry/nextjs";
-import posthog from "posthog-js";
+import { markPosthogPending, setPosthog } from "@/lib/analytics/posthog";
+import { posthogPersistence, readConsent } from "@/lib/cookie-consent";
 import {
   appEnvironment,
   sentryDataCollection,
@@ -24,20 +25,30 @@ Sentry.init({
 
 const posthogKey = process.env.NEXT_PUBLIC_POSTHOG_KEY;
 if (posthogKey && environment !== "development") {
-  posthog.init(posthogKey, {
-    api_host: process.env.NEXT_PUBLIC_POSTHOG_HOST || "https://us.i.posthog.com",
-    // Connected only: nothing is captured automatically. Events from
-    // packages/shared/src/analytics.ts are sent explicitly via @/lib/analytics, one milestone at a time.
-    autocapture: false,
-    capture_pageview: false,
-    capture_pageleave: false,
-    capture_exceptions: false, // Sentry handles errors
-    disable_session_recording: true, // only after every text input is masked (plan §7)
-    person_profiles: "identified_only",
-    // No cookies or localStorage until the cookie notice exists (plan §7).
-    persistence: "memory",
-  });
-  posthog.register({ environment, app_version: process.env.NEXT_PUBLIC_APP_VERSION });
+  // Loaded once the page has painted and gone idle (M11-F4): it's ~120 KB and nothing on screen
+  // needs it. Events tracked before then wait (lib/analytics/posthog.ts).
+  markPosthogPending();
+  const load = () =>
+    import("posthog-js").then(({ default: posthog }) => {
+      posthog.init(posthogKey, {
+        api_host: process.env.NEXT_PUBLIC_POSTHOG_HOST || "https://us.i.posthog.com",
+        // Connected only: nothing is captured automatically. Events from
+        // packages/shared/src/analytics.ts are sent explicitly via @/lib/analytics, one milestone at a time.
+        autocapture: false,
+        capture_pageview: false,
+        capture_pageleave: false,
+        capture_exceptions: false, // Sentry handles errors
+        disable_session_recording: true, // only after every text input is masked (plan §7)
+        person_profiles: "identified_only",
+        // Cookies / localStorage only after "Accept analytics" in the cookie notice (M11-F1); memory otherwise.
+        persistence: posthogPersistence(readConsent()),
+      });
+      posthog.register({ environment, app_version: process.env.NEXT_PUBLIC_APP_VERSION });
+      setPosthog(posthog);
+    });
+  const later = () => void load().catch((err) => console.warn("PostHog didn't load", err));
+  if ("requestIdleCallback" in window) window.requestIdleCallback(later, { timeout: 5000 });
+  else setTimeout(later, 2000);
 }
 
 // Records client-side navigations as breadcrumbs.

@@ -31,7 +31,13 @@ export const CheckoutProvider = z.enum(checkoutProviders);
 /** prices.id: a stable slug such as in_gold_month (same rule as the database check). */
 export const PriceId = z.string().regex(/^[a-z][a-z0-9_]{2,59}$/, "Unknown price.");
 
-export const CreateCheckoutRequest = z.object({ price_id: PriceId }).strict();
+export const CreateCheckoutRequest = z
+  .object({
+    price_id: PriceId,
+    /** M11.5-B3: a discount code. Exam packs and top-ups only (never monthly plans). */
+    promo_code: z.string().trim().toUpperCase().regex(/^[A-Z0-9][A-Z0-9-]{2,29}$/).optional(),
+  })
+  .strict();
 export type CreateCheckoutRequest = z.infer<typeof CreateCheckoutRequest>;
 
 const currency = z.string().regex(/^[A-Z]{3}$/);
@@ -76,7 +82,18 @@ export const PaddleCheckout = z
 export type PaddleCheckout = z.infer<typeof PaddleCheckout>;
 
 /** create-checkout's response: the provider's checkout data. */
-export const CreateCheckoutResponse = z.union([RazorpayCheckout, PaddleCheckout]);
+/**
+ * M11.5-B3: a discount code took the price below the provider's minimum, so the exam pack or top-up
+ * was granted at once. Nothing to pay; the app shows it and refreshes the plan and credits.
+ */
+export const FreeCheckout = z.object({ provider: z.literal("free"), price_id: PriceId, kind: z.enum(["exam_pack", "topup"]) });
+export type FreeCheckout = z.infer<typeof FreeCheckout>;
+
+/** A checkout to open with the provider (plan changes and upgrades are never free). */
+export const ProviderCheckout = z.union([RazorpayCheckout, PaddleCheckout]);
+export type ProviderCheckout = z.infer<typeof ProviderCheckout>;
+
+export const CreateCheckoutResponse = z.union([RazorpayCheckout, PaddleCheckout, FreeCheckout]);
 export type CreateCheckoutResponse = z.infer<typeof CreateCheckoutResponse>;
 
 /**
@@ -94,6 +111,8 @@ export const CheckoutMetadata = z
     /** Razorpay plan changes only: the subscription (sub_…) the new one replaces. */
     replaces: z.string().regex(/^sub_[A-Za-z0-9]+$/).optional(),
     upgrade_credits: z.string().regex(/^\d{1,5}$/).optional(),
+    /** M11.5-B3: the discount code's held use (promo_redemptions.id), marked paid by the webhook. */
+    promo_redemption: z.uuid().optional(),
   })
   .strict();
 export type CheckoutMetadata = z.infer<typeof CheckoutMetadata>;
@@ -248,7 +267,7 @@ export const ManageSubscriptionResponse = z.union([
   z.object({ url: z.url() }).strict(),
   z.object({ subscription: SubscriptionSummary }).strict(),
   /** An exam pack upgrade: pay the difference in the provider's checkout, like a purchase. */
-  z.object({ checkout: CreateCheckoutResponse }).strict(),
+  z.object({ checkout: ProviderCheckout }).strict(),
 ]);
 export type ManageSubscriptionResponse = z.infer<typeof ManageSubscriptionResponse>;
 

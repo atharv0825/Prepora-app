@@ -273,3 +273,26 @@ Deno.test("razorpay subscription.authenticated without replaces is still ignored
   const bad = normaliseRazorpay("subscription.authenticated", { payload: { subscription: { entity: { id: "sub_A", notes: { user_id: USER, replaces: "x; drop" } } } } });
   assertEquals(bad.action, "ignored");
 });
+
+// M11.5-B3: a one-time purchase with a discount code carries its held use to the webhook.
+const HOLD = "7f1d5c2a-3b4e-4f60-8a9b-0c1d2e3f4a5b";
+Deno.test("razorpay order.paid with a discount code → promo_redemption and the amount really paid", () => {
+  const e = normaliseRazorpay("order.paid", {
+    payload: {
+      order: { entity: { id: "order_D", notes: { user_id: USER, price_id: "in_gold_exam_pack", promo_redemption: HOLD } } },
+      payment: { entity: { id: "pay_D", amount: 71910, currency: "INR" } },
+    },
+  });
+  assertEquals([e.promo_redemption, e.price_id, e.amount_minor, e.order_id], [HOLD, "in_gold_exam_pack", 71910, "order_D"]);
+});
+
+Deno.test("paddle one-time transaction with a discount code → promo_redemption; a bad id is dropped", () => {
+  const e = normalisePaddle("transaction.completed", {
+    data: { id: "txn_D", subscription_id: null, custom_data: { user_id: USER, price_id: "sa_topup_150", promo_redemption: HOLD }, details: { totals: { grand_total: "399", currency_code: "USD" } } },
+  });
+  assertEquals([e.promo_redemption, e.amount_minor], [HOLD, 399]);
+  const bad = normalisePaddle("transaction.completed", {
+    data: { id: "txn_E", subscription_id: null, custom_data: { user_id: USER, price_id: "sa_topup_150", promo_redemption: "not-a-uuid" } },
+  });
+  assertEquals(bad.promo_redemption, undefined);
+});

@@ -21,7 +21,13 @@ import { ensureProviderPrice, paddle, ProviderError, razorpay } from "../_shared
 import { noteCheckout, refuseIfUnconfirmed } from "../_shared/billing_pending.ts";
 
 // Same as CreateCheckoutRequest (packages/shared/src/api/billing.ts).
-const Input = z.object({ price_id: z.string().regex(/^[a-z][a-z0-9_]{2,59}$/) }).strict();
+const Input = z.object({
+  price_id: z.string().regex(/^[a-z][a-z0-9_]{2,59}$/),
+  // M11.5-B3: a discount code (exam packs and top-ups only).
+  promo_code: z.string().trim().toUpperCase().regex(/^[A-Z0-9][A-Z0-9-]{2,29}$/).optional(),
+}).strict();
+
+type PromoQuote = { status: string; final_minor?: number; free?: boolean; redemption_id?: string; code?: string; kind?: string };
 
 type Offer = { id: string; plan_id: string | null; period: string | null; credits: number | null; currency: string; amount_minor: number };
 type Prices = { country: string; enabled: boolean; provider: "razorpay" | "paddle"; subscriptions: Offer[]; exam_packs: Offer[]; topups: Offer[] };
@@ -60,10 +66,36 @@ Deno.serve(createHandler({ name: "create-checkout", rateLimit: RATE_LIMITS.check
   // A plan already paid for but not yet confirmed must not be paid for again. Top-ups may repeat.
   if (price.kind !== "topup") await refuseIfUnconfirmed(db, me.id);
 
-  const metadata = { user_id: me.id, price_id: price.id };
-  const description = price.kind === "topup"
+  const metadata: Record<string, string> = { user_id: me.id, price_id: price.id };
+  let description = price.kind === "topup"
     ? `${price.credits} credits`
     : `${PLAN_NAME[price.plan_id!]}, ${price.kind === "exam_pack" ? "3-month exam pack" : "monthly"}`;
+
+  // M11.5-B3: a discount code. Checked again under a lock and one use held; the order is made for
+  // the final amount. Below the provider minimum, the purchase is granted now instead (no checkout).
+  let amountMinor = price.amount_minor;
+  let held: string | undefined;
+  if (input.promo_code) {
+    if (price.kind === "subscription") throw errors.promoInvalid("not_for_product", "Discount codes work on exam packs and top-ups, not monthly plans.");
+    const { data: q, error: qError } = await db.rpc("promo_reserve", { p_user_id: me.id, p_code: input.promo_code, p_price_id: price.id });
+    if (qError) throw qError;
+    const quote = q as unknown as PromoQuote;
+    if (quote.status !== "ok") throw errors.promoInvalid(quote.status);
+    if (quote.free) {
+      const { data: g, error: gError } = await db.rpc("promo_grant_free", { p_user_id: me.id, p_code: input.promo_code, p_price_id: price.id });
+      if (gError) throw gError;
+      const granted = g as unknown as PromoQuote;
+      if (granted.status !== "granted") throw errors.promoInvalid(granted.status);
+      return { provider: "free" as const, price_id: price.id, kind: price.kind as "exam_pack" | "topup" };
+    }
+    amountMinor = quote.final_minor!;
+    held = quote.redemption_id!;
+    metadata.promo_redemption = held;
+    description = `${description} (code ${input.promo_code})`;
+  }
+  const releaseHold = async () => {
+    if (held) await db.from("promo_redemptions").delete().eq("id", held).eq("status", "reserved");
+  };
 
   try {
     if (price.provider === "razorpay") {
@@ -72,7 +104,7 @@ Deno.serve(createHandler({ name: "create-checkout", rateLimit: RATE_LIMITS.check
         provider: "razorpay" as const,
         price_id: price.id,
         key_id: rp.keyId,
-        amount_minor: price.amount_minor,
+        amount_minor: amountMinor,
         currency: "INR" as const,
         description,
         prefill: { ...(profile.full_name ? { name: profile.full_name } : {}), ...(me.email ? { email: me.email } : {}) },
@@ -84,18 +116,27 @@ Deno.serve(createHandler({ name: "create-checkout", rateLimit: RATE_LIMITS.check
         await noteCheckout(db, me.id, "razorpay", sub.id);
         return { ...base, mode: "subscription", subscription_id: sub.id };
       }
-      const order = await rp.createOrder(price.amount_minor, price.currency, `${price.id}:${me.id.slice(0, 8)}`, metadata);
+      const order = await rp.createOrder(amountMinor, price.currency, `${price.id}:${me.id.slice(0, 8)}`, metadata);
+      if (held) await db.rpc("promo_set_order", { p_redemption_id: held, p_order_ref: order.id });
       if (price.kind !== "topup") await noteCheckout(db, me.id, "razorpay", order.id);
       return { ...base, mode: "order", order_id: order.id };
     }
 
     const pd = paddle();
-    const paddlePriceId = await ensureProviderPrice(db, price, { paddle: () => pd });
-    if (!paddlePriceId) throw notSetUp(price.id);
-    const txn = await pd.createTransaction(paddlePriceId, metadata);
+    let txn: { id: string };
+    if (held) {
+      // The discounted amount as a one-time item at our own price (Paddle shows and charges exactly it).
+      txn = await pd.createCustomTransaction(description, amountMinor, price.currency, metadata);
+      await db.rpc("promo_set_order", { p_redemption_id: held, p_order_ref: txn.id });
+    } else {
+      const paddlePriceId = await ensureProviderPrice(db, price, { paddle: () => pd });
+      if (!paddlePriceId) throw notSetUp(price.id);
+      txn = await pd.createTransaction(paddlePriceId, metadata);
+    }
     if (price.kind !== "topup") await noteCheckout(db, me.id, "paddle", txn.id);
     return { provider: "paddle", price_id: price.id, environment: pd.environment, client_token: pd.clientToken, transaction_id: txn.id };
   } catch (err) {
+    await releaseHold();
     if (err instanceof ProviderError) {
       console.error(`[create-checkout] ${err.provider} ${err.status} for ${price.id}: ${err.reason}`);
       throw errors.internal("The payment provider didn't respond. Try again in a minute.");

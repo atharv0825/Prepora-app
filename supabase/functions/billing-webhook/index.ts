@@ -118,5 +118,17 @@ Deno.serve(createHandler({ name: "billing-webhook", auth: "none" }, async ({ req
     console.error(`[billing-webhook] ${provider} ${eventType} ${eventId}: ${applyError.code} ${applyError.message}`);
     throw errors.internal("Event stored; applying it failed. It will be retried.");
   }
+  // M11.5-B3: a one-time purchase with a discount code: its held use now counts, with what was saved.
+  // Never fails the webhook (the purchase is already granted).
+  if (event.action === "payment_completed" && event.promo_redemption && event.user_id) {
+    const { error: promoError } = await db.rpc("promo_mark_paid", {
+      p_redemption_id: event.promo_redemption,
+      p_user_id: event.user_id,
+      p_amount_minor: event.amount_minor ?? (null as unknown as number),
+      p_currency: event.currency ?? (null as unknown as string),
+      p_payment_ref: event.payment_id ?? event.order_id ?? (null as unknown as string),
+    });
+    if (promoError) console.error(`[billing-webhook] promo_mark_paid ${event.promo_redemption}: ${promoError.code}`);
+  }
   return { received: true, ...(applied as Record<string, unknown>) };
 }));

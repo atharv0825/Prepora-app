@@ -17,6 +17,7 @@ import { z } from "../_shared/deps.ts";
 import type { DbClient } from "../_shared/auth.ts";
 import { errors, HttpError } from "../_shared/errors.ts";
 import { createHandler } from "../_shared/handler.ts";
+import { RATE_LIMITS } from "../_shared/rate_limit.ts";
 import { cancelProviderPlans } from "../_shared/billing_end.ts";
 
 // Same as DeleteAccountRequest (packages/shared/src/api/account.ts).
@@ -42,7 +43,7 @@ async function removeFolder(db: DbClient, bucket: string, userId: string): Promi
   throw errors.internal("Too many files to remove in one go. Try again.");
 }
 
-Deno.serve(createHandler({ name: "delete-account", auth: "required", input: Input }, async ({ user, admin }) => {
+Deno.serve(createHandler({ name: "delete-account", rateLimit: RATE_LIMITS.deleteAccount, auth: "required", input: Input }, async ({ user, admin }) => {
   const db = admin();
   const me = user!;
 

@@ -14,6 +14,7 @@ import { corsHeaders, preflight } from "./cors.ts";
 import { errors, HttpError } from "./errors.ts";
 import { currentRegion, isPinnedRegion, PINNED_REGION } from "./region.ts";
 import { captureException } from "./sentry.ts";
+import { enforceRateLimit, type RateLimit } from "./rate_limit.ts";
 
 export type AuthMode = "required" | "optional" | "none";
 type Method = "GET" | "POST" | "PUT" | "PATCH" | "DELETE";
@@ -29,6 +30,11 @@ export interface HandlerOptions<S extends ZodType | undefined> {
   input?: S;
   /** Reject invocations outside PINNED_REGION. Turn on for every function that calls an AI API. */
   requirePinnedRegion?: boolean;
+  /**
+   * Per-user request limits (M11-B2), counted right after sign-in, before input parsing, credits or
+   * AI calls; over a limit → 429 rate_limited. Only for signed-in callers. See _shared/rate_limit.ts.
+   */
+  rateLimit?: RateLimit;
 }
 
 export interface HandlerContext<T> {
@@ -97,6 +103,10 @@ export function createHandler<S extends ZodType | undefined = undefined>(
         if (authMode === "required" && !user) throw errors.unauthorized();
       }
 
+      let admin: DbClient | undefined;
+      const getAdmin = () => (admin ??= adminClient());
+      if (opts.rateLimit && user) await enforceRateLimit(getAdmin(), user.id, opts.name, opts.rateLimit);
+
       let input: unknown = undefined;
       if (opts.input) {
         const raw = await readInput(req, req.method);
@@ -105,14 +115,13 @@ export function createHandler<S extends ZodType | undefined = undefined>(
         input = parsed.data;
       }
 
-      let admin: DbClient | undefined;
       const result = await fn({
         req,
         requestId,
         input: input as Inferred<S>,
         user,
         supabase,
-        admin: () => (admin ??= adminClient()),
+        admin: getAdmin,
       });
 
       if (result instanceof Response) {

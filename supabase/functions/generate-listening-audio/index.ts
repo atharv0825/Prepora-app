@@ -29,6 +29,7 @@ import { z } from "../_shared/deps.ts";
 import type { DbClient } from "../_shared/auth.ts";
 import { errors, HttpError } from "../_shared/errors.ts";
 import { createHandler, json } from "../_shared/handler.ts";
+import { RATE_LIMITS } from "../_shared/rate_limit.ts";
 import {
   audioHash,
   cachedAudio,
@@ -143,7 +144,7 @@ async function synthesize(segment: Segment, apiKey: string): Promise<Uint8Array>
 
 // ── The handler ─────────────────────────────────────────────────────────────────────────────
 Deno.serve(
-  createHandler({ name: "generate-listening-audio", methods: ["POST"], auth: "required", input: Input, requirePinnedRegion: true }, async ({ req, input, user, admin }) => {
+  createHandler({ name: "generate-listening-audio", rateLimit: RATE_LIMITS.listeningAudio, methods: ["POST"], auth: "required", input: Input, requirePinnedRegion: true }, async ({ req, input, user, admin }) => {
     const db = admin();
     const { data: profile } = await db.from("profiles").select("role").eq("id", user!.id).maybeSingle();
     if (profile?.role !== "admin" && profile?.role !== "content_editor") {

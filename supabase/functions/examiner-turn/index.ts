@@ -17,6 +17,7 @@
 import { errors } from "../_shared/errors.ts";
 import type { DbClient } from "../_shared/auth.ts";
 import { createHandler } from "../_shared/handler.ts";
+import { RATE_LIMITS } from "../_shared/rate_limit.ts";
 import type { AiUsage } from "../_shared/credits.ts";
 import { aiConfigured, aiModel, generateJson } from "../_shared/ai.ts";
 import { sniffAudioType, STT_MODEL, sttConfigured, transcribe } from "../_shared/stt.ts";
@@ -55,7 +56,7 @@ async function logUsage(db: DbClient, userId: string, actionKey: string, usage: 
 
 Deno.serve(
   createHandler(
-    { name: "examiner-turn", methods: ["POST"], auth: "required", input: ExaminerTurnInput, requirePinnedRegion: true },
+    { name: "examiner-turn", rateLimit: RATE_LIMITS.examinerTurn, methods: ["POST"], auth: "required", input: ExaminerTurnInput, requirePinnedRegion: true },
     async ({ input, user, admin }): Promise<ExaminerTurnResponse> => {
       const db = admin();
       const userId = user!.id;

@@ -16,6 +16,7 @@
 import { z } from "../_shared/deps.ts";
 import { errors } from "../_shared/errors.ts";
 import { createHandler } from "../_shared/handler.ts";
+import { RATE_LIMITS } from "../_shared/rate_limit.ts";
 import { ensureProviderPrice, paddle, ProviderError, razorpay } from "../_shared/billing.ts";
 import { noteCheckout, refuseIfUnconfirmed } from "../_shared/billing_pending.ts";
 
@@ -27,7 +28,7 @@ type Prices = { country: string; enabled: boolean; provider: "razorpay" | "paddl
 
 const PLAN_NAME: Record<string, string> = { gold: "Gold", platinum: "Platinum" };
 
-Deno.serve(createHandler({ name: "create-checkout", auth: "required", input: Input }, async ({ input, user, admin }) => {
+Deno.serve(createHandler({ name: "create-checkout", rateLimit: RATE_LIMITS.checkout, auth: "required", input: Input }, async ({ input, user, admin }) => {
   const db = admin();
   const me = user!;
 

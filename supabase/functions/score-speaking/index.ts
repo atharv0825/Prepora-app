@@ -27,6 +27,7 @@ import { errors, HttpError } from "../_shared/errors.ts";
 import type { DbClient } from "../_shared/auth.ts";
 import type { Json } from "../_shared/db.ts";
 import { createHandler } from "../_shared/handler.ts";
+import { RATE_LIMITS } from "../_shared/rate_limit.ts";
 import { checkDailyTest, dailyTestsErrorFrom } from "../_shared/daily_tests.ts";
 import { AiCallError, type AiUsage, withCredits } from "../_shared/credits.ts";
 import { aiConfigured, aiModel, generateJson } from "../_shared/ai.ts";
@@ -92,7 +93,7 @@ function combined(ai: AiUsage | undefined, sttSeconds: number, sttCost: number):
 
 Deno.serve(
   createHandler(
-    { name: "score-speaking", methods: ["POST"], auth: "required", input: ScoreSpeakingInput, requirePinnedRegion: true },
+    { name: "score-speaking", rateLimit: RATE_LIMITS.scoreSpeaking, methods: ["POST"], auth: "required", input: ScoreSpeakingInput, requirePinnedRegion: true },
     async ({ input, user, admin }): Promise<ScoreSpeakingResponse> => {
       const db = admin();
       const userId = user!.id;

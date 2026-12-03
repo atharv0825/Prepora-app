@@ -90,6 +90,10 @@ test.describe("M10-I1 daily full tests (API)", () => {
       await db.from("writing_tasks").update({ status: "archived" }).in("id", writingTasks);
       await db.from("writing_tasks").delete().in("id", writingTasks);
     }
+    // fullyParallel: this worker may run another test of this group later, which seeds again in
+    // beforeAll. Start from empty lists, so it never picks the tests and tasks archived just now.
+    readingTests.length = 0;
+    writingTasks.length = 0;
   });
 
   test("Gold: 2 new Reading tests a day, the 3rd refused; a repeat is still open", async () => {

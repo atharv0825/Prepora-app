@@ -111,7 +111,7 @@ test("F1: dashboard → task list by test type; costs shown", async ({ page, con
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("Writing");
   await expect(page.getByText(/Scoring costs 4 credits/)).toBeVisible();
 
-  await expect(page.getByRole("region", { name: "Your Writing" })).toContainText("No scored answers yet");
+  await expect(page.getByRole("region", { name: "Your Writing", exact: true })).toContainText("No scored answers yet");
 
   // Task 1 and Task 2 side by side; each opens its own page of topics.
   const groups = page.getByTestId("writing-group");

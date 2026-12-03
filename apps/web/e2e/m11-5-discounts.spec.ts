@@ -22,11 +22,21 @@ async function indianStudent(context: BrowserContext, baseURL: string) {
   return user;
 }
 
-async function code(row: Record<string, unknown>) {
+type PromoRow = {
+  code: string;
+  kind: "credits" | "percent" | "fixed";
+  percent_off?: number;
+  credits?: number;
+  credit_days?: number;
+  product_kinds?: string[];
+  max_uses?: number;
+};
+
+async function code(row: PromoRow) {
   const { error } = await adminClient().from("promo_codes").insert(row);
   if (error) throw error;
-  codes.push(String(row.code));
-  return String(row.code);
+  codes.push(row.code);
+  return row.code;
 }
 
 test.afterEach(async () => {

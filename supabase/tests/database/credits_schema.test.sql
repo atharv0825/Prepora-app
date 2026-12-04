@@ -6,7 +6,7 @@ select plan(46);
 select has_table('public', t, t || ' exists')
 from unnest(array['plans', 'credit_costs', 'credit_buckets', 'credit_ledger', 'usage_allowance', 'ai_usage']) as t;
 
-select enum_has_labels('public', 'credit_source', array['monthly', 'welcome', 'exam_pack', 'topup', 'admin'], 'credit_source values');
+select enum_has_labels('public', 'credit_source', array['monthly', 'welcome', 'exam_pack', 'topup', 'admin', 'referral', 'promo'], 'credit_source values'); -- referral, promo: M11.5
 select enum_has_labels('public', 'credit_ledger_reason', array['grant', 'spend', 'refund', 'expire', 'admin_adjust'], 'credit_ledger_reason values');
 select col_is_pk('public', 'usage_allowance', array['user_id', 'period_start'], 'usage_allowance: one row per user and period');
 

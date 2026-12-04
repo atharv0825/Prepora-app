@@ -5,6 +5,7 @@ import { PracticeHeader } from "@/components/practice/page-header";
 import { DailyTestsNote } from "@/components/practice/daily-tests-note";
 import { PracticeCard } from "@/components/practice/practice-card";
 import { PickCard } from "@/components/practice/pick-card";
+import { RowScroller } from "@/components/practice/row-scroller";
 import { AttemptHistory } from "@/components/reading/reading-results";
 import { formatDate } from "@/lib/credits";
 import { planLabel } from "@/lib/dashboard";
@@ -74,30 +75,32 @@ export default async function ListeningListPage() {
         {!tests?.length ? (
           <p className="text-muted-foreground">No Listening tests yet. New tests are added regularly.</p>
         ) : (
-          <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
-            <li>
-              <PickCard kind="listening_test" module="listening" note="A Listening test you haven't taken yet." />
-            </li>
-            {tests.map((t) => {
-              const open = planAllows(plan, t.min_plan);
-              const s = summary.get(t.id);
-              return (
-                <li key={t.id} data-testid="listening-test">
-                  <PracticeCard
-                    module="listening"
-                    href={open ? listeningTestPath(t.id) : routes.upgrade}
-                    title={t.title}
-                    kindLabel="Listening · 4 parts"
-                    icon={Headphones}
-                    status={s ? `Taken ${s.count} ${s.count === 1 ? "time" : "times"} · best band ${s.best.toFixed(1)}` : "Not taken yet"}
-                    done={!!s}
-                    lockedPlan={open ? null : planLabel(t.min_plan)}
-                    planTag={t.min_plan !== "free" ? planLabel(t.min_plan) : null}
-                  />
-                </li>
-              );
-            })}
-          </ul>
+          <RowScroller>
+            <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+              <li>
+                <PickCard kind="listening_test" module="listening" note="A Listening test you haven't taken yet." />
+              </li>
+              {tests.map((t) => {
+                const open = planAllows(plan, t.min_plan);
+                const s = summary.get(t.id);
+                return (
+                  <li key={t.id} data-testid="listening-test">
+                    <PracticeCard
+                      module="listening"
+                      href={open ? listeningTestPath(t.id) : routes.upgrade}
+                      title={t.title}
+                      kindLabel="Listening · 4 parts"
+                      icon={Headphones}
+                      status={s ? `Taken ${s.count} ${s.count === 1 ? "time" : "times"} · best band ${s.best.toFixed(1)}` : "Not taken yet"}
+                      done={!!s}
+                      lockedPlan={open ? null : planLabel(t.min_plan)}
+                      planTag={t.min_plan !== "free" ? planLabel(t.min_plan) : null}
+                    />
+                  </li>
+                );
+              })}
+            </ul>
+          </RowScroller>
         )}
       </section>
 

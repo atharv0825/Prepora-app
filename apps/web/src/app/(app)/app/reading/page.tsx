@@ -6,6 +6,7 @@ import { PracticeHeader } from "@/components/practice/page-header";
 import { DailyTestsNote } from "@/components/practice/daily-tests-note";
 import { PracticeCard } from "@/components/practice/practice-card";
 import { PickCard } from "@/components/practice/pick-card";
+import { RowScroller } from "@/components/practice/row-scroller";
 import { formatDate } from "@/lib/credits";
 import { planLabel, testTypeLabel } from "@/lib/dashboard";
 import { validTimeZone } from "@/lib/onboarding";
@@ -83,29 +84,31 @@ export default async function ReadingListPage({ searchParams }: PageProps<"/app/
         {!tests?.length ? (
           <p className="text-muted-foreground">No {filter === "all" ? "" : `${testTypeLabel(filter)} `}tests yet. New tests are added regularly.</p>
         ) : (
-          <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
-            <li>
-              <PickCard kind="reading_test" module="reading" note="A Reading test you haven't taken yet." />
-            </li>
-            {tests.map((t) => {
-              const open = planAllows(plan, t.min_plan);
-              const s = summary.get(t.id);
-              return (
-                <li key={t.id} data-testid="reading-test">
-                  <PracticeCard
-                    module="reading"
-                    href={open ? readingTestPath(t.id) : routes.upgrade}
-                    title={t.title}
-                    kindLabel={testTypeLabel(t.test_type) ?? "Reading"}
-                    status={s ? `Taken ${s.count} ${s.count === 1 ? "time" : "times"} · best band ${s.best.toFixed(1)}` : "Not taken yet"}
-                    done={!!s}
-                    lockedPlan={open ? null : planLabel(t.min_plan)}
-                    planTag={t.min_plan !== "free" ? planLabel(t.min_plan) : null}
-                  />
-                </li>
-              );
-            })}
-          </ul>
+          <RowScroller>
+            <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+              <li>
+                <PickCard kind="reading_test" module="reading" note="A Reading test you haven't taken yet." />
+              </li>
+              {tests.map((t) => {
+                const open = planAllows(plan, t.min_plan);
+                const s = summary.get(t.id);
+                return (
+                  <li key={t.id} data-testid="reading-test">
+                    <PracticeCard
+                      module="reading"
+                      href={open ? readingTestPath(t.id) : routes.upgrade}
+                      title={t.title}
+                      kindLabel={testTypeLabel(t.test_type) ?? "Reading"}
+                      status={s ? `Taken ${s.count} ${s.count === 1 ? "time" : "times"} · best band ${s.best.toFixed(1)}` : "Not taken yet"}
+                      done={!!s}
+                      lockedPlan={open ? null : planLabel(t.min_plan)}
+                      planTag={t.min_plan !== "free" ? planLabel(t.min_plan) : null}
+                    />
+                  </li>
+                );
+              })}
+            </ul>
+          </RowScroller>
         )}
       </section>
 

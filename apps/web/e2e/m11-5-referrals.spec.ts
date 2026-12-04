@@ -57,6 +57,8 @@ test("Invite friends: the link, a friend joins, both get credits once after the 
 });
 
 test("the referral link keeps the code and opens sign-up with the invite note", async ({ page, context }) => {
+  // Sign-up is behind the country gate (M2-F1): a visitor from a launched country (India).
+  await page.setExtraHTTPHeaders({ "CF-IPCountry": "IN" });
   await page.goto("/r/abcd2345");
   await expect(page).toHaveURL(/\/signup\?invited=1$/);
   await expect(page.getByText("A friend invited you.")).toBeVisible();
@@ -66,4 +68,11 @@ test("the referral link keeps the code and opens sign-up with the invite note", 
 
   await page.goto("/r/not-a-code");
   await expect(page).toHaveURL(/\/$/);
+});
+
+test("from a country that isn't open yet, the link still keeps the code; the gate shows the waitlist", async ({ page, context }) => {
+  await page.setExtraHTTPHeaders({ "CF-IPCountry": "VN" });
+  await page.goto("/r/abcd2345");
+  await expect(page).toHaveURL(/\/waitlist$/);
+  expect((await context.cookies()).find((c) => c.name === "prepora_ref")?.value).toBe("ABCD2345");
 });

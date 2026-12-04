@@ -16,14 +16,14 @@ async function signIn(context: import("@playwright/test").BrowserContext, baseUR
   return user;
 }
 
-test("dashboard invitation → Plan page → get a plan → today's checklist → start a new plan", async ({ page, context, baseURL }, info) => {
+test("Plan page → get a plan → today's checklist → start a new plan", async ({ page, context, baseURL }, info) => {
   await signIn(context, baseURL!);
 
+  // The dashboard no longer has a plan card; the plan lives on the Plan page.
   await page.goto("/app");
-  const invite = page.getByTestId("plan-invite");
-  await expect(invite).toContainText("Follow a study plan");
-  await invite.getByRole("link", { name: /Get my plan/ }).click();
-  await expect(page).toHaveURL(/\/app\/plan$/);
+  await expect(page.getByTestId("plan-card")).toHaveCount(0);
+  await expect(page.getByTestId("plan-invite")).toHaveCount(0);
+  await page.goto("/app/plan");
   if (!info.project.name.match(/mobile|ios/)) {
     await expect(page.getByRole("navigation", { name: "Main" }).getByRole("link", { name: "Plan" })).toHaveAttribute("aria-current", "page");
   }
@@ -54,10 +54,6 @@ test("dashboard invitation → Plan page → get a plan → today's checklist �
   await expect(page.getByText("You have a new study plan.")).toBeVisible();
   await expect(page.getByTestId("plan-day")).toContainText(/^Day 1 of \d+/);
 
-  // The dashboard now shows today's plan.
-  await page.goto("/app");
-  await expect(page.getByTestId("plan-card")).toContainText(/Day 1 of \d+ · \d+ left today · 0% of the plan/);
-  await expect(page.getByTestId("plan-invite")).toHaveCount(0);
 });
 
 test("Pick for me opens a test the student hasn't done; all done → still a test", async ({ page, context, baseURL }) => {

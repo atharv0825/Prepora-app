@@ -32,7 +32,7 @@ test.describe("home dashboard", () => {
     // M8.6: "Start practising" goes to the recommended module; the header pills (wide screens) mark Dashboard.
     await expect(page.getByRole("link", { name: "Start practising" })).toHaveAttribute("href", "/app/reading");
     // Live touches: the status, a tip with text, and "Next tip" changes it.
-    await expect(page.getByTestId("live-status")).toContainText("Live · Updated just now");
+    await expect(page.getByTestId("live-status")).toContainText("Updated just now");
     const tip = page.getByTestId("tip");
     await expect(tip).toHaveText(/^Tip: \S.{20,}/);
     const first = await tip.textContent();

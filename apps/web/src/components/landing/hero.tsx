@@ -11,7 +11,7 @@ export function Hero() {
         {/* Vertically centred against the device (equal space above and below). */}
         <div className="flex animate-fade-up flex-col items-start gap-6">
           <h1 className="text-display">
-            Ace your <strong className="font-bold" style={{ color: "#d32f2f" }}>IELTS</strong> with AI.
+            Ace your <strong className="font-bold" style={{ color: "#d32f2f" }}>IELTS</strong> the smart way.
             <br />
             Reach <span className="text-accent-serif">Band 8+</span>.
           </h1>

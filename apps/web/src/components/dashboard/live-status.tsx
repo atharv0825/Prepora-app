@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 import { cn } from "@prepora/ui/lib/utils";
 import styles from "./motion.module.css";
 
-// "● Live · Updated just now": the dashboard re-fetches itself (router.refresh) when the tab
+// "● Updated just now": the dashboard re-fetches itself (router.refresh) when the tab
 // comes back into view, e.g. after finishing a test in another tab, and every 2 minutes while
 // it's visible. The "updated" time ticks. No live region: the minute ticking isn't announced.
 
@@ -53,7 +53,7 @@ export function LiveStatus({ className }: { className?: string }) {
     <span className={cn("inline-flex items-center gap-2 text-xs text-muted-foreground", className)} data-testid="live-status">
       <span aria-hidden className={cn("relative size-2 rounded-full bg-brand-primary text-brand-primary", styles.pulse)} />
       <span>
-        <span className="font-medium text-foreground">Live</span> · {pending ? "Updating…" : `Updated ${ago(Math.max(0, now - updatedAt))}`}
+        {pending ? "Updating…" : `Updated ${ago(Math.max(0, now - updatedAt))}`}
       </span>
     </span>
   );

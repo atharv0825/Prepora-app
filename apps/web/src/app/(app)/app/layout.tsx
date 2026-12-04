@@ -6,7 +6,7 @@ import { CreditsProvider } from "@/components/credits/credits-provider";
 import { ThemeProvider } from "@/components/theme/theme-provider";
 import { Logo } from "@/components/layout/logo";
 import { AppGlow } from "@/components/layout/app-glow";
-import { AppNav } from "@/components/layout/app-nav";
+import { AppMobileNav, AppNav } from "@/components/layout/app-nav";
 import { MockBanner } from "@/components/mock/mock-banner";
 import { AnnouncementBanner } from "@/components/layout/announcement-banner";
 import { BetaWaitingScreen, MaintenanceScreen } from "@/components/layout/app-gate";
@@ -58,6 +58,7 @@ export default async function AppLayout({ children }: LayoutProps<"/app">) {
                 <div className="flex items-center gap-2 sm:gap-3">
                   <CreditChip />
                   <AccountMenu name={account.name} email={account.email} avatarUrl={account.avatarUrl} />
+                  <AppMobileNav />
                 </div>
               </div>
             </header>

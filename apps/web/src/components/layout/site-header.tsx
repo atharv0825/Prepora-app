@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { buttonVariants } from "@prepora/ui/components/button";
 import { cn } from "@prepora/ui/lib/utils";
+import { useSignedIn } from "@/hooks/use-signed-in";
 import { routes, waitlistMode } from "@/lib/routes";
 import { Logo } from "./logo";
 import { MobileNav } from "./mobile-nav";
@@ -24,6 +25,7 @@ export function SiteHeader() {
   const ref = useRef<HTMLElement>(null);
   const [scrolled, setScrolled] = useState(false);
   const [tone, setTone] = useState<Tone>("light");
+  const signedIn = useSignedIn();
 
   useEffect(() => {
     let frame = 0;
@@ -72,21 +74,29 @@ export function SiteHeader() {
         <Logo />
         <NavLinks />
         <div className="flex items-center gap-2 sm:gap-4">
-          {!waitlistMode && (
-            <Link
-              href={routes.login}
-              className="hidden text-sm text-foreground underline-offset-4 hover:underline sm:inline"
-            >
-              Log in
+          {signedIn ? (
+            <Link href={routes.app} className={buttonVariants({ size: "sm" })}>
+              Dashboard
             </Link>
+          ) : (
+            <>
+              {!waitlistMode && (
+                <Link
+                  href={routes.login}
+                  className="hidden text-sm text-foreground underline-offset-4 hover:underline sm:inline"
+                >
+                  Log in
+                </Link>
+              )}
+              <Link
+                href={waitlistMode ? routes.waitlist : routes.signup}
+                className={buttonVariants({ size: "sm" })}
+              >
+                {waitlistMode ? "Join waitlist" : "Start free"}
+              </Link>
+            </>
           )}
-          <Link
-            href={waitlistMode ? routes.waitlist : routes.signup}
-            className={buttonVariants({ size: "sm" })}
-          >
-            {waitlistMode ? "Join waitlist" : "Start free"}
-          </Link>
-          <MobileNav />
+          <MobileNav signedIn={signedIn} />
         </div>
       </div>
     </header>

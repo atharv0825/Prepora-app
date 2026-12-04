@@ -62,8 +62,8 @@ test("Appearance: dark is applied, kept across reloads before paint, and stays i
   await page.goto("/app/listening");
   await page.screenshot({ path: test.info().outputPath("listening-dark.png"), fullPage: true });
 
-  // The marketing site keeps its light design.
-  await page.goto("/");
+  // The marketing site keeps its light design (not "/": signed in, that goes to the dashboard).
+  await page.goto("/pricing");
   expect(await isDark(page)).toBe(false);
 
   // Light wins over a dark device.

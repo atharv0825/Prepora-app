@@ -12,7 +12,8 @@ import { gateInput, gateRedirect, isGatedPath, launchStatusOrFallback } from "@/
 //  1. Refresh the session: getClaims() verifies the access token and, when it has expired, uses
 //     the refresh token. New tokens are written to BOTH the request (so Server Components in
 //     this request see them) and the response (so the browser stores them).
-//  2. Protect /app/*: signed-out → /login?next=…; signed in on /login or /signup → onward.
+//  2. Protect /app/*: signed-out → /login?next=…; signed in on /login or /signup → onward;
+//     signed in on the landing page (/) → the dashboard.
 //  3. Country gate (M2-F1): signed out on /signup from a country not launched yet → /waitlist.
 //
 // Why middleware.ts (Edge) and not Next 16's proxy.ts: proxy.ts runs on Node.js, which OpenNext
@@ -105,7 +106,8 @@ function cloudflareCf(): { country?: unknown } | undefined {
 }
 
 export const config = {
-  // Only where a session matters: the app, and the auth pages (to skip them when signed in).
-  // Marketing pages and /auth/callback (which sets the session itself) don't run this.
-  matcher: ["/app", "/app/:path*", "/login", "/signup"],
+  // Only where a session matters: the app, the auth pages and the landing page (to skip them
+  // when signed in). Other marketing pages and /auth/callback (which sets the session itself)
+  // don't run this.
+  matcher: ["/", "/app", "/app/:path*", "/login", "/signup"],
 };

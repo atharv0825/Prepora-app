@@ -39,6 +39,21 @@ test.describe("signed in", () => {
     await expect(page).toHaveURL(/\/app$/);
   });
 
+  test("the landing page sends them to the dashboard; public pages show Dashboard, not Start free", async ({
+    page,
+  }) => {
+    await page.goto("/");
+    await expect(page).toHaveURL(/\/app$/);
+
+    await page.goto("/pricing");
+    const header = page.getByRole("banner");
+    await expect(header.getByRole("link", { name: "Dashboard" })).toBeVisible();
+    await expect(header.getByRole("link", { name: "Start free" })).toHaveCount(0);
+    await expect(header.getByRole("link", { name: "Log in" })).toHaveCount(0);
+    await header.getByRole("link", { name: "Dashboard" }).click();
+    await expect(page).toHaveURL(/\/app$/);
+  });
+
   test("can log out from the account menu", async ({ page }) => {
     await page.goto("/app");
     await page.getByRole("button", { name: "Account menu for Asha Rao" }).click();

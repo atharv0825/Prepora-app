@@ -46,6 +46,12 @@ describe("routeDecision", () => {
     });
   });
 
+  it("sends signed-in users from the landing page to the dashboard", () => {
+    expect(routeDecision(at("/"), true, "/app")).toEqual({ action: "redirect", to: "/app" });
+    // Other public pages stay reachable when signed in.
+    expect(routeDecision(at("/pricing"), true, "/app")).toEqual({ action: "continue" });
+  });
+
   it("leaves public pages alone", () => {
     expect(routeDecision(at("/"), false, "/app")).toEqual({ action: "continue" });
     expect(routeDecision(at("/login"), false, "/app")).toEqual({ action: "continue" });

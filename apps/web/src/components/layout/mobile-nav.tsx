@@ -10,7 +10,7 @@ import { useNavActive } from "@/hooks/use-nav-active";
 import { mainNav, routes, waitlistMode } from "@/lib/routes";
 
 /** Phones/tablets (< md): menu button opens a white bottom sheet with the nav and CTAs. */
-export function MobileNav() {
+export function MobileNav({ signedIn = false }: { signedIn?: boolean }) {
   const [open, setOpen] = useState(false);
   const isActive = useNavActive();
   const close = () => setOpen(false);
@@ -44,21 +44,29 @@ export function MobileNav() {
           })}
         </nav>
         <div className="grid gap-3 border-t pt-5">
-          <Link
-            href={waitlistMode ? routes.waitlist : routes.signup}
-            onClick={close}
-            className={buttonVariants({ size: "lg" })}
-          >
-            {waitlistMode ? "Join the waitlist" : "Start free"}
-          </Link>
-          {!waitlistMode && (
-            <Link
-              href={routes.login}
-              onClick={close}
-              className={buttonVariants({ variant: "outline", size: "lg" })}
-            >
-              Log in
+          {signedIn ? (
+            <Link href={routes.app} onClick={close} className={buttonVariants({ size: "lg" })}>
+              Dashboard
             </Link>
+          ) : (
+            <>
+              <Link
+                href={waitlistMode ? routes.waitlist : routes.signup}
+                onClick={close}
+                className={buttonVariants({ size: "lg" })}
+              >
+                {waitlistMode ? "Join the waitlist" : "Start free"}
+              </Link>
+              {!waitlistMode && (
+                <Link
+                  href={routes.login}
+                  onClick={close}
+                  className={buttonVariants({ variant: "outline", size: "lg" })}
+                >
+                  Log in
+                </Link>
+              )}
+            </>
           )}
         </div>
       </DialogContent>

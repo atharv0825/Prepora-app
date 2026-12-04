@@ -23,6 +23,21 @@ test.describe("home dashboard", () => {
     await context.addCookies(user.cookies.map((c) => ({ ...c, url: baseURL })));
   }
 
+  test("on a phone, the menu button at the top right opens every section", async ({ page, context, baseURL, isMobile }) => {
+    test.skip(!isMobile, "the wide header shows the sections itself");
+    await signIn(context, baseURL!, { ...ONBOARDED, timezone: "UTC" });
+    await page.goto("/app");
+    await page.getByRole("banner").getByRole("button", { name: "Open menu" }).click();
+    const menu = page.getByRole("dialog", { name: "Menu" });
+    for (const name of ["Plan", "Dashboard", "Reading", "Listening", "Writing", "Speaking", "Mock test"]) {
+      await expect(menu.getByRole("link", { name, exact: true })).toBeVisible();
+    }
+    await expect(menu.getByRole("link", { name: "Dashboard", exact: true })).toHaveAttribute("aria-current", "page");
+    await menu.getByRole("link", { name: "Reading", exact: true }).click();
+    await expect(page).toHaveURL(/\/app\/reading$/);
+    await expect(menu).toBeHidden();
+  });
+
   test("shows the goal, the countdown, credits and the four modules", async ({ page, context, baseURL }) => {
     // UTC time zone, so the test's "today" and the page's agree.
     await signIn(context, baseURL!, { test_type: "general", target_band: 6.5, exam_date: inDays(30), timezone: "UTC" });

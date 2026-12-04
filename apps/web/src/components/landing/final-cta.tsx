@@ -1,4 +1,5 @@
 import { StartFreeCta } from "./start-free-cta";
+import { IeltsWord } from "./ielts-word";
 
 /** Full-width light-green band with the closing "Start free" (design doc §4). Also the "Contact" and "#waitlist" anchors. */
 export function FinalCta() {
@@ -11,7 +12,7 @@ export function FinalCta() {
           Your target band is <span className="text-accent-serif">closer</span> than you think.
         </h2>
         <p className="max-w-xl text-lead text-muted-foreground">
-          Start practising for <strong className="font-semibold text-foreground">IELTS</strong> today,
+          Start practising for <IeltsWord /> today,
           free.
         </p>
         <StartFreeCta align="center" />

@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { footerNav } from "@/lib/routes";
 import { Logo } from "./logo";
+import { IeltsWord } from "@/components/landing/ielts-word";
 
 const version = process.env.NEXT_PUBLIC_APP_VERSION ?? "0.0.0";
 const commit = process.env.NEXT_PUBLIC_COMMIT_SHA ?? "dev";
@@ -14,7 +15,7 @@ export function SiteFooter() {
         <div className="flex flex-col gap-3">
           <Logo />
           <p className="max-w-xs text-sm text-muted-foreground">
-            IELTS Speaking, Writing, Reading and Listening practice with instant AI band scores.
+            <IeltsWord /> Speaking, Writing, Reading and Listening practice with instant AI band scores.
           </p>
         </div>
         {footerNav.map((group) => (

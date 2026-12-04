@@ -2,6 +2,7 @@ import { routes } from "@/lib/routes";
 import { JourneyScene } from "./journey-scene";
 import { ListeningPreview, ReadingPreview, SpeakingPreview, WritingPreview } from "./module-previews";
 import { Reveal } from "./reveal";
+import { IeltsWord } from "./ielts-word";
 
 const modules = [
   {
@@ -33,7 +34,7 @@ export function ModulesGrid() {
     <section id={anchor} className="container-page scroll-mt-20 pt-20 pb-0 sm:pt-28">
       <Reveal className="max-w-2xl">
         <p className="text-eyebrow text-muted-foreground uppercase">Modules</p>
-        <h2 className="mt-3 text-h1">All four IELTS skills, one coach.</h2>
+        <h2 className="mt-3 text-h1">All four <IeltsWord /> skills, one coach.</h2>
       </Reveal>
       <div className="mt-12 grid gap-4 md:grid-cols-2">
         {modules.map(({ title, body, Preview }) => (

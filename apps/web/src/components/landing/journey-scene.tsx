@@ -5,7 +5,7 @@ import { useEffect, useRef, useState } from "react";
 /*
  * Cartoon "journey" film (design doc §4): a plane flies in from the left, lands in New York
  * (Statue of Liberty + skyline with the Empire State Building), and the student steps out and
- * walks into NYU (building with NYU-violet flags and an "NYU" banner). One 13 s loop.
+ * walks into a generic university campus (flags and a "CAMPUS" banner). One 13 s loop.
  *
  * Everything is a pure function of the loop time `ms`, drawn in one SVG. Transparent background:
  * it sits straight on the page at the bottom of the Modules section (no card).
@@ -31,7 +31,6 @@ const C = {
   grid: "#e7eaea",
   skin: "#e3ad84",
   flame: "#e2a33b",
-  nyu: "#57068c", // NYU violet: flags and banner only, so the building reads as NYU
 };
 const rust = (pct: number) => `color-mix(in oklab, ${C.rust} ${pct}%, white)`;
 
@@ -60,11 +59,11 @@ const FLIGHT_PATH = Array.from({ length: 51 }, (_, i) => {
 }).join(" ");
 
 const STAIRS = { tx: LANDED + DOOR + 2, bx: LANDED + DOOR + 32 };
-const NYU_DOOR = 870;
+const CAMPUS_DOOR = 870;
 
 type Pose = { x: number; y: number; visible: boolean; walking: boolean; opacity: number };
 
-/** Student position over the loop: off the plane, down the stairs, into NYU. */
+/** Student position over the loop: off the plane, down the stairs, into the campus. */
 function studentAt(ms: number): Pose {
   const hidden = { x: STAIRS.tx, y: G - 21, visible: false, walking: false, opacity: 0 };
   if (ms < 6600) return hidden;
@@ -74,8 +73,8 @@ function studentAt(ms: number): Pose {
     return { x: lerp(STAIRS.tx, STAIRS.bx, p), y: lerp(G - 21, G, p), visible: true, walking: true, opacity: 1 };
   }
   if (ms < 9300)
-    return { x: lerp(STAIRS.bx, NYU_DOOR, seg(ms, 7500, 9300)), y: G, visible: true, walking: true, opacity: 1 };
-  if (ms < 9900) return { x: NYU_DOOR, y: G, visible: true, walking: false, opacity: 1 - seg(ms, 9300, 9900) }; // goes in
+    return { x: lerp(STAIRS.bx, CAMPUS_DOOR, seg(ms, 7500, 9300)), y: G, visible: true, walking: true, opacity: 1 };
+  if (ms < 9900) return { x: CAMPUS_DOOR, y: G, visible: true, walking: false, opacity: 1 - seg(ms, 9300, 9900) }; // goes in
   return hidden;
 }
 
@@ -164,8 +163,8 @@ function Stairs({ top, bottom, opacity }: { top: [number, number]; bottom: [numb
   );
 }
 
-/** NYU: academic building with NYU-violet flags on the roof and an "NYU" banner over the door. */
-function Nyu({ doorOpen }: { doorOpen: number }) {
+/** Campus: a generic university building with flags on the roof and a "CAMPUS" banner over the door. */
+function Campus({ doorOpen }: { doorOpen: number }) {
   const x0 = 790;
   const w = 160;
   const h = 104;
@@ -177,7 +176,7 @@ function Nyu({ doorOpen }: { doorOpen: number }) {
       {[x0 + 18, x0 + w - 18].map((x) => (
         <g key={x}>
           <line x1={x} y1={G - h} x2={x} y2={G - h - 34} stroke={C.ink} strokeWidth={1.4} />
-          <path d={`M${x} ${G - h - 34} h22 l-5 6 l5 6 h-22 Z`} fill={C.nyu} />
+          <path d={`M${x} ${G - h - 34} h22 l-5 6 l5 6 h-22 Z`} fill={C.primary} stroke={C.ink} strokeWidth={1} />
         </g>
       ))}
       {/* building */}
@@ -192,12 +191,12 @@ function Nyu({ doorOpen }: { doorOpen: number }) {
         )}
       </g>
       {/* banner + door */}
-      <rect x={NYU_DOOR - 30} y={G - 50} width={60} height={16} rx={2} fill={C.nyu} />
-      <text x={NYU_DOOR} y={G - 37.5} textAnchor="middle" fontSize={13} fontWeight={700} fill="white" letterSpacing={2}>
-        NYU
+      <rect x={CAMPUS_DOOR - 38} y={G - 50} width={76} height={16} rx={2} fill={C.teal} />
+      <text x={CAMPUS_DOOR} y={G - 37.5} textAnchor="middle" fontSize={12} fontWeight={700} fill="white" letterSpacing={1.5}>
+        CAMPUS
       </text>
-      <rect x={NYU_DOOR - 12} y={G - 30} width={24} height={30} rx={2} fill="white" stroke={line} strokeWidth={1.5} />
-      <rect x={NYU_DOOR - 12} y={G - 30} width={24} height={30} rx={2} fill={C.ink} opacity={doorOpen} />
+      <rect x={CAMPUS_DOOR - 12} y={G - 30} width={24} height={30} rx={2} fill="white" stroke={line} strokeWidth={1.5} />
+      <rect x={CAMPUS_DOOR - 12} y={G - 30} width={24} height={30} rx={2} fill={C.ink} opacity={doorOpen} />
     </g>
   );
 }
@@ -272,9 +271,22 @@ function Cloud({ x, y, s }: { x: number; y: number; s: number }) {
   );
 }
 
-export function JourneyScene() {
+type JourneySceneProps = {
+  /** Sizing classes for the SVG (the landing page caps its height). */
+  className?: string;
+  /** Where in the loop to start, e.g. with the plane already in view on the loading screen. */
+  startMs?: number;
+  /** Hide from screen readers when something else already says what is going on. */
+  decorative?: boolean;
+};
+
+export function JourneyScene({
+  className = "mx-auto block h-auto max-h-40 w-full sm:max-h-48",
+  startMs = 0,
+  decorative = false,
+}: JourneySceneProps = {}) {
   const ref = useRef<SVGSVGElement>(null);
-  const [{ ms, total }, setClock] = useState({ ms: 0, total: 0 });
+  const [{ ms, total }, setClock] = useState({ ms: startMs % LOOP, total: 0 });
 
   useEffect(() => {
     if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
@@ -319,9 +331,9 @@ export function JourneyScene() {
     <svg
       ref={ref}
       viewBox="0 40 1200 223"
-      className="mx-auto block h-auto max-h-40 w-full sm:max-h-48"
-      role="img"
-      aria-label="Cartoon: a plane flies in and lands in New York, by the Statue of Liberty. A student steps off and walks into NYU."
+      className={className}
+      {...(decorative ? { "aria-hidden": true } : { role: "img" })}
+      aria-label={decorative ? undefined : "Cartoon: a plane flies in and lands in New York, by the Statue of Liberty. A student steps off and walks into the university campus."}
     >
       <Cloud x={cloudX(80, 12)} y={70} s={0.9} />
       <Cloud x={cloudX(520, 8)} y={105} s={0.7} />
@@ -336,7 +348,7 @@ export function JourneyScene() {
       <rect x={120} y={G - 5} width={640} height={5} fill="#dfe4e3" />
       <line x1={132} y1={G - 2.5} x2={748} y2={G - 2.5} stroke="white" strokeWidth={1.5} strokeDasharray="14 12" />
 
-      <Nyu doorOpen={doorOpen} />
+      <Campus doorOpen={doorOpen} />
       <NewYork />
 
       <g opacity={fade}>

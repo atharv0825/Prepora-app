@@ -114,6 +114,8 @@ function LiveExaminerScreens({ userId, wsHost, credits, stage, setStage }: Props
   const recorder = useRef<{ rec: MediaRecorder; chunks: Blob[]; started: number; part: LivePart; question: string } | null>(null);
   const micCtx = useRef<AudioContext | null>(null);
   const playCtx = useRef<AudioContext | null>(null);
+  /** Plays the examiner's voice (see `play`): a media element, so phones use the loudspeaker. */
+  const speaker = useRef<HTMLAudioElement | null>(null);
   const playAt = useRef(0);
   /** When the conversation started (for the timer) and the token for a stop sent as the page closes. */
   const liveSince = useRef<number | null>(null);
@@ -150,6 +152,12 @@ function LiveExaminerScreens({ userId, wsHost, credits, stage, setStage }: Props
     void playCtx.current?.close();
     micCtx.current = null;
     playCtx.current = null;
+    if (speaker.current) {
+      speaker.current.pause();
+      speaker.current.srcObject = null;
+      speaker.current = null;
+    }
+    setAudioSession("auto");
     outLevel.current = null;
     micLevel.current = null;
   }, []);
@@ -407,6 +415,27 @@ function LiveExaminerScreens({ userId, wsHost, credits, stage, setStage }: Props
   );
 
   // ── Audio in and out ──────────────────────────────────────────────────────────────────────
+  /**
+   * Sends the examiner's voice to the loudspeaker. While the microphone is open, phones treat the
+   * page like a phone call, and sound played straight from the audio engine (ctx.destination)
+   * comes out of the ear speaker. Sound from a media element plays like a video, from the
+   * loudspeaker (or headphones, when plugged in). If the element can't play, fall back to the
+   * audio engine so the voice is still heard.
+   */
+  const connectSpeaker = useCallback((ctx: AudioContext, from: AudioNode) => {
+    const out = ctx.createMediaStreamDestination();
+    from.connect(out);
+    const el = new Audio();
+    el.autoplay = true;
+    el.setAttribute("playsinline", "");
+    el.srcObject = out.stream;
+    speaker.current = el;
+    el.play().catch(() => {
+      from.disconnect(out);
+      from.connect(ctx.destination);
+    });
+  }, []);
+
   const play = useCallback((chunk: string) => {
     const ctx = playCtx.current;
     if (!ctx) return;
@@ -419,7 +448,7 @@ function LiveExaminerScreens({ userId, wsHost, credits, stage, setStage }: Props
     if (!outLevel.current) {
       outLevel.current = ctx.createAnalyser();
       outLevel.current.fftSize = 512;
-      outLevel.current.connect(ctx.destination);
+      connectSpeaker(ctx, outLevel.current);
     }
     src.connect(outLevel.current);
     const at = Math.max(ctx.currentTime, playAt.current);
@@ -429,7 +458,7 @@ function LiveExaminerScreens({ userId, wsHost, credits, stage, setStage }: Props
     src.onended = () => {
       sources.current = sources.current.filter((s) => s !== src);
     };
-  }, []);
+  }, [connectSpeaker]);
 
   const startMic = useCallback((s: MediaStream) => {
     const ctx = new AudioContext();
@@ -560,9 +589,16 @@ function LiveExaminerScreens({ userId, wsHost, credits, stage, setStage }: Props
     }
     setAsking(true);
     try {
-      const s = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true } });
+      // iPhone: a "play and record" session uses the loudspeaker; set before the microphone opens.
+      setAudioSession("play-and-record");
+      // Echo cancellation keeps the examiner's voice (now from the loudspeaker) out of the
+      // microphone; gain control evens out a quiet or distant voice.
+      const s = await navigator.mediaDevices.getUserMedia({
+        audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true, channelCount: 1 },
+      });
       void begin(s);
     } catch (err) {
+      setAudioSession("auto");
       setMicIssue(micProblem(err)); // blocked, no microphone, busy…: MicCheck shows why and how to fix it
       setStage("mic");
     } finally {
@@ -810,4 +846,19 @@ function Status({ text }: { text: string }) {
       <Loader2 className="size-6 animate-spin" aria-hidden /> {text}
     </p>
   );
+}
+
+/**
+ * Safari's Audio Session API (iOS 16.4+): "play-and-record" while the test runs, so the voice
+ * comes from the loudspeaker with the microphone open; "auto" afterwards. Other browsers don't
+ * have it and need nothing.
+ */
+function setAudioSession(type: "play-and-record" | "auto") {
+  const session = (navigator as Navigator & { audioSession?: { type: string } }).audioSession;
+  if (!session) return;
+  try {
+    session.type = type;
+  } catch {
+    // Not allowed right now: the browser keeps its own choice.
+  }
 }

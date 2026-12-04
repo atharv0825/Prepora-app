@@ -1,6 +1,6 @@
-import { WaitlistForm } from "../waitlist/waitlist-form";
 import { HeroBackground } from "./hero-background";
 import { HeroShowcase } from "./showcase/hero-showcase";
+import { StartFreeCta } from "./start-free-cta";
 
 /** White hero, split 55/45 (design doc §2). Bottom padding leaves room for the feature strip. */
 export function Hero() {
@@ -11,9 +11,7 @@ export function Hero() {
         {/* Vertically centred against the device (equal space above and below). */}
         <div className="flex animate-fade-up flex-col items-start gap-6">
           <h1 className="text-display">
-            Practise smarter.
-            <br />
-            Score higher.
+            Ace your <strong className="font-bold" style={{ color: "#d32f2f" }}>IELTS</strong>.
             <br />
             Reach <span className="text-accent-serif">Band 8+</span>.
           </h1>
@@ -21,7 +19,7 @@ export function Hero() {
             Speaking, Writing, Reading and Listening, with instant AI band scores and feedback on
             all 4 official criteria.
           </p>
-          <WaitlistForm location="hero" />
+          <StartFreeCta />
         </div>
 
         <div className="relative mx-auto w-full max-w-xl lg:max-w-none">

@@ -1,24 +1,15 @@
-/* Loading screen: "Prepora" in 3D green; one letter at a time grows, then shrinks back. */
+/* Loading screen: "Prepora" in green; one letter at a time grows, then shrinks back. */
 
 .loading-word {
-  /* Stacked shadows in darker greens give the letters depth, then a soft drop shadow. */
   color: #3fc48c;
-  text-shadow:
-    0 1px 0 #36b37f,
-    0 2px 0 #2fa272,
-    0 3px 0 #289166,
-    0 4px 0 #22805a,
-    0 5px 0 #1c6f4e,
-    0 6px 0 #175f43,
-    0 10px 14px rgb(8 34 43 / 0.28);
 }
 
 .loading-letter {
   display: inline-block;
   transform-origin: 50% 85%;
-  /* 7 letters x 0.2 s: one full pass, then the next pass starts with the first letter again. */
-  animation: loading-letter 1.4s ease-in-out infinite;
-  animation-delay: calc(var(--i) * 0.2s);
+  /* 7 letters x 0.3 s: one full pass, then the next pass starts with the first letter again. */
+  animation: loading-letter 2.1s ease-in-out infinite;
+  animation-delay: calc(var(--i) * 0.3s);
 }
 
 @keyframes loading-letter {

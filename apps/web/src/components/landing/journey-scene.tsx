@@ -271,22 +271,9 @@ function Cloud({ x, y, s }: { x: number; y: number; s: number }) {
   );
 }
 
-type JourneySceneProps = {
-  /** Sizing classes for the SVG (the landing page caps its height). */
-  className?: string;
-  /** Where in the loop to start, e.g. with the plane already in view on the loading screen. */
-  startMs?: number;
-  /** Hide from screen readers when something else already says what is going on. */
-  decorative?: boolean;
-};
-
-export function JourneyScene({
-  className = "mx-auto block h-auto max-h-40 w-full sm:max-h-48",
-  startMs = 0,
-  decorative = false,
-}: JourneySceneProps = {}) {
+export function JourneyScene() {
   const ref = useRef<SVGSVGElement>(null);
-  const [{ ms, total }, setClock] = useState({ ms: startMs % LOOP, total: 0 });
+  const [{ ms, total }, setClock] = useState({ ms: 0, total: 0 });
 
   useEffect(() => {
     if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
@@ -331,9 +318,9 @@ export function JourneyScene({
     <svg
       ref={ref}
       viewBox="0 40 1200 223"
-      className={className}
-      {...(decorative ? { "aria-hidden": true } : { role: "img" })}
-      aria-label={decorative ? undefined : "Cartoon: a plane flies in and lands in New York, by the Statue of Liberty. A student steps off and walks into the university campus."}
+      className="mx-auto block h-auto max-h-40 w-full sm:max-h-48"
+      role="img"
+      aria-label="Cartoon: a plane flies in and lands in New York, by the Statue of Liberty. A student steps off and walks into the university campus."
     >
       <Cloud x={cloudX(80, 12)} y={70} s={0.9} />
       <Cloud x={cloudX(520, 8)} y={105} s={0.7} />

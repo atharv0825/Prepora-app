@@ -68,6 +68,42 @@ export type Database = {
           },
         ]
       }
+      app_config: {
+        Row: {
+          banner_active: boolean
+          banner_text: string
+          banner_tone: string
+          beta_mode: boolean
+          beta_since: string | null
+          id: boolean
+          maintenance_message: string
+          maintenance_mode: boolean
+          updated_at: string
+        }
+        Insert: {
+          banner_active?: boolean
+          banner_text?: string
+          banner_tone?: string
+          beta_mode?: boolean
+          beta_since?: string | null
+          id?: boolean
+          maintenance_message?: string
+          maintenance_mode?: boolean
+          updated_at?: string
+        }
+        Update: {
+          banner_active?: boolean
+          banner_text?: string
+          banner_tone?: string
+          beta_mode?: boolean
+          beta_since?: string | null
+          id?: boolean
+          maintenance_message?: string
+          maintenance_mode?: boolean
+          updated_at?: string
+        }
+        Relationships: []
+      }
       audit_log: {
         Row: {
           action: string
@@ -1897,7 +1933,18 @@ export type Database = {
           id: number
         }[]
       }
+      admin_audit_log: {
+        Args: {
+          p_admin_id?: string
+          p_before?: number
+          p_entity?: string
+          p_limit?: number
+        }
+        Returns: Json
+      }
       admin_billing_summary: { Args: never; Returns: Json }
+      admin_dashboard_metrics: { Args: never; Returns: Json }
+      admin_get_app_config: { Args: never; Returns: Json }
       admin_get_listening_test: { Args: { p_test_id: string }; Returns: Json }
       admin_get_reading_test: { Args: { p_test_id: string }; Returns: Json }
       admin_get_user: {
@@ -2039,6 +2086,7 @@ export type Database = {
         Args: { p_active: boolean; p_id: string }
         Returns: undefined
       }
+      admin_update_app_config: { Args: { p: Json }; Returns: undefined }
       admin_update_credit_cost: {
         Args: { p_action_key: string; p_credits: number }
         Returns: Json
@@ -2226,12 +2274,14 @@ export type Database = {
       }
       expire_credit_buckets: { Args: never; Returns: number }
       export_my_data: { Args: never; Returns: Json }
+      get_app_config: { Args: never; Returns: Json }
       get_launch_status: {
         Args: { p_country: string }
         Returns: Database["public"]["Enums"]["launch_status"]
       }
       get_listening_attempt: { Args: { p_attempt_id: string }; Returns: Json }
       get_listening_test: { Args: { p_test_id: string }; Returns: Json }
+      get_my_app_access: { Args: never; Returns: Json }
       get_my_credits: { Args: never; Returns: Json }
       get_my_daily_tests: { Args: never; Returns: Json }
       get_my_dashboard: { Args: never; Returns: Json }

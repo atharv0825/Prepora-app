@@ -8,6 +8,9 @@ import { Logo } from "@/components/layout/logo";
 import { AppGlow } from "@/components/layout/app-glow";
 import { AppNav } from "@/components/layout/app-nav";
 import { MockBanner } from "@/components/mock/mock-banner";
+import { AnnouncementBanner } from "@/components/layout/announcement-banner";
+import { BetaWaitingScreen, MaintenanceScreen } from "@/components/layout/app-gate";
+import { getAppConfig, getMyAppAccess } from "@/lib/app-config";
 import { InstallPrompt } from "@/components/pwa/install-prompt";
 import { routes } from "@/lib/routes";
 import { themeScript } from "@/lib/theme";
@@ -22,7 +25,10 @@ import { getAccount, getCreditCosts, getMyCredits } from "@/lib/supabase/session
 export default async function AppLayout({ children }: LayoutProps<"/app">) {
   const account = await getAccount();
   if (!account) redirect(routes.login);
-  const [credits, costs] = await Promise.all([getMyCredits(), getCreditCosts()]);
+  const [credits, costs, config, access] = await Promise.all([getMyCredits(), getCreditCosts(), getAppConfig(), getMyAppAccess()]);
+  // M11-A1: maintenance mode and beta mode keep students out (staff always get in).
+  if (access?.maintenance) return <MaintenanceScreen message={access.message} />;
+  if (access?.beta_waiting) return <BetaWaitingScreen />;
 
   return (
     <>
@@ -44,6 +50,7 @@ export default async function AppLayout({ children }: LayoutProps<"/app">) {
                 exam_date: account.profile?.exam_date ?? undefined,
               }}
             />
+            <AnnouncementBanner banner={config?.banner ?? null} />
             <header className="sticky top-0 z-40 border-b border-foreground/5 bg-background/80 backdrop-blur-xl">
               <div className="container-page flex h-16 items-center justify-between">
                 <Logo />

@@ -1,94 +1,129 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { ArrowUpRight } from "lucide-react";
-import { Badge } from "@prepora/ui/components/badge";
+import { conversionRate, DashboardMetrics } from "@prepora/shared/api/app-config";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@prepora/ui/components/card";
 import { dashboard, sectionModules } from "@/lib/nav";
+import { createClient } from "@/lib/supabase/server";
 
 export const metadata: Metadata = { title: "Dashboard" };
 
-// Real numbers arrive with PostHog (M0-I2 / M11). Until then: labelled placeholders, no fake data.
-const kpis = [
-  { label: "Daily active users", source: "PostHog · M11" },
-  { label: "Waitlist sign-ups", source: "waitlist table · M2" },
-  { label: "Paid conversions", source: "Billing · M9" },
-  { label: "AI cost this month", source: "ai_usage · M3/M6" },
-];
+// M11-A1: the business at a glance, from admin_dashboard_metrics (admins only): sign-ups by country,
+// active students (did a scored practice), paid conversions, MRR and money in this month per
+// currency, AI cost this month, the waitlist. Every number comes from the database; nothing is made up.
 
-const STUDENT_SITE = "https://staging.prepora.site";
+const money = (minor: number, currency: string) =>
+  new Intl.NumberFormat("en-IN", { style: "currency", currency, maximumFractionDigits: 0 }).format(minor / 100);
+const perCurrency = (m: Record<string, number>) => {
+  const parts = Object.entries(m).map(([c, v]) => money(v, c));
+  return parts.length ? parts.join(" · ") : "—";
+};
+const countryName = (code: string | null) => {
+  if (!code) return "Unknown";
+  try {
+    return new Intl.DisplayNames(["en"], { type: "region" }).of(code) ?? code;
+  } catch {
+    return code;
+  }
+};
 
-export default function DashboardPage() {
+function Kpi({ label, value, note }: { label: string; value: string; note?: string }) {
+  return (
+    <Card size="sm">
+      <CardContent className="flex flex-col gap-1">
+        <p className="text-sm text-muted-foreground">{label}</p>
+        <p className="font-heading text-3xl font-light tracking-tight tabular-nums">{value}</p>
+        {note && <p className="text-xs text-muted-foreground">{note}</p>}
+      </CardContent>
+    </Card>
+  );
+}
+
+export default async function DashboardPage() {
+  const supabase = await createClient();
+  const { data, error } = await supabase.rpc("admin_dashboard_metrics");
+  const parsed = error ? null : DashboardMetrics.safeParse(data);
+  const m = parsed?.success ? parsed.data : null;
+  if (error) console.error("admin_dashboard_metrics failed", error.code);
+
   return (
     <div className="flex flex-col gap-10">
-      <div className="flex flex-wrap items-end justify-between gap-4">
-        <div>
-          <h1 className="text-h2">Dashboard</h1>
-          <p className="mt-1 text-muted-foreground">{dashboard.summary}</p>
-        </div>
-        <Badge variant="outline">Full dashboard in {dashboard.milestone}</Badge>
+      <div>
+        <h1 className="text-h2">Dashboard</h1>
+        <p className="mt-1 text-muted-foreground">{dashboard.summary}</p>
       </div>
 
-      <section aria-label="Key numbers" className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
-        {kpis.map((k) => (
-          <Card key={k.label} size="sm">
-            <CardContent className="flex flex-col gap-1">
-              <p className="text-sm text-muted-foreground">{k.label}</p>
-              <p className="font-heading text-3xl font-light tracking-tight text-muted-foreground/60">—</p>
-              <p className="text-xs text-muted-foreground">{k.source}</p>
-            </CardContent>
-          </Card>
-        ))}
-      </section>
+      {!m ? (
+        <p className="text-muted-foreground" data-testid="dashboard-error">
+          {error?.code === "42501" ? "Only admins can see the business numbers." : "The numbers couldn't be loaded just now."}
+        </p>
+      ) : (
+        <>
+          <section aria-label="Key numbers" className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4" data-testid="dashboard-kpis">
+            <Kpi label="Students" value={m.users.total.toLocaleString("en-IN")} note={`+${m.users.today} today · +${m.users.last_7_days} this week`} />
+            <Kpi label="Active (practised)" value={String(m.active.last_7_days)} note={`${m.active.today} today · ${m.active.last_30_days} in 30 days`} />
+            <Kpi
+              label="Paying now"
+              value={String(m.conversions.paying_now)}
+              note={`${conversionRate(m.conversions.paying_now, m.users.total)}% of students · ${m.conversions.last_30_days} new in 30 days`}
+            />
+            <Kpi label="AI cost this month" value={`$${m.ai_this_month.cost_usd.toFixed(2)}`} note={`${m.ai_this_month.calls} calls · ${m.ai_this_month.credits} credits kept`} />
+            <Kpi label="MRR (monthly plans)" value={perCurrency(m.mrr)} />
+            <Kpi label="Money in this month" value={perCurrency(m.revenue_this_month)} note="All purchases, refunds taken off" />
+            <Kpi label="Waitlist" value={String(m.waitlist.waiting)} note={`waiting · ${m.waitlist.total} in total`} />
+            <Kpi label="Plans" value={`${m.plans.gold ?? 0} Gold · ${m.plans.platinum ?? 0} Plat.`} note={`${m.plans.free ?? 0} on Free`} />
+          </section>
 
-      <section className="grid gap-4 lg:grid-cols-[1.4fr_1fr]">
-        <Card>
-          <CardHeader>
-            <CardTitle>Modules</CardTitle>
-            <CardDescription>What each part of the admin panel will do, and when it arrives.</CardDescription>
-          </CardHeader>
-          <CardContent>
-            <ul className="divide-y divide-border">
-              {sectionModules.map(({ slug, label, icon: Icon, milestone, summary, built }) => (
-                <li key={slug}>
-                  <Link href={`/${slug}`} className="group flex items-center gap-3 py-3">
-                    <Icon className="size-4 shrink-0 text-brand-sea" strokeWidth={1.5} aria-hidden />
-                    <span className="min-w-0 flex-1">
-                      <span className="block text-sm font-medium group-hover:underline">{label}</span>
-                      <span className="block truncate text-xs text-muted-foreground">{summary}</span>
-                    </span>
-                    <span className="shrink-0 font-mono text-xs text-muted-foreground">{built ? "Live" : milestone}</span>
-                  </Link>
-                </li>
-              ))}
-            </ul>
-          </CardContent>
-        </Card>
+          <section className="grid gap-4 lg:grid-cols-[1fr_1.4fr]">
+            <Card>
+              <CardHeader>
+                <CardTitle>Sign-ups by country</CardTitle>
+                <CardDescription>The last 30 days ({m.users.last_30_days} in all).</CardDescription>
+              </CardHeader>
+              <CardContent>
+                {m.signups_by_country.length === 0 ? (
+                  <p className="text-sm text-muted-foreground">No sign-ups in the last 30 days.</p>
+                ) : (
+                  <ul className="flex flex-col gap-2" data-testid="signups-by-country">
+                    {m.signups_by_country.map((c) => (
+                      <li key={c.country ?? "unknown"} className="flex items-center gap-3 text-sm">
+                        <span className="w-36 truncate">{countryName(c.country)}</span>
+                        <span className="h-2 flex-1 overflow-hidden rounded-full bg-muted">
+                          <span className="block h-full rounded-full bg-primary" style={{ width: `${(c.count / m.signups_by_country[0]!.count) * 100}%` }} />
+                        </span>
+                        <span className="w-10 text-right tabular-nums">{c.count}</span>
+                      </li>
+                    ))}
+                  </ul>
+                )}
+              </CardContent>
+            </Card>
 
-        <Card variant="muted" className="mint h-fit">
-          <CardHeader>
-            <CardTitle>Student app (staging)</CardTitle>
-            <CardDescription>Quick links while the dashboard is being built.</CardDescription>
-          </CardHeader>
-          <CardContent className="flex flex-col gap-2 text-sm">
-            {[
-              ["Landing page", `${STUDENT_SITE}/`],
-              ["System status", `${STUDENT_SITE}/status`],
-              ["Design system", `${STUDENT_SITE}/design`],
-            ].map(([label, href]) => (
-              <a
-                key={href}
-                href={href}
-                target="_blank"
-                rel="noreferrer"
-                className="flex items-center justify-between rounded-xl bg-card px-3 py-2.5 hover:underline"
-              >
-                {label}
-                <ArrowUpRight className="size-4 text-muted-foreground" strokeWidth={1.5} aria-hidden />
-              </a>
-            ))}
-          </CardContent>
-        </Card>
-      </section>
+            <Card>
+              <CardHeader>
+                <CardTitle>Admin panel</CardTitle>
+                <CardDescription>Everything you can manage here.</CardDescription>
+              </CardHeader>
+              <CardContent>
+                <ul className="grid divide-y divide-border sm:grid-cols-2 sm:gap-x-6 sm:divide-y-0">
+                  {sectionModules.map(({ slug, label, icon: Icon, summary }) => (
+                    <li key={slug}>
+                      <Link href={`/${slug}`} className="group flex items-center gap-3 py-2.5">
+                        <Icon className="size-4 shrink-0 text-brand-sea" strokeWidth={1.5} aria-hidden />
+                        <span className="min-w-0 flex-1">
+                          <span className="block text-sm font-medium group-hover:underline">{label}</span>
+                          <span className="block truncate text-xs text-muted-foreground">{summary}</span>
+                        </span>
+                        <ArrowUpRight className="size-3.5 shrink-0 text-muted-foreground" aria-hidden />
+                      </Link>
+                    </li>
+                  ))}
+                </ul>
+              </CardContent>
+            </Card>
+          </section>
+        </>
+      )}
     </div>
   );
 }

@@ -7,6 +7,7 @@ import { Dropdown } from "@/components/ui/dropdown";
 import { PracticeHeader } from "@/components/practice/page-header";
 import { PracticeCard } from "@/components/practice/practice-card";
 import { PickCard } from "@/components/practice/pick-card";
+import { RowScroller } from "@/components/practice/row-scroller";
 import { testTypeLabel } from "@/lib/dashboard";
 import { listFilter } from "@/lib/reading";
 import { routes, writingTaskListPath, writingTaskPath } from "@/lib/routes";
@@ -74,28 +75,30 @@ export default async function WritingTaskListPage({ params, searchParams }: Page
         {items.length === 0 ? (
           <p className="text-muted-foreground">No {scope}Task {taskNo} topics yet. New ones are added regularly.</p>
         ) : (
-          <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
-            <li>
-              <PickCard kind={taskNo === 1 ? "writing_t1" : "writing_t2"} module="writing" note={`A Task ${taskNo} topic you haven't written yet.`} />
-            </li>
-            {items.map((t) => {
-              const s = summary.get(t.id);
-              return (
-                <li key={t.id} data-testid="writing-task">
-                  <PracticeCard
-                    module="writing"
-                    href={writingTaskPath(t.id)}
-                    title={t.title}
-                    kindLabel={taskKindLabel(t.task_no, t.test_type)}
-                    icon={taskNo === 1 ? FileText : PenLine}
-                    status={s ? `Written ${s.count} ${s.count === 1 ? "time" : "times"} · best band ${s.best.toFixed(1)}` : "Not written yet"}
-                    done={!!s}
-                    verbs={{ start: "Start writing", again: "Write again" }}
-                  />
-                </li>
-              );
-            })}
-          </ul>
+          <RowScroller>
+            <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+              <li>
+                <PickCard kind={taskNo === 1 ? "writing_t1" : "writing_t2"} module="writing" note={`A Task ${taskNo} topic you haven't written yet.`} />
+              </li>
+              {items.map((t) => {
+                const s = summary.get(t.id);
+                return (
+                  <li key={t.id} data-testid="writing-task">
+                    <PracticeCard
+                      module="writing"
+                      href={writingTaskPath(t.id)}
+                      title={t.title}
+                      kindLabel={taskKindLabel(t.task_no, t.test_type)}
+                      icon={taskNo === 1 ? FileText : PenLine}
+                      status={s ? `Written ${s.count} ${s.count === 1 ? "time" : "times"} · best band ${s.best.toFixed(1)}` : "Not written yet"}
+                      done={!!s}
+                      verbs={{ start: "Start writing", again: "Write again" }}
+                    />
+                  </li>
+                );
+              })}
+            </ul>
+          </RowScroller>
         )}
       </section>
     </div>

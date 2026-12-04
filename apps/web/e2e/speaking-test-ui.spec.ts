@@ -179,8 +179,11 @@ test("M8-F3: an earlier full test's results — overall band, each part, go deep
   await expect(page.getByTestId("speaking-history").getByRole("listitem")).toHaveCount(3);
   await expect(page.getByTestId("speaking-history")).toContainText("Part 3");
 
-  // The full test page is gone.
-  expect((await page.goto("/app/speaking/test"))?.status()).toBe(404);
+  // The full test page is gone. Checked by the not-found screen, not the status code: the app's
+  // loading screen (loading.tsx) streams the page, so the 200 is sent before the page is known
+  // to be missing. Signed-in pages aren't indexed, so only the screen matters.
+  await page.goto("/app/speaking/test");
+  await expect(page.getByRole("heading", { level: 1, name: "This page isn't here." })).toBeVisible();
 });
 
 test("M8-F1 (functions routed in the browser): the turn loop, what's sent, and a scoring retry", async ({ page, context, baseURL }) => {

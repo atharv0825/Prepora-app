@@ -32,15 +32,16 @@ select is(
 select is(
   array(select p.proname::text from pg_proc p join pg_namespace n on n.oid = p.pronamespace
         where n.nspname = 'public' and p.prosecdef and has_function_privilege('anon', p.oid, 'EXECUTE') order by 1),
-  array['join_waitlist'], 'signed-out visitors can run only join_waitlist (the waitlist form) with elevated rights');
+  array['get_app_config', 'join_waitlist'], 'signed-out visitors can run only get_app_config (banner, maintenance) and join_waitlist (the waitlist form) with elevated rights');
 
 -- Definer functions a student can call must check the caller. Exceptions, each reviewed:
 --   join_waitlist: public form; validates input and never says whether an email exists.
+--   get_app_config: public config (maintenance, banner, beta mode); returns nothing per user.
 select is(
   array(select p.proname::text from pg_proc p join pg_namespace n on n.oid = p.pronamespace
         where n.nspname = 'public' and p.prosecdef and has_function_privilege('authenticated', p.oid, 'EXECUTE')
           and p.prosrc !~ 'auth\.uid\(\)|is_admin\(\)|is_staff\(\)'
-          and p.proname not in ('join_waitlist')
+          and p.proname not in ('join_waitlist', 'get_app_config')
         order by 1),
   array[]::text[], 'every definer function students can call checks who is calling');
 

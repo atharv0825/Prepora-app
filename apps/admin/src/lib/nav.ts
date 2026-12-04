@@ -41,12 +41,13 @@ export const dashboard: AdminModule = {
   label: "Dashboard",
   icon: Gauge,
   milestone: "M11",
+  built: true, // M11-A1: sign-ups by country, active students, conversions, MRR, AI cost
   summary: "Key numbers for the business at a glance.",
   features: [
-    "Daily and monthly active users",
+    "Students and active students (did a scored practice)",
     "New sign-ups by country",
-    "Gold and Platinum conversions, revenue by currency",
-    "AI cost this month (from PostHog insights)",
+    "Paid conversions, MRR and money in this month by currency",
+    "AI cost this month",
   ],
 };
 
@@ -265,6 +266,7 @@ export const navGroups: NavGroup[] = [
         label: "Config",
         icon: Settings,
         milestone: "M11",
+        built: true, // M11-A1: maintenance mode, announcement banner, beta mode
         summary: "Maintenance mode, announcement banner, beta mode.",
         features: ["Maintenance mode", "Announcement banner", "Beta mode"],
       },
@@ -273,6 +275,7 @@ export const navGroups: NavGroup[] = [
         label: "Audit log",
         icon: FileClock,
         milestone: "M11",
+        built: true, // M11-A1: every admin change, filter by area and admin
         summary: "Who changed what, and when.",
         features: ["Every admin change with who, what and when", "Filter by admin and entity"],
       },

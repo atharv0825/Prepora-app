@@ -31,7 +31,7 @@ test.describe("credits", () => {
     expect(plans.error).toBeNull();
     expect(plans.data?.map((p) => p.id)).toEqual(["free", "gold", "platinum"]);
     const costs = await anon.from("credit_costs").select("action_key, credits").eq("action_key", "writing_t2").single();
-    expect(costs.data).toEqual({ action_key: "writing_t2", credits: 4 });
+    expect(costs.data).toEqual({ action_key: "writing_t2", credits: 1 });
   });
 
   test("a new user has 18 credits and reads only their own buckets and ledger", async () => {
@@ -83,7 +83,7 @@ test.describe("credits", () => {
   test("the service role spends, refunds and counts allowances, matching the shared contract", async () => {
     const db = adminClient();
 
-    const spent = SpendResult.parse((await db.rpc("spend_credits", { p_user_id: b.id, p_action_key: "writing_t2" })).data);
+    const spent = SpendResult.parse((await db.rpc("spend_credits", { p_user_id: b.id, p_action_key: "speaking_p2" })).data);
     expect(spent).toMatchObject({ ok: true, credits: 4, balance_after: 14, spent_today: 4 });
 
     const refused = SpendResult.parse((await db.rpc("spend_credits", { p_user_id: b.id, p_action_key: "ocr" })).data);

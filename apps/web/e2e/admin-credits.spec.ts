@@ -65,7 +65,7 @@ test.describe("admin plans & credits RPCs", () => {
 
   test("M3-A2: an admin grants and refunds; the student sees it", async () => {
     // A spend the student made (what withCredits does), to refund.
-    const spend = await adminClient().rpc("spend_credits", { p_user_id: student.id, p_action_key: "writing_t2" });
+    const spend = await adminClient().rpc("spend_credits", { p_user_id: student.id, p_action_key: "speaking_p2" });
     const reservation = (spend.data as { reservation_id: string }).reservation_id;
 
     const grant = await admin.client.rpc("admin_grant_credits", {

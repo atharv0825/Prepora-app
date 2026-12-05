@@ -44,7 +44,7 @@ const plans = [
     note: "per month",
     blurb: "For the final push before your exam.",
     features: [
-      "220 AI credits a month",
+      "260 AI credits a month",
       "50+ tests in each section",
       "IELTS-style tests on many different topics",
       "Band scores and feedback for Reading, Listening, Writing & Speaking",

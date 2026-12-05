@@ -118,7 +118,7 @@ select is(pg_temp.plan('d0000000-0000-0000-0000-000000000001'), 'free', 'ended: 
 select pg_temp.ev('paddle', 'p4', '{"action":"payment_completed","user_id":"d0000000-0000-0000-0000-000000000002",
   "price_id":"sa_platinum_exam_pack","payment_id":"txn_9","amount_minor":2199,"currency":"USD"}');
 select is((select kind::text || ' ' || plan_id from public.subscriptions where provider_subscription_id = 'txn_9'), 'exam_pack platinum', 'an exam pack is a 3-month Platinum plan');
-select is(pg_temp.credits('d0000000-0000-0000-0000-000000000002', 'exam_pack'), 660::bigint, 'with its 660 credits');
+select is(pg_temp.credits('d0000000-0000-0000-0000-000000000002', 'exam_pack'), 780::bigint, 'with its 780 credits');
 select is(pg_temp.plan('d0000000-0000-0000-0000-000000000002'), 'platinum', 'the profile becomes Platinum');
 select is(pg_temp.ev('paddle', 'p5', '{"action":"refunded","payment_id":"txn_9","amount_minor":1000}') ->> 'result', 'partial_refund_noted', 'a partial refund keeps the pack');
 select is(pg_temp.ev('paddle', 'p6', '{"action":"refunded","payment_id":"txn_9","amount_minor":2199}') ->> 'result', 'refunded', 'a full refund');

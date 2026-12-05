@@ -90,7 +90,7 @@ test.describe("credits under concurrency", () => {
       p_amount: 4,
       p_expires_at: new Date(Date.now() + 5 * 864e5).toISOString(),
     });
-    const results = await spendMany(user.id, "writing_t1", 3); // 3 × 4 = 12 = topup 4 + monthly 8
+    const results = await spendMany(user.id, "speaking_p2", 3); // 3 × 4 = 12 = topup 4 + monthly 8
     expect(results.every((r) => r.ok)).toBe(true);
 
     const { data: buckets } = await db.from("credit_buckets").select("source, remaining").eq("user_id", user.id);
@@ -105,7 +105,7 @@ test.describe("credits under concurrency", () => {
 
   test("parallel refunds of one reservation refund it once", async () => {
     const user = await newUser("free");
-    const [spent] = await spendMany(user.id, "writing_t2", 1);
+    const [spent] = await spendMany(user.id, "speaking_p2", 1);
     if (!spent?.ok) throw new Error("expected a spend");
     expect(await balance(user.id)).toBe(14);
 

@@ -2,6 +2,9 @@
 -- Run: supabase test db
 begin;
 select plan(52);
+-- These checks were written with Writing at 4 credits (1 since 20270105090000); they test the
+-- engine, not the price, so the price is set back for this transaction.
+update public.credit_costs set credits = 4 where action_key in ('writing_t1', 'writing_t2');
 
 insert into auth.users (id, email) values
   ('ad000000-0000-0000-0000-000000000001', 'boss@prepora.test'),

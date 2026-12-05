@@ -246,7 +246,7 @@ export default function DesignSystemPage() {
               <CardTitle className="flex items-center gap-2">
                 Platinum <Badge variant="outline" className="border-brand-primary bg-brand-primary/15">Most popular</Badge>
               </CardTitle>
-              <CardDescription>220 AI credits a month, natural examiner voice.</CardDescription>
+              <CardDescription>260 AI credits a month, natural examiner voice.</CardDescription>
             </CardHeader>
             <CardContent>
               <Button className="w-full">Go Platinum</Button>

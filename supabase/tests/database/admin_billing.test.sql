@@ -62,7 +62,7 @@ select is(public.admin_set_manual_plan('f0000000-0000-0000-0000-000000000003', '
   'platinum', 'manual Platinum');
 reset role;
 select is((select sum(remaining) from public.credit_buckets where user_id = 'f0000000-0000-0000-0000-000000000003' and source = 'admin'),
-  220::bigint, 'with Platinum''s monthly credits');
+  260::bigint, 'with Platinum''s monthly credits');
 select is((select action from public.audit_log where entity_id = 'f0000000-0000-0000-0000-000000000003' order by id desc limit 1),
   'plan.manual_change', 'audited');
 set local role authenticated;

@@ -13,10 +13,10 @@ select results_eq(
             ('premium_voice_extra', true), ('writing_t1', false), ('writing_t2', false), ('ocr', false) $$,
   'the daily cap covers Speaking (parts and the live examiner) only');
 
--- Writing: 3 × 4 = 12 credits in a day, past the cap of 8, all fine.
-select is((select count(*) from generate_series(1, 3) g
+-- Writing: 10 × 1 = 10 credits in a day, past the cap of 8, all fine.
+select is((select count(*) from generate_series(1, 10) g
            where (public.spend_credits('e4000000-0000-0000-0000-000000000001', 'writing_t2') ->> 'ok')::boolean),
-  3::bigint, 'Writing isn''t held back by the daily cap');
+  10::bigint, 'Writing isn''t held back by the daily cap');
 select is(public.credits_spent_today('e4000000-0000-0000-0000-000000000001'), 0, '…and doesn''t count toward it');
 
 -- Speaking: 4 + 4 reach the cap of 8 (balance topped back up first, so only the cap can refuse).

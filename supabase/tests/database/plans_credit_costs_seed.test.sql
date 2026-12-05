@@ -12,8 +12,8 @@ select ok((select bool_and(is_active) from public.plans), 'all plans active');
 select results_eq(
   $$ select id::text, (limits->>'monthly_credits')::int, (limits->>'welcome_credits')::int, (limits->>'daily_credit_cap')::int
      from public.plans order by id $$,
-  $$ values ('free', 8, 10, 8), ('gold', 100, 0, 40), ('platinum', 220, 0, 90) $$,
-  'credits: Free 8 + 10 welcome (cap 8), Gold 100 (cap 40), Platinum 220 (cap 90)');
+  $$ values ('free', 8, 10, 8), ('gold', 100, 0, 40), ('platinum', 260, 0, 90) $$,
+  'credits: Free 8 + 10 welcome (cap 8), Gold 100 (cap 40), Platinum 260 (cap 90)');
 
 select results_eq(
   $$ select id::text, (limits->>'reading_tests')::int, (limits->>'listening_tests')::int,
@@ -44,13 +44,13 @@ select ok((select bool_and(is_active) from public.credit_costs), 'all actions ac
 select results_eq(
   $$ select action_key, credits from public.credit_costs order by action_key $$,
   $$ values ('ocr', 1), ('premium_voice', 32), ('premium_voice_extra', 64), ('speaking_p1', 5), ('speaking_p2', 4), ('speaking_p3', 6),
-            ('writing_t1', 4), ('writing_t2', 4) $$,
+            ('writing_t1', 1), ('writing_t2', 1) $$,
   'credits per action (§2.5)');
 
 select is((select sum(credits) from public.credit_costs where action_key in ('speaking_p1', 'speaking_p2', 'speaking_p3')),
   15::bigint, 'a full Speaking test (Parts 1–3) costs 15');
 select is((select sum(credits) from public.credit_costs where action_key in ('speaking_p1', 'speaking_p2', 'speaking_p3', 'writing_t1', 'writing_t2')),
-  23::bigint, 'a full mock test''s AI parts cost 23');
+  17::bigint, 'a full mock test''s AI parts cost 17');
 
 select results_eq(
   $$ select action_key, required_feature from public.credit_costs where required_feature is not null order by action_key $$,
@@ -64,10 +64,10 @@ select ok((select bool_and((select limits from public.plans where id = 'free') ?
            from public.credit_costs where required_feature is not null), 'required features exist in plans.limits');
 
 -- Plan examples from §2.5 fit the monthly credits.
-select ok((select 3 * 15 + 12 * 4 + 7 * 1) <= (select (limits->>'monthly_credits')::int from public.plans where id = 'gold'),
+select ok((select 3 * 15 + 12 * 1 + 7 * 1) <= (select (limits->>'monthly_credits')::int from public.plans where id = 'gold'),
   'Gold example (3 Speaking tests + 12 Writing + 7 OCR) fits 100');
-select ok((select 6 * 15 + 6 * 4 + 18 * 4 + 2 * 15 + 2 * 2) <= (select (limits->>'monthly_credits')::int from public.plans where id = 'platinum'),
-  'Platinum example fits 220');
+select ok((select 6 * 15 + 6 * 4 + 18 * 1 + 2 * 15 + 2 * 2) <= (select (limits->>'monthly_credits')::int from public.plans where id = 'platinum'),
+  'Platinum example fits 260');
 
 -- Budget sanity (§2.6): estimated cost per credit stays within the $0.01 budget. The live voice
 -- examiner is charged by time (credits = a hold, see 20261221090000_live_voice_by_time.sql) and is

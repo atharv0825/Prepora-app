@@ -55,13 +55,16 @@ export const LIVE_VOICE_MAX_CREDITS =
   LIVE_VOICE_BASE_CREDITS + LIVE_VOICE_CREDITS_PER_BLOCK * Math.ceil(LIVE_SESSION_MINUTES / LIVE_VOICE_BLOCK_MINUTES);
 
 /**
- * Extra minutes: once the month's included minutes are used, a session is paid at this many times
- * the usual rate (8 + 8 per 3 minutes), from any credits, top-ups included. It holds
- * LIVE_VOICE_EXTRA_MAX_CREDITS (credit_costs premium_voice_extra; an admin can turn it off, which
- * makes the included minutes a hard limit again). Extra sessions don't use included minutes.
+ * Extra minutes: once the month's included minutes are used, a session is paid at
+ * LIVE_VOICE_EXTRA_BASE_CREDITS + LIVE_VOICE_EXTRA_CREDITS_PER_BLOCK per started block (5 + 5 per
+ * 3 minutes), from any credits, top-ups included. It holds LIVE_VOICE_EXTRA_MAX_CREDITS
+ * (credit_costs premium_voice_extra; an admin can turn it off, which makes the included minutes a
+ * hard limit again). Extra sessions don't use included minutes.
  */
-export const LIVE_VOICE_EXTRA_MULTIPLIER = 2;
-export const LIVE_VOICE_EXTRA_MAX_CREDITS = LIVE_VOICE_MAX_CREDITS * LIVE_VOICE_EXTRA_MULTIPLIER;
+export const LIVE_VOICE_EXTRA_BASE_CREDITS = 5;
+export const LIVE_VOICE_EXTRA_CREDITS_PER_BLOCK = 5;
+export const LIVE_VOICE_EXTRA_MAX_CREDITS =
+  LIVE_VOICE_EXTRA_BASE_CREDITS + LIVE_VOICE_EXTRA_CREDITS_PER_BLOCK * Math.ceil(LIVE_SESSION_MINUTES / LIVE_VOICE_BLOCK_MINUTES);
 
 /**
  * Monthly limit (plans.limits.live_voice_minutes, Platinum 120; 2026-12 margin review). The month is
@@ -99,13 +102,13 @@ export function liveSessionIsExtra(u: Pick<LiveVoiceUsage, "limit_minutes" | "us
 }
 
 /**
- * Credits kept for a session of `seconds` (at least one block); extra minutes cost
- * LIVE_VOICE_EXTRA_MULTIPLIER times as much. Same rule as public.live_voice_credits_for(seconds, extra).
+ * Credits kept for a session of `seconds` (at least one block), at the included or the extra rate.
+ * Same rule as public.live_voice_credits_for(seconds, extra).
  */
 export function liveVoiceCredits(seconds: number, extra = false): number {
   const s = Math.min(Math.max(seconds, 0), LIVE_SESSION_MINUTES * 60);
-  const usual = LIVE_VOICE_BASE_CREDITS + LIVE_VOICE_CREDITS_PER_BLOCK * Math.max(1, Math.ceil(s / (LIVE_VOICE_BLOCK_MINUTES * 60)));
-  return usual * (extra ? LIVE_VOICE_EXTRA_MULTIPLIER : 1);
+  const blocks = Math.max(1, Math.ceil(s / (LIVE_VOICE_BLOCK_MINUTES * 60)));
+  return extra ? LIVE_VOICE_EXTRA_BASE_CREDITS + LIVE_VOICE_EXTRA_CREDITS_PER_BLOCK * blocks : LIVE_VOICE_BASE_CREDITS + LIVE_VOICE_CREDITS_PER_BLOCK * blocks;
 }
 
 /** A typical full live test, for estimates (a full test takes about 11–14 minutes). */
@@ -145,7 +148,7 @@ export const ExaminerLiveStartResponse = z
     expires_at: z.iso.datetime({ offset: true }),
     /** How long this session may run: the minutes left this month, at most LIVE_SESSION_MINUTES. */
     max_seconds: z.number().int().min(1).max(LIVE_SESSION_MINUTES * 60),
-    /** Extra minutes (the included ones are used): charged at LIVE_VOICE_EXTRA_MULTIPLIER × the rate. */
+    /** Extra minutes (the included ones are used): charged at the extra rate (LIVE_VOICE_EXTRA_*). */
     extra: z.boolean(),
     model: z.string().min(1),
     voice: z.string().min(1),

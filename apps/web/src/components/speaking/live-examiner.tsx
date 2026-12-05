@@ -751,7 +751,7 @@ function LiveExaminerScreens({ userId, wsHost, credits, usage, stage, setStage }
                 data-extra={extraMode || undefined}
               >
                 {extraMode
-                  ? `You've used this month's ${usage.limit_minutes} included live minutes (they come back on ${resets}). You can keep practising with extra minutes, paid with your credits at twice the usual rate.`
+                  ? `You've used this month's ${usage.limit_minutes} included live minutes (they come back on ${resets}). You can keep practising with extra minutes, paid with your credits.`
                   : outOfMinutes
                   ? `You've used this month's ${usage.limit_minutes} live minutes. They come back on ${resets}.`
                   : `${Math.floor(left! / 60)} of ${usage.limit_minutes} live minutes left this month${

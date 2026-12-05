@@ -75,10 +75,10 @@ describe("examiner-live (M10-C2)", () => {
     expect(liveSessionIsExtra({ limit_minutes: 120, used_seconds: 9000 })).toBe(true);
   });
 
-  it("charges extra minutes at twice the rate, and says how many minutes credits buy", () => {
-    expect([0, 180, 181, 720, 1200].map((s) => liveVoiceCredits(s, true))).toEqual([16, 16, 24, 40, 40]);
+  it("charges extra minutes at 5 + 5 per 3 minutes, and says how many tests credits buy", () => {
+    expect([0, 180, 181, 720, 1200].map((s) => liveVoiceCredits(s, true))).toEqual([10, 10, 15, 25, 25]);
     expect(liveVoiceCredits(720)).toBe(20);
-    // A 12-minute extra test: 40 credits for the examiner + 15 to score it = 55.
-    expect([0, 54, 55, 110, 220, 275].map((c) => liveExtraTestsFor(c, 15))).toEqual([0, 0, 1, 2, 4, 5]);
+    // A 12-minute extra test: 25 credits for the examiner + 15 to score it = 40.
+    expect([0, 39, 40, 80, 160, 200].map((c) => liveExtraTestsFor(c, 15))).toEqual([0, 0, 1, 2, 4, 5]);
   });
 });

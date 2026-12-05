@@ -159,7 +159,7 @@ test.describe("M10-I1 daily full tests (API)", () => {
     for (const t of [...topicIds].reverse()) await db.from("speaking_topics").delete().eq("id", t);
   });
 
-  test("Platinum: after the monthly live minutes (120), extra minutes cost twice the credits", async () => {
+  test("Platinum: after the monthly live minutes (120), extra minutes cost 5 + 5 per 3 minutes", async () => {
     test.skip(!stubAi, "needs the ai-stub (E2E_AI=1) for the Gemini token");
     const plat = await student("E2E Voice Minutes", "platinum");
     const db = adminClient();
@@ -195,23 +195,23 @@ test.describe("M10-I1 daily full tests (API)", () => {
       await db.from("speaking_sessions").insert({ id, user_id: plat.id, mode: "full_test" });
       return id;
     };
-    // Credits for an extra session (a top-up, say): the hold is 40.
+    // Credits for an extra session (a top-up, say): the hold is 25.
     const { error: gError } = await db.from("credit_buckets").insert({ user_id: plat.id, source: "topup", granted: 100, remaining: 100 });
     if (gError) throw gError;
     const before = await balance(plat);
 
-    // 2 included minutes left: an extra session, 12 minutes, holding 40 credits.
+    // 2 included minutes left: an extra session, 12 minutes, holding 25 credits.
     const extraId = await newSession();
     const extra = await call("examiner-live", plat, { action: "start", session_id: extraId });
     expect(extra.status, JSON.stringify(extra.body)).toBe(200);
-    expect([extra.body.extra, extra.body.max_seconds, extra.body.credits]).toEqual([true, 720, 40]);
-    expect(await balance(plat)).toBe(before - 40);
+    expect([extra.body.extra, extra.body.max_seconds, extra.body.credits]).toEqual([true, 720, 25]);
+    expect(await balance(plat)).toBe(before - 25);
     const { data: extraRow } = await db.from("speaking_sessions").select("live_extra").eq("id", extraId).single();
     expect(extraRow?.live_extra).toBe(true);
-    // Stopped at once: one block at the extra rate (8 + 8) is kept.
+    // Stopped at once: one block at the extra rate (5 + 5) is kept.
     const extraStop = await call("examiner-live", plat, { action: "stop", session_id: extraId, reservation_id: extra.body.reservation_id, reason: "student_ended" });
-    expect([extraStop.status, extraStop.body.credits_charged]).toEqual([200, 16]);
-    expect(await balance(plat)).toBe(before - 16);
+    expect([extraStop.status, extraStop.body.credits_charged]).toEqual([200, 10]);
+    expect(await balance(plat)).toBe(before - 10);
     // Extra sessions don't use the included minutes.
     const { data: usedNow } = await db.rpc("live_voice_seconds_used", { p_user_id: plat.id });
     expect(usedNow).toBe(7080);
@@ -222,7 +222,7 @@ test.describe("M10-I1 daily full tests (API)", () => {
       const refused = await call("examiner-live", plat, { action: "start", session_id: await newSession() });
       expect([refused.status, refused.body.error?.code]).toEqual([429, "live_minutes_used"]);
       expect(refused.body.error?.details).toMatchObject({ limit_minutes: 120, used_seconds: 7080 });
-      expect(await balance(plat)).toBe(before - 16);
+      expect(await balance(plat)).toBe(before - 10);
     } finally {
       await db.from("credit_costs").update({ is_active: true }).eq("action_key", "premium_voice_extra");
     }

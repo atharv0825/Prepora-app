@@ -67,5 +67,5 @@ export async function middleware(request: NextRequest) {
 
 export const config = {
   // Everything except static files, so no admin page can be reached without the check.
-  matcher: ["/((?!_next/static|_next/image|favicon.ico|logo.png|robots.txt|monitoring).*)"],
+  matcher: ["/((?!_next/static|_next/image|favicon.ico|icon.png|apple-icon.png|logo.png|robots.txt|monitoring).*)"],
 };

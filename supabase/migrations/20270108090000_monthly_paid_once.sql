@@ -285,7 +285,7 @@ begin
       if public.plan_rank(v_price.plan_id) > public.plan_rank(v_sub.plan_id) then
         -- Upgrade: the new plan at once, and the credit difference for the rest of this period.
         -- (The provider charges the prorated difference.)
-        v_monthly := coalesce(((select limits from public.plans where id = v_sub.plan_id) ->> 'monthly_credits')::integer, 0);
+        v_old_monthly := coalesce(((select limits from public.plans where id = v_sub.plan_id) ->> 'monthly_credits')::integer, 0);
         v_monthly := coalesce(((select limits from public.plans where id = v_price.plan_id) ->> 'monthly_credits')::integer, 0);
         update public.subscriptions
         set plan_id = v_price.plan_id, price_id = v_price.id, scheduled_price_id = null,

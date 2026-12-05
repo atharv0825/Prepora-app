@@ -4,13 +4,18 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { Loader2, Mic, PhoneOff } from "lucide-react";
 import { Button } from "@prepora/ui/components/button";
+import { cn } from "@prepora/ui/lib/utils";
 import {
   type ExaminerLiveFinishResponse,
   type ExaminerLiveStartResponse,
   type ExaminerLiveStopResponse,
+  LIVE_MIN_START_SECONDS,
+  LIVE_SESSION_MINUTES,
   LIVE_VOICE_BASE_CREDITS,
   LIVE_VOICE_BLOCK_MINUTES,
   LIVE_VOICE_CREDITS_PER_BLOCK,
+  liveSecondsLeft,
+  type LiveVoiceUsage,
   liveVoiceCredits,
 } from "@prepora/shared/api/examiner-live";
 import { PINNED_FUNCTION_REGION } from "@prepora/shared/api/regions";
@@ -70,7 +75,7 @@ type EndReason = "completed" | "student_ended" | "connection_lost" | "expired";
 export const LIVE_TITLE = "Speaking test with the voice examiner";
 export const LIVE_SUBTITLE = "A real conversation with an AI examiner, Part 1 to Part 3.";
 
-type Props = { userId: string; wsHost?: string; credits?: number };
+type Props = { userId: string; wsHost?: string; credits?: number; usage?: LiveVoiceUsage | null };
 
 /** One centred screen at a time: start, microphone, then the examiner orb with captions. */
 export function LiveExaminer(props: Props) {
@@ -82,7 +87,7 @@ export function LiveExaminer(props: Props) {
   );
 }
 
-function LiveExaminerScreens({ userId, wsHost, credits, stage, setStage }: Props & { stage: Stage; setStage: (s: Stage) => void }) {
+function LiveExaminerScreens({ userId, wsHost, credits, usage, stage, setStage }: Props & { stage: Stage; setStage: (s: Stage) => void }) {
   const router = useRouter();
   const { run } = useCredits();
   const [part, setPart] = useState<LivePart>(1);
@@ -653,6 +658,10 @@ function LiveExaminerScreens({ userId, wsHost, credits, stage, setStage }: Props
 
   // ── Screens ───────────────────────────────────────────────────────────────────────────────
   if (stage === "intro") {
+    // Monthly live minutes (null: unknown, the server still checks on start).
+    const left = usage ? liveSecondsLeft(usage) : null;
+    const outOfMinutes = left != null && left < LIVE_MIN_START_SECONDS;
+    const resets = usage ? new Date(usage.resets_at).toLocaleDateString("en-GB", { day: "numeric", month: "long" }) : "";
     return (
       <LiveHero testId="live-intro">
         <div className="flex flex-col items-center gap-5">
@@ -661,13 +670,26 @@ function LiveExaminerScreens({ userId, wsHost, credits, stage, setStage }: Props
             <p className="text-muted-foreground">{LIVE_SUBTITLE}</p>
           </div>
           <div className="flex flex-col items-center gap-2">
-            <Button size="lg" onClick={() => void startTest()} disabled={asking}>
+            <Button size="lg" onClick={() => void startTest()} disabled={asking || outOfMinutes}>
               <Mic /> {asking ? "Allow the microphone…" : "Start the test"}
             </Button>
             <span className="text-sm text-muted-foreground">
               {LIVE_VOICE_BASE_CREDITS} credits + {LIVE_VOICE_CREDITS_PER_BLOCK} per {LIVE_VOICE_BLOCK_MINUTES} minutes (about {liveVoiceCredits(12 * 60)} for a full test)
               {credits ? `, plus ${credits} to score it` : ""}
             </span>
+            {usage && (
+              <span
+                className={cn("text-sm", outOfMinutes ? "font-medium text-foreground" : "text-muted-foreground")}
+                data-testid="live-minutes"
+                data-left={Math.floor((left ?? 0) / 60)}
+              >
+                {outOfMinutes
+                  ? `You've used this month's ${usage.limit_minutes} live minutes. They come back on ${resets}.`
+                  : `${Math.floor(left! / 60)} of ${usage.limit_minutes} live minutes left this month${
+                      left! < LIVE_SESSION_MINUTES * 60 ? `, so this test can run for up to ${Math.floor(left! / 60)} minutes` : ""
+                    }`}
+              </span>
+            )}
           </div>
         </div>
       </LiveHero>

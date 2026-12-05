@@ -1363,6 +1363,7 @@ export type Database = {
           id: string
           live_ended_at: string | null
           live_ended_reason: string | null
+          live_max_seconds: number | null
           live_reservation_id: string | null
           live_started_at: string | null
           live_transcript: Json | null
@@ -1380,6 +1381,7 @@ export type Database = {
           id?: string
           live_ended_at?: string | null
           live_ended_reason?: string | null
+          live_max_seconds?: number | null
           live_reservation_id?: string | null
           live_started_at?: string | null
           live_transcript?: Json | null
@@ -1397,6 +1399,7 @@ export type Database = {
           id?: string
           live_ended_at?: string | null
           live_ended_reason?: string | null
+          live_max_seconds?: number | null
           live_reservation_id?: string | null
           live_started_at?: string | null
           live_transcript?: Json | null
@@ -2285,6 +2288,7 @@ export type Database = {
       get_my_credits: { Args: never; Returns: Json }
       get_my_daily_tests: { Args: never; Returns: Json }
       get_my_dashboard: { Args: never; Returns: Json }
+      get_my_live_voice: { Args: never; Returns: Json }
       get_my_referral: { Args: never; Returns: Json }
       get_my_streak: { Args: { p_days?: number }; Returns: Json }
       get_my_study_plan: { Args: never; Returns: Json }
@@ -2314,6 +2318,7 @@ export type Database = {
       }
       jsonb_changes: { Args: { p_after: Json; p_before: Json }; Returns: Json }
       live_voice_credits: { Args: { p_seconds: number }; Returns: number }
+      live_voice_seconds_used: { Args: { p_user_id: string }; Returns: number }
       lock_user_credits: { Args: { p_user_id: string }; Returns: undefined }
       next_reading_test_no: {
         Args: { p_type: Database["public"]["Enums"]["ielts_test_type"] }

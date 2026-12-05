@@ -15,7 +15,7 @@ import {
   planLimitCounts,
 } from "../packages/shared/src/api/credits";
 import { DAILY_TESTS_CODE, DAILY_TESTS_STATUS } from "../packages/shared/src/api/daily-tests";
-import { LIVE_SESSION_MINUTES, LIVE_VOICE_BASE_CREDITS, LIVE_VOICE_BLOCK_MINUTES, LIVE_VOICE_CREDITS_PER_BLOCK, LIVE_VOICE_MAX_CREDITS, MAX_LIVE_EVENTS } from "../packages/shared/src/api/examiner-live";
+import { LIVE_MIN_START_SECONDS, LIVE_MINUTES_CODE, LIVE_MINUTES_STATUS, LIVE_SESSION_MINUTES, LIVE_VOICE_BASE_CREDITS, LIVE_VOICE_BLOCK_MINUTES, LIVE_VOICE_CREDITS_PER_BLOCK, LIVE_VOICE_MAX_CREDITS, MAX_LIVE_EVENTS } from "../packages/shared/src/api/examiner-live";
 import { MIN_UPGRADE_MINOR, billingErrorCodes, billingErrorStatus, billingEventActions, packSwitchQuote, packUpgradeQuote } from "../packages/shared/src/api/billing";
 import { BILLING_EVENT_ACTIONS, MIN_UPGRADE_MINOR as EDGE_MIN_UPGRADE, packSwitchQuote as edgeSwitchQuote, packUpgradeQuote as edgeQuote } from "../supabase/functions/_shared/billing_events";
 
@@ -78,6 +78,9 @@ describe("frontend ↔ Edge Function contract", () => {
     expect(Number(edge.match(/LIVE_VOICE_BASE_CREDITS = (\d+)/)?.[1])).toBe(LIVE_VOICE_BASE_CREDITS);
     expect(Number(edge.match(/LIVE_VOICE_BLOCK_MINUTES = (\d+)/)?.[1])).toBe(LIVE_VOICE_BLOCK_MINUTES);
     expect(Number(edge.match(/LIVE_VOICE_CREDITS_PER_BLOCK = (\d+)/)?.[1])).toBe(LIVE_VOICE_CREDITS_PER_BLOCK);
+    expect(Number(edge.match(/LIVE_MIN_START_SECONDS = (\d+)/)?.[1])).toBe(LIVE_MIN_START_SECONDS);
+    const errs = read("supabase/functions/_shared/errors.ts");
+    expect(Number(errs.match(new RegExp(`new HttpError\\((\\d{3}), "${LIVE_MINUTES_CODE}"`))?.[1])).toBe(LIVE_MINUTES_STATUS);
     for (const reason of ["completed", "student_ended", "connection_lost", "expired"]) expect(edge).toContain(`"${reason}"`);
   });
 

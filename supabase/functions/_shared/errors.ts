@@ -17,6 +17,8 @@ export type ErrorCode =
   | "feature_not_in_plan"
   // Daily full tests (M10-C1): see packages/shared/src/api/daily-tests.ts.
   | "daily_tests_reached"
+  // Live voice examiner monthly minutes: see packages/shared/src/api/examiner-live.ts.
+  | "live_minutes_used"
   // Billing (M9-C2): see packages/shared/src/api/billing.ts.
   | "price_not_available"
   | "already_subscribed"
@@ -71,6 +73,9 @@ export const errors = {
   // M10-C1. Status matches DAILY_TESTS_STATUS in packages/shared/src/api/daily-tests.ts.
   dailyTestsReached: (msg = "You have used today's new full tests") =>
     new HttpError(429, "daily_tests_reached", msg),
+  // Live voice monthly minutes. Status matches LIVE_MINUTES_STATUS in packages/shared/src/api/examiner-live.ts.
+  liveMinutesUsed: (msg = "You have used this month's live examiner minutes", details?: unknown) =>
+    new HttpError(429, "live_minutes_used", msg, details),
   // M9-C2. Statuses match billingErrorStatus in packages/shared/src/api/billing.ts.
   priceNotAvailable: (msg = "This option isn't available in your country") =>
     new HttpError(422, "price_not_available", msg),

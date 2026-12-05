@@ -32,6 +32,11 @@ export const planCountFields: { title: string; note: string; fields: { key: Plan
     note: "New full tests a student can start each day in every section (Reading, Listening, Writing, Speaking), in their time zone. 0 = the monthly allowances above apply instead.",
     fields: [{ key: "daily_full_tests", label: "Per section, per day", hint: "Gold 2, Platinum 4" }],
   },
+  {
+    title: "Live voice examiner",
+    note: "Minutes of the live AI voice examiner a student can use each month (resets on the 1st, UTC). A full test takes about 12. Needs the voice examiner feature. 0 = none.",
+    fields: [{ key: "live_voice_minutes", label: "Minutes per month", hint: "Platinum 120" }],
+  },
 ];
 
 export const planFeatureLabels: Record<PlanFeature, string> = {
@@ -151,6 +156,7 @@ const fieldLabels: Record<string, string> = {
   practice_sessions: "practice sessions",
   mock_tests: "mock tests",
   daily_full_tests: "daily full tests",
+  live_voice_minutes: "live voice minutes",
   ocr: "OCR",
   premium_voice: "voice examiner",
   detailed_feedback: "detailed feedback",

@@ -33,6 +33,7 @@ import { scoreSpeaking } from "@/lib/speaking/api";
 import {
   ANSWER_WAIT_SECONDS,
   audioMessage,
+  audioStreamEndMessage,
   bytesToBase64,
   controlMessage,
   LIVE_ANSWERS,
@@ -43,6 +44,7 @@ import {
   type LivePart,
   livePlanStep,
   liveSocketUrl,
+  micGoesToExaminer,
   SpeechStart,
   LONG_TURN_SECONDS,
   parseServerMessage,
@@ -111,6 +113,8 @@ function LiveExaminerScreens({ userId, wsHost, credits, usage, stage, setStage }
   const sessionId = useRef<string>("");
   const partRef = useRef<LivePart>(1);
   const floorRef = useRef<Floor>("examiner");
+  /** Is the microphone being sent to the examiner (an audioStreamEnd is due when it stops)? */
+  const micOpen = useRef(false);
   const part2Step = useRef<"intro" | "prep_over" | null>(null);
   /**
    * Which stage each examiner turn belongs to: goToPart moves `partStage` on, and a turn begun before
@@ -555,6 +559,13 @@ function LiveExaminerScreens({ userId, wsHost, credits, usage, stage, setStage }
     const node = ctx.createScriptProcessor(4096, 1, 1);
     node.onaudioprocess = (e) => {
       if (!streaming.current || ws.current?.readyState !== WebSocket.OPEN) return;
+      const out = playCtx.current;
+      if (!micGoesToExaminer(floorRef.current, !!out && playAt.current > out.currentTime)) {
+        if (micOpen.current) ws.current.send(audioStreamEndMessage());
+        micOpen.current = false;
+        return;
+      }
+      micOpen.current = true;
       const pcm = toPcm16(e.inputBuffer.getChannelData(0), ctx.sampleRate);
       ws.current.send(audioMessage(bytesToBase64(new Uint8Array(pcm.buffer))));
     };

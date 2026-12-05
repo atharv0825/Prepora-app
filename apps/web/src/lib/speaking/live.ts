@@ -80,6 +80,17 @@ export function liveSocketUrl(token: string, host: string = LIVE_HOST): string {
 export const setupMessage = (model: string) => JSON.stringify({ setup: { model: `models/${model}` } });
 export const controlMessage = (text: string) => JSON.stringify({ clientContent: { turns: [{ role: "user", parts: [{ text }] }], turnComplete: true } });
 export const audioMessage = (base64: string) => JSON.stringify({ realtimeInput: { audio: { data: base64, mimeType: `audio/pcm;rate=${MIC_RATE}` } } });
+/** The microphone pauses (Gemini flushes what it has); the next audioMessage reopens it. */
+export const audioStreamEndMessage = () => JSON.stringify({ realtimeInput: { audioStreamEnd: true } });
+
+/**
+ * Is the microphone sent to the examiner now? Only while the student has the floor in Parts 1
+ * and 3 and the question has finished playing. Gemini bills every second of audio it hears, so
+ * nothing is sent while the examiner speaks (or its voice echoes back) or waits for its next turn.
+ */
+export function micGoesToExaminer(floor: "examiner" | "student" | "prep" | "long_turn", examinerPlaying: boolean): boolean {
+  return floor === "student" && !examinerPlaying;
+}
 
 export type ServerEvent = {
   setupComplete: boolean;

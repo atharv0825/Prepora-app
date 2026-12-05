@@ -32,18 +32,18 @@ select is(public.live_voice_seconds_used('e1000000-0000-0000-0000-000000000001')
 -- Times are relative to the start of this month (UTC), so the test works on any day.
 create temp table m as select (public.allowance_period_start()::timestamp at time zone 'UTC') as p;
 insert into public.speaking_sessions (user_id, mode, live_started_at, live_ended_at, live_max_seconds)
-select 'e1000000-0000-0000-0000-000000000001', 'full_test', p, p + interval '12 minutes', 1200 from m   -- 720 s
+select 'e1000000-0000-0000-0000-000000000001'::uuid, 'full_test'::public.speaking_session_mode, p, p + interval '12 minutes', 1200 from m   -- 720 s
 union all
-select 'e1000000-0000-0000-0000-000000000001', 'full_test', p, p + interval '30 minutes', 600 from m    -- ran on: capped at 600 s
+select 'e1000000-0000-0000-0000-000000000001'::uuid, 'full_test'::public.speaking_session_mode, p, p + interval '30 minutes', 600 from m    -- ran on: capped at 600 s
 union all
-select 'e1000000-0000-0000-0000-000000000001', 'full_test', p - interval '1 day', p - interval '1 day' + interval '15 minutes', 1200 from m; -- last month
+select 'e1000000-0000-0000-0000-000000000001'::uuid, 'full_test'::public.speaking_session_mode, p - interval '1 day', p - interval '1 day' + interval '15 minutes', 1200 from m; -- last month
 
 select is(public.live_voice_seconds_used('e1000000-0000-0000-0000-000000000001'), 1320,
   'this month only, each session capped at its allowed length (720 + 600)');
 
 -- A session that never stopped counts up to its allowed length.
 insert into public.speaking_sessions (user_id, mode, live_started_at, live_max_seconds)
-select 'e1000000-0000-0000-0000-000000000001', 'full_test', p, 300 from m;
+select 'e1000000-0000-0000-0000-000000000001'::uuid, 'full_test'::public.speaking_session_mode, p, 300 from m;
 select ok(public.live_voice_seconds_used('e1000000-0000-0000-0000-000000000001') between 1320 and 1620,
   'a session still running counts at most its allowed 300 s');
 

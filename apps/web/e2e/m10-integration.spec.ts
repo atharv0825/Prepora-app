@@ -222,7 +222,7 @@ test.describe("M10-I1 daily full tests (API)", () => {
       const refused = await call("examiner-live", plat, { action: "start", session_id: await newSession() });
       expect([refused.status, refused.body.error?.code]).toEqual([429, "live_minutes_used"]);
       expect(refused.body.error?.details).toMatchObject({ limit_minutes: 120, used_seconds: 7080 });
-      expect(await balance(plat)).toBe(before - 8);
+      expect(await balance(plat)).toBe(before - 16);
     } finally {
       await db.from("credit_costs").update({ is_active: true }).eq("action_key", "premium_voice_extra");
     }

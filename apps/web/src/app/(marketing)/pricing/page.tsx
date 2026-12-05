@@ -58,7 +58,7 @@ export default async function PricingPage() {
                     </li>
                   )}
                   {SECTION_TESTS[p.id] && <li>{TEST_STYLE}</li>}
-                  {p.limits.daily_full_tests > 0 && <li>Speaking scored by an AI examiner</li>}
+                  {p.limits.daily_full_tests > 0 && <li>Band scores and feedback for Reading, Listening, Writing & Speaking</li>}
                   <li>{p.limits.mock_tests > 0 ? `${p.limits.mock_tests} full mock tests a week` : "No full mock tests"}</li>
                   {p.limits.ocr && <li>Handwritten essays from a photo</li>}
                   {p.limits.premium_voice && (

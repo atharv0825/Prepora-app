@@ -141,7 +141,7 @@ export function PlanPicker({
                   </Feature>
                 )}
                 {SECTION_TESTS[p.id] && <Feature>{TEST_STYLE}</Feature>}
-                {p.limits.daily_full_tests > 0 && <Feature>Speaking scored by an AI examiner</Feature>}
+                {p.limits.daily_full_tests > 0 && <Feature>Band scores and feedback for Reading, Listening, Writing & Speaking</Feature>}
                 <Feature>{p.limits.mock_tests > 0 ? `${p.limits.mock_tests} full mock tests a week` : "No full mock tests"}</Feature>
                 {p.limits.ocr && <Feature>Handwritten essays from a photo</Feature>}
                 {p.limits.premium_voice && (

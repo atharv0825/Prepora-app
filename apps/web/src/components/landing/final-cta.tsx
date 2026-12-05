@@ -10,7 +10,7 @@ export function FinalCta() {
       {/* Background video under a light-green wash so the headline stays readable. */}
       <div aria-hidden className="pointer-events-none absolute inset-0">
         <LoopVideo src="/videos/dream-uni.mp4" className="size-full" />
-        <div className="absolute inset-0 bg-background/70" />
+        <div className="absolute inset-0 bg-background/50" />
       </div>
       <div className="container-page relative flex flex-col items-center gap-8 py-24 text-center sm:py-32">
         <h2 className="max-w-3xl text-display">

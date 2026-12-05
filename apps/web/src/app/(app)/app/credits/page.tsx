@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { LiveVoiceUsage } from "@prepora/shared/api/examiner-live";
 import { AllowanceList, BalanceCard, BucketList, CreditsUnavailable, HistoryList } from "@/components/credits/credits-usage";
-import { fetchLedger, historyRows, liveSessionMinutes } from "@/lib/credits";
+import { fetchLedger, historyRows, liveExtraMinutes, liveSessionMinutes } from "@/lib/credits";
 import { validTimeZone } from "@/lib/onboarding";
 import { createClient } from "@/lib/supabase/server";
 import { getAccount, getCreditCosts, getMyCredits } from "@/lib/supabase/session";
@@ -27,7 +27,7 @@ export default async function CreditsPage() {
     // Live voice examiner sessions, so their history rows say how many minutes they ran.
     supabase
       .from("speaking_sessions")
-      .select("live_reservation_id, live_started_at, live_ended_at, live_max_seconds")
+      .select("live_reservation_id, live_started_at, live_ended_at, live_max_seconds, live_extra")
       .not("live_reservation_id", "is", null)
       .order("live_started_at", { ascending: false })
       .limit(100)
@@ -46,7 +46,7 @@ export default async function CreditsPage() {
           <div className="cu-row">
             <BalanceCard credits={credits} />
             <BucketList credits={credits} timeZone={timeZone} />
-            <AllowanceList credits={credits} live={live} />
+            <AllowanceList credits={credits} live={live} extraMinutes={liveExtraMinutes(liveSessions, credits.period_start)} />
           </div>
           <HistoryList rows={ledger ? historyRows(ledger, costs, liveSessionMinutes(liveSessions)) : []} timeZone={timeZone} />
         </>

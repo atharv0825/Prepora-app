@@ -172,15 +172,39 @@ export function historyRows(entries: readonly LedgerEntry[], costs: CreditCosts,
 }
 
 /** Live voice examiner sessions that have stopped, by reservation: the minutes each ran (rounded up, at most its allowed length). */
-export type LiveSessionRow = { live_reservation_id: string | null; live_started_at: string | null; live_ended_at: string | null; live_max_seconds: number | null };
+export type LiveSessionRow = {
+  live_reservation_id: string | null;
+  live_started_at: string | null;
+  live_ended_at: string | null;
+  live_max_seconds: number | null;
+  live_extra?: boolean;
+};
+
+/** Seconds a stopped live session ran, at most its allowed length; null while it's running. */
+function liveSessionSeconds(s: LiveSessionRow): number | null {
+  if (!s.live_started_at || !s.live_ended_at) return null;
+  return Math.min(s.live_max_seconds ?? 1200, Math.max(0, (Date.parse(s.live_ended_at) - Date.parse(s.live_started_at)) / 1000));
+}
+
 export function liveSessionMinutes(sessions: readonly LiveSessionRow[]): Map<string, number> {
   const out = new Map<string, number>();
   for (const s of sessions) {
-    if (!s.live_reservation_id || !s.live_started_at || !s.live_ended_at) continue;
-    const seconds = Math.min(s.live_max_seconds ?? 1200, Math.max(0, (Date.parse(s.live_ended_at) - Date.parse(s.live_started_at)) / 1000));
+    const seconds = liveSessionSeconds(s);
+    if (!s.live_reservation_id || seconds === null) continue;
     out.set(s.live_reservation_id, Math.ceil(seconds / 60));
   }
   return out;
+}
+
+/** Extra live minutes (paid with credits) used since `periodStart` (YYYY-MM-DD, UTC): stopped sessions, rounded up. */
+export function liveExtraMinutes(sessions: readonly LiveSessionRow[], periodStart: string): number {
+  const from = Date.parse(`${periodStart}T00:00:00Z`);
+  let seconds = 0;
+  for (const s of sessions) {
+    if (!s.live_extra || !s.live_started_at || Date.parse(s.live_started_at) < from) continue;
+    seconds += liveSessionSeconds(s) ?? 0;
+  }
+  return Math.ceil(seconds / 60);
 }
 
 function historyLabel(e: LedgerEntry, costs: CreditCosts): string {

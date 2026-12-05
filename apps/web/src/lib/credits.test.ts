@@ -8,6 +8,7 @@ import {
   creditsText,
   expiryText,
   historyRows,
+  liveExtraMinutes,
   liveSessionMinutes,
   meterPercent,
   nextExpiry,
@@ -222,5 +223,22 @@ describe("historyRows", () => {
       live,
     );
     expect(rows.map((r) => r.label)).toEqual(["Live AI voice examiner, by time", "Refund: Live AI voice examiner, by time", "Live AI voice examiner, by time · 13 min"]);
+  });
+
+  it("adds up this month's extra live minutes (stopped extra sessions only)", () => {
+    const row = (start: string, end: string | null, extra: boolean) => ({ live_reservation_id: "r", live_started_at: start, live_ended_at: end, live_max_seconds: 1200, live_extra: extra });
+    expect(
+      liveExtraMinutes(
+        [
+          row("2026-12-03T10:00:00Z", "2026-12-03T10:12:30Z", true), // 750 s
+          row("2026-12-04T10:00:00Z", "2026-12-04T10:05:00Z", true), // 300 s
+          row("2026-12-04T11:00:00Z", "2026-12-04T11:10:00Z", false), // included: not counted
+          row("2026-11-30T10:00:00Z", "2026-11-30T10:10:00Z", true), // last month
+          row("2026-12-05T10:00:00Z", null, true), // still running
+        ],
+        "2026-12-01",
+      ),
+    ).toBe(18);
+    expect(liveExtraMinutes([], "2026-12-01")).toBe(0);
   });
 });

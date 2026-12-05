@@ -7,7 +7,6 @@ import { cn } from "cn";
 import { Button, buttonVariants } from "@prepora/ui/components/button";
 import type { OcrWritingResponse } from "@prepora/shared/api/ocr-writing";
 import { CostConfirm } from "@/components/credits/cost-confirm";
-import { CreditTag } from "@/components/credits/credit-tag";
 import { useCredits } from "@/components/credits/credits-provider";
 import { planAllows } from "@/lib/reading";
 import { routes } from "@/lib/routes";
@@ -93,7 +92,7 @@ export function PhotoFlow({
       }
       // Credit refusals open their own dialog (run); say something for the rest.
       if (!["insufficient_credits", "daily_cap_reached", "feature_not_in_plan"].includes(result.error.code)) {
-        setError(`We couldn't read your photos: ${result.error.message} Your credit is refunded if it was spent; try again.`);
+        setError(`We couldn't read your photos: ${result.error.message} Nothing was charged; try again.`);
       }
     } catch (err) {
       setError(err instanceof PhotoError ? err.message : "Something went wrong with your photos. Try again.");
@@ -186,10 +185,11 @@ export function PhotoFlow({
           actionKey="ocr"
           description="Reading your handwriting (photo upload)"
           confirmLabel="Read my handwriting"
+          quiet="Read your handwriting?"
           onConfirm={() => void read()}
           trigger={
             <Button className="self-start">
-              Read my handwriting <CreditTag actionKey="ocr" />
+              Read my handwriting
             </Button>
           }
         />

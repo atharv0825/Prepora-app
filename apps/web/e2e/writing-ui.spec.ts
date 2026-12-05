@@ -183,7 +183,7 @@ test("F1: over time — the clock counts up and nothing is sent by itself", asyn
   await expect(page.getByTestId("answer")).toHaveValue(/Dear neighbour/);
 });
 
-test("F3: Gold — confirm 4 credits, progress, then the saved full feedback with inline corrections", async ({ page, context, baseURL }) => {
+test("F3: Gold — confirm (no credits shown), progress, then the saved full feedback with inline corrections", async ({ page, context, baseURL }) => {
   test.skip(!aiReady, NEEDS_AI);
   test.setTimeout(180_000);
   await student(context, baseURL!, "Gil Gold", "gold");
@@ -191,7 +191,8 @@ test("F3: Gold — confirm 4 credits, progress, then the saved full feedback wit
   await typeAnswer(page, MOCK_TASK2_ESSAY);
   await page.getByRole("button", { name: "Get my band score" }).click();
   const dialog = page.getByRole("dialog");
-  await expect(dialog.getByRole("heading")).toHaveText("This costs 4 credits");
+  await expect(dialog.getByRole("heading")).toHaveText("Score your answer?");
+  await expect(dialog).not.toContainText("credit");
   await expect(dialog).toContainText("Band per criterion, corrections and a model answer");
   await dialog.getByRole("button", { name: "Score my answer" }).click();
   await expect(page.getByTestId("scoring-progress")).toBeVisible();
@@ -320,7 +321,7 @@ test("F2: photo upload — locked on Free; Gold reads a photo into the editor; Q
   await page.getByTestId("photo-input").setInputFiles({ name: "page1.jpg", mimeType: "image/jpeg", buffer: Buffer.from(jpeg) });
   await expect(page.getByRole("img", { name: "Page 1" })).toBeVisible();
   await page.getByRole("button", { name: "Read my handwriting" }).click();
-  await expect(page.getByRole("dialog").getByRole("heading")).toHaveText("This costs 1 credit");
+  await expect(page.getByRole("dialog").getByRole("heading")).toHaveText("Read your handwriting?");
   await page.getByRole("dialog").getByRole("button", { name: "Read my handwriting" }).click();
   await expect(page.getByTestId("answer")).not.toHaveValue("", { timeout: 90_000 });
   await expect(page.getByRole("status").filter({ hasText: "Text read from your photos" })).toBeVisible();

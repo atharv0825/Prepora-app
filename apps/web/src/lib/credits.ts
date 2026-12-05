@@ -238,7 +238,7 @@ export type CreditCheck =
 export const SECTION_TESTS: Record<string, string> = { gold: "30+ tests in each section", platinum: "50+ tests in each section" };
 
 /** Pricing text for paid plans: what the tests are like. */
-export const TEST_STYLE = "IELTS-style tests on many different topics, just like the real exam";
+export const TEST_STYLE = "IELTS-style tests on many different topics";
 
 /** The actions the daily credit cap covers: Speaking only (public.daily_capped_action). */
 export const DAILY_CAPPED_ACTIONS: readonly string[] = ["speaking_p1", "speaking_p2", "speaking_p3", "premium_voice", "premium_voice_extra"];

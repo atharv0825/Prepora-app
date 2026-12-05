@@ -30,7 +30,7 @@ const plans = [
     features: [
       "100 AI credits a month",
       "30+ tests in each section",
-      "IELTS-style tests on many different topics, just like the real exam",
+      "IELTS-style tests on many different topics",
       "Speaking scored by an AI examiner",
       "Detailed feedback and model answers",
       "Photo upload for handwritten writing",
@@ -46,7 +46,7 @@ const plans = [
     features: [
       "220 AI credits a month",
       "50+ tests in each section",
-      "IELTS-style tests on many different topics, just like the real exam",
+      "IELTS-style tests on many different topics",
       "Speaking scored by an AI examiner",
       "Real AI voice examiner for Speaking",
       "4 full mock tests a week",

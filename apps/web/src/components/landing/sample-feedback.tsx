@@ -17,7 +17,7 @@ const corrections = [
 /** Realistic feedback card: overall band, criteria bars, corrections (design doc §4). */
 export function SampleFeedback() {
   return (
-    <section className="container-page py-20 sm:py-28">
+    <section className="container-page pt-12 pb-20 sm:pt-16 sm:pb-28">
       <div className="grid items-center gap-12 lg:grid-cols-[1fr_1.1fr]">
         <Reveal className="max-w-lg">
           <p className="text-eyebrow text-muted-foreground uppercase">Feedback</p>

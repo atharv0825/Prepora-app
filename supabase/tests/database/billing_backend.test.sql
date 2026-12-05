@@ -71,12 +71,12 @@ select is(pg_temp.ev('razorpay', 'e2', '{"action":"payment_completed"}') ->> 're
 select pg_temp.ev('razorpay', 'e2b', jsonb_build_object('action', 'payment_completed', 'subscription_id', 'sub_1', 'payment_id', 'pay_1', 'price_id', 'in_gold_month'));
 select is(pg_temp.credits('d0000000-0000-0000-0000-000000000001', 'monthly'), 108::bigint, 'the same payment in another event grants nothing more');
 
--- Upgrade Gold → Platinum: at once, plus the 120-credit difference for this period.
+-- Upgrade Gold → Platinum: at once, plus the 160-credit difference for this period.
 select pg_temp.ev('razorpay', 'e3', '{"action":"subscription_updated","subscription_id":"sub_1","price_id":"in_platinum_month"}');
 select is(pg_temp.plan('d0000000-0000-0000-0000-000000000001'), 'platinum', 'upgrade: Platinum at once');
-select is(pg_temp.credits('d0000000-0000-0000-0000-000000000001', 'monthly'), 228::bigint, 'upgrade: +120 credits now');
+select is(pg_temp.credits('d0000000-0000-0000-0000-000000000001', 'monthly'), 268::bigint, 'upgrade: +160 credits now');
 select pg_temp.ev('razorpay', 'e3b', '{"action":"subscription_updated","subscription_id":"sub_1","price_id":"in_platinum_month"}');
-select is(pg_temp.credits('d0000000-0000-0000-0000-000000000001', 'monthly'), 228::bigint, 'the upgrade credit is given once');
+select is(pg_temp.credits('d0000000-0000-0000-0000-000000000001', 'monthly'), 268::bigint, 'the upgrade credit is given once');
 
 -- Downgrade Platinum → Gold: booked for the period end.
 select is(pg_temp.ev('razorpay', 'e4', '{"action":"subscription_updated","subscription_id":"sub_1","price_id":"in_gold_month"}') ->> 'result',

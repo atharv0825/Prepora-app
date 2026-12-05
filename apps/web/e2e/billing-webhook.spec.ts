@@ -214,12 +214,12 @@ test("Paddle monthly: buy, renew, upgrade, downgrade, failed payment, cancel, du
   await paddle("transaction.completed", paid(2, start + 30 * DAY));
   expect(await credits(u, "monthly")).toBe(200);
 
-  // Upgrade: Platinum at once, with extra credits for the days left (most of this period: ≤ 120).
+  // Upgrade: Platinum at once, with extra credits for the days left (most of this period: ≤ 160).
   await paddle("subscription.updated", updated("sa_platinum_month"));
   expect(await plan(u)).toBe("platinum");
   const afterUpgrade = await credits(u, "monthly");
   expect(afterUpgrade).toBeGreaterThan(200);
-  expect(afterUpgrade).toBeLessThanOrEqual(320);
+  expect(afterUpgrade).toBeLessThanOrEqual(360);
 
   // Downgrade: stays Platinum until the period ends.
   await paddle("subscription.updated", updated("sa_gold_month"));

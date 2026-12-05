@@ -19,7 +19,7 @@ select pg_temp.ev('r1', '{"action":"payment_completed","user_id":"b7000000-0000-
 select is(pg_temp.ev('r2', '{"action":"subscription_replaced","user_id":"b7000000-0000-0000-0000-000000000001","price_id":"in_platinum_month","subscription_id":"sub_NEW1","replaces":"sub_OLD1","payment_id":"pay_auth1","amount_minor":30000,"currency":"INR"}') ->> 'result',
   'replacement_booked', 'the new subscription is booked');
 select is((select plan::text from public.profiles where id = 'b7000000-0000-0000-0000-000000000001'), 'platinum', 'upgrade: Platinum at once');
-select is(pg_temp.monthly('b7000000-0000-0000-0000-000000000001'), 228::bigint, 'upgrade: +120 credits now (8 Free + 100 Gold + 120)');
+select is(pg_temp.monthly('b7000000-0000-0000-0000-000000000001'), 268::bigint, 'upgrade: +160 credits now (8 Free + 100 Gold + 160)');
 select is((select replaced_by_provider_id from public.subscriptions where provider_subscription_id = 'sub_OLD1'), 'sub_NEW1', 'the old one points at the new one');
 select is((select cancel_at_period_end from public.subscriptions where provider_subscription_id = 'sub_OLD1'), false, 'the old one runs to its end (no gap before the new one)');
 select is((select amount_minor from public.billing_grants where provider_payment_id = 'pay_auth1'), 30000, 'the upfront difference is recorded as revenue');
@@ -35,7 +35,7 @@ select pg_temp.ev('d1', '{"action":"payment_completed","user_id":"b7000000-0000-
 select pg_temp.ev('d2', '{"action":"subscription_replaced","user_id":"b7000000-0000-0000-0000-000000000002","price_id":"in_gold_month","subscription_id":"sub_NEW2","replaces":"sub_OLD2"}');
 select is((select plan::text from public.profiles where id = 'b7000000-0000-0000-0000-000000000002'), 'platinum', 'downgrade: Platinum until the period ends');
 select is((select scheduled_price_id from public.subscriptions where provider_subscription_id = 'sub_OLD2'), 'in_gold_month', 'downgrade: Gold is booked');
-select is(pg_temp.monthly('b7000000-0000-0000-0000-000000000002'), 228::bigint, 'downgrade: no credits change now');
+select is(pg_temp.monthly('b7000000-0000-0000-0000-000000000002'), 268::bigint, 'downgrade: no credits change now');
 
 select throws_ok($$ select pg_temp.ev('d3', '{"action":"subscription_replaced","user_id":"b7000000-0000-0000-0000-000000000002","price_id":"in_gold_month","subscription_id":"sub_X","replaces":"sub_nobody"}') $$,
   'P0002', null, 'replacing an unknown subscription is an error (the provider retries)');

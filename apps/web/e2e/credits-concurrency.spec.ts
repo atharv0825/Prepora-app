@@ -56,7 +56,7 @@ test.describe("credits under concurrency", () => {
   });
 
   test("parallel spends never overdraw the balance", async () => {
-    // Platinum: cap 60, so only the 18-credit balance limits. 18 / 6 = exactly 3 spends.
+    // Platinum: cap 90, so only the 18-credit balance limits. 18 / 6 = exactly 3 spends.
     const user = await newUser("platinum");
     const results = await spendMany(user.id, "speaking_p3");
 

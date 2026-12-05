@@ -27,8 +27,8 @@ export const LIVE_COST_USD_PER_MINUTE = 0.011;
 /** Least live time left this month to start a session (copy of packages/shared LIVE_MIN_START_SECONDS). */
 export const LIVE_MIN_START_SECONDS = 180;
 
-export const LIVE_VOICE_BASE_CREDITS = 3;
-export const LIVE_VOICE_CREDITS_PER_BLOCK = 3;
+export const LIVE_VOICE_BASE_CREDITS = 4;
+export const LIVE_VOICE_CREDITS_PER_BLOCK = 4;
 export const LIVE_VOICE_BLOCK_MINUTES = 3;
 
 /** Extra minutes (the month's included ones used) cost this many times the usual rate. */

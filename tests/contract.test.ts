@@ -86,8 +86,8 @@ describe("frontend ↔ Edge Function contract", () => {
   });
 
   it("voice examiner by time (M10) matches the SQL: live_voice_credits and the premium_voice hold", () => {
-    // The latest migration that defines it (3 + 3 per block since 2027-01).
-    const sql = read("supabase/migrations/20270104090000_live_voice_three_credits_per_block.sql");
+    // The latest migration that defines it (4 + 4 per block since 2027-01).
+    const sql = read("supabase/migrations/20270104090000_live_voice_four_credits_per_block.sql");
     const blocks = (LIVE_VOICE_MAX_CREDITS - LIVE_VOICE_BASE_CREDITS) / LIVE_VOICE_CREDITS_PER_BLOCK;
     expect(sql).toContain(`select ${LIVE_VOICE_BASE_CREDITS} + ${LIVE_VOICE_CREDITS_PER_BLOCK} * least(${blocks}, greatest(1, ceil(least(greatest(coalesce(p_seconds, 0), 0), ${LIVE_SESSION_MINUTES * 60}) / ${LIVE_VOICE_BLOCK_MINUTES * 60}.0)`);
     expect(sql).toMatch(new RegExp(`set credits = ${LIVE_VOICE_MAX_CREDITS},`));
@@ -97,7 +97,7 @@ describe("frontend ↔ Edge Function contract", () => {
     const sql = read("supabase/migrations/20270101090000_live_voice_extra_minutes.sql");
     expect(sql).toContain(`select public.live_voice_credits(p_seconds) * case when coalesce(p_extra, false) then ${LIVE_VOICE_EXTRA_MULTIPLIER} else 1 end;`);
     // The hold: set by the latest pricing migration.
-    const hold = read("supabase/migrations/20270104090000_live_voice_three_credits_per_block.sql");
+    const hold = read("supabase/migrations/20270104090000_live_voice_four_credits_per_block.sql");
     expect(hold).toMatch(new RegExp(`set credits = ${LIVE_VOICE_EXTRA_MAX_CREDITS}\\nwhere action_key = 'premium_voice_extra'`));
   });
 

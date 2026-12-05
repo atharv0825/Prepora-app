@@ -12,8 +12,8 @@ select ok((select bool_and(is_active) from public.plans), 'all plans active');
 select results_eq(
   $$ select id::text, (limits->>'monthly_credits')::int, (limits->>'welcome_credits')::int, (limits->>'daily_credit_cap')::int
      from public.plans order by id $$,
-  $$ values ('free', 8, 10, 8), ('gold', 100, 0, 40), ('platinum', 220, 0, 60) $$,
-  'credits: Free 8 + 10 welcome (cap 8), Gold 100 (cap 40), Platinum 220 (cap 60)');
+  $$ values ('free', 8, 10, 8), ('gold', 100, 0, 40), ('platinum', 220, 0, 90) $$,
+  'credits: Free 8 + 10 welcome (cap 8), Gold 100 (cap 40), Platinum 220 (cap 90)');
 
 select results_eq(
   $$ select id::text, (limits->>'reading_tests')::int, (limits->>'listening_tests')::int,
@@ -43,7 +43,7 @@ select ok((select bool_and(is_active) from public.credit_costs), 'all actions ac
 
 select results_eq(
   $$ select action_key, credits from public.credit_costs order by action_key $$,
-  $$ values ('ocr', 1), ('premium_voice', 24), ('premium_voice_extra', 48), ('speaking_p1', 5), ('speaking_p2', 4), ('speaking_p3', 6),
+  $$ values ('ocr', 1), ('premium_voice', 32), ('premium_voice_extra', 64), ('speaking_p1', 5), ('speaking_p2', 4), ('speaking_p3', 6),
             ('writing_t1', 4), ('writing_t2', 4) $$,
   'credits per action (§2.5)');
 

@@ -119,7 +119,7 @@ test.describe("M10-I1 daily full tests (API)", () => {
     }
   });
 
-  test("Platinum: the voice examiner holds 24 credits and keeps them by time on stop", async () => {
+  test("Platinum: the voice examiner holds 32 credits and keeps them by time on stop", async () => {
     test.skip(!stubAi, "needs the ai-stub (E2E_AI=1) for the Gemini token");
     const plat = await student("E2E Voice Platinum", "platinum");
     const db = adminClient();
@@ -135,18 +135,21 @@ test.describe("M10-I1 daily full tests (API)", () => {
     await one({ part: 3, title: `E2E voice education ${stamp}`, parent_topic_id: card, questions: ["What makes a good teacher?"], status: "published" });
     const id = crypto.randomUUID();
     await adminClient().from("speaking_sessions").insert({ id, user_id: plat.id, mode: "full_test" });
+    // The sign-up credits (18) are less than the 32 hold.
+    const { error: grant } = await db.from("credit_buckets").insert({ user_id: plat.id, source: "admin", granted: 50, remaining: 50 });
+    if (grant) throw grant;
     const before = await balance(plat);
     const start = await call("examiner-live", plat, { action: "start", session_id: id });
     expect(start.status, JSON.stringify(start.body)).toBe(200);
-    expect(start.body.credits).toBe(24);
-    expect(await balance(plat)).toBe(before - 24);
+    expect(start.body.credits).toBe(32);
+    expect(await balance(plat)).toBe(before - 32);
 
     const ids = { session_id: id, reservation_id: start.body.reservation_id };
-    // Under 3 minutes: 3 + 3 × 1 block = 6 credits kept, 18 back.
+    // Under 3 minutes: 4 + 4 × 1 block = 8 credits kept, 24 back.
     const stop = await call("examiner-live", plat, { action: "stop", ...ids, reason: "student_ended" });
     expect(stop.status, JSON.stringify(stop.body)).toBe(200);
-    expect(stop.body).toMatchObject({ refunded: false, credits_charged: 6, credits_refunded: 18 });
-    expect(await balance(plat)).toBe(before - 6);
+    expect(stop.body).toMatchObject({ refunded: false, credits_charged: 8, credits_refunded: 24 });
+    expect(await balance(plat)).toBe(before - 8);
     // Once only; then the transcript can be saved.
     expect((await call("examiner-live", plat, { action: "stop", ...ids, reason: "student_ended" })).status).toBe(409);
     const fin = await call("examiner-live", plat, { action: "finish", ...ids, events: [{ type: "ended", reason: "student_ended", at_ms: 1000 }] });
@@ -192,23 +195,23 @@ test.describe("M10-I1 daily full tests (API)", () => {
       await db.from("speaking_sessions").insert({ id, user_id: plat.id, mode: "full_test" });
       return id;
     };
-    // Credits for an extra session (a top-up, say): the hold is 48.
+    // Credits for an extra session (a top-up, say): the hold is 64.
     const { error: gError } = await db.from("credit_buckets").insert({ user_id: plat.id, source: "topup", granted: 100, remaining: 100 });
     if (gError) throw gError;
     const before = await balance(plat);
 
-    // 2 included minutes left: an extra session, 20 minutes, holding 48 credits.
+    // 2 included minutes left: an extra session, 20 minutes, holding 64 credits.
     const extraId = await newSession();
     const extra = await call("examiner-live", plat, { action: "start", session_id: extraId });
     expect(extra.status, JSON.stringify(extra.body)).toBe(200);
-    expect([extra.body.extra, extra.body.max_seconds, extra.body.credits]).toEqual([true, 1200, 48]);
-    expect(await balance(plat)).toBe(before - 48);
+    expect([extra.body.extra, extra.body.max_seconds, extra.body.credits]).toEqual([true, 1200, 64]);
+    expect(await balance(plat)).toBe(before - 64);
     const { data: extraRow } = await db.from("speaking_sessions").select("live_extra").eq("id", extraId).single();
     expect(extraRow?.live_extra).toBe(true);
-    // Stopped at once: one block at the extra rate (6 + 6) is kept.
+    // Stopped at once: one block at the extra rate (8 + 8) is kept.
     const extraStop = await call("examiner-live", plat, { action: "stop", session_id: extraId, reservation_id: extra.body.reservation_id, reason: "student_ended" });
-    expect([extraStop.status, extraStop.body.credits_charged]).toEqual([200, 12]);
-    expect(await balance(plat)).toBe(before - 12);
+    expect([extraStop.status, extraStop.body.credits_charged]).toEqual([200, 16]);
+    expect(await balance(plat)).toBe(before - 16);
     // Extra sessions don't use the included minutes.
     const { data: usedNow } = await db.rpc("live_voice_seconds_used", { p_user_id: plat.id });
     expect(usedNow).toBe(7080);

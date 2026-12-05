@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { OPEN_GRAPH } from "@/lib/site";
+import { AppGlow } from "@/components/layout/app-glow";
 import { FinalCta } from "@/components/landing/final-cta";
 import { Hero } from "@/components/landing/hero";
 import { HowItWorks } from "@/components/landing/how-it-works";
@@ -23,13 +24,16 @@ export const metadata: Metadata = {
 
 export default function HomePage() {
   return (
-    <>
+    // The app's soft green glow behind every section except the two with background videos
+    // (hero, final CTA), which cover it. isolate: the glow sits above the body colour.
+    <div className="relative isolate flex flex-col">
+      <AppGlow strength={1.6} />
       <Hero />
       <ModulesGrid />
       <HowItWorks />
       <SampleFeedback />
       <Pricing />
       <FinalCta />
-    </>
+    </div>
   );
 }

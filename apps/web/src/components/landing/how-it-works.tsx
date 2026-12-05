@@ -12,7 +12,7 @@ const steps = [
 export function HowItWorks() {
   const anchor = routes.howItWorks.split("#")[1];
   return (
-    <section id={anchor} className="scroll-mt-16 bg-muted pt-20 pb-10 sm:pt-28 sm:pb-12">
+    <section id={anchor} className="scroll-mt-16 pt-20 pb-10 sm:pt-28 sm:pb-12">
       <div className="container-page grid items-center gap-14 lg:grid-cols-2 lg:gap-12">
         <div>
           <Reveal className="max-w-2xl">

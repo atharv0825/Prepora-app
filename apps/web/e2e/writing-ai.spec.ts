@@ -125,7 +125,7 @@ test.describe("Writing AI functions (API)", () => {
         expect(r.status).toBe(500);
       } else if (realAi || r.status === 402) {
         expect([r.status, r.body.error?.code]).toEqual([402, "insufficient_credits"]);
-        expect(r.body.error).toMatchObject({ details: { action_key: "writing_t2", credits: 4 } });
+        expect(r.body.error).toMatchObject({ details: { action_key: "writing_t2", credits: 1 } });
       } else {
         expect(r.status).toBe(500);
       }
@@ -168,7 +168,7 @@ test.describe("Writing AI functions (API)", () => {
     expect(summary.detail).toBe("summary");
     expect(summary).not.toHaveProperty("corrections");
     expect(summary).not.toHaveProperty("model_answer");
-    expect(await balance(free)).toBe(freeBefore - 4);
+    expect(await balance(free)).toBe(freeBefore - 1);
 
     // Saved with the plan's shape and the prompt version; the student reads only their own.
     const { data: rows } = await db

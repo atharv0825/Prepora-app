@@ -44,7 +44,7 @@ select is((select array_agg(credits order by credits) from public.prices where r
 select is((select amount_minor || ' ' || currency from public.prices where id = 'sa_gold_month'), '400 USD', 'Gold in South Asia: US$4');
 select is((select amount_minor || ' ' || currency from public.prices where id = 'sg_gold_month'), '800 USD', 'Singapore pays East Asia prices');
 select is((select amount_minor || ' ' || currency from public.prices where id = 'nz_platinum_month'), '2600 NZD', 'Platinum in New Zealand: NZ$26');
-select is((select credits from public.prices where id = 'sa_platinum_exam_pack'), 660, 'a Platinum exam pack grants 3 months of credits');
+select is((select credits from public.prices where id = 'sa_platinum_exam_pack'), 780, 'a Platinum exam pack grants 3 months of credits');
 
 -- ── Constraints ─────────────────────────────────────────────────────────────────────────────
 select throws_ok($$ insert into public.prices (id, kind, plan_id, region, credits, currency, amount_minor, provider)

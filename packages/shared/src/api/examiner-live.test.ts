@@ -76,9 +76,9 @@ describe("examiner-live (M10-C2)", () => {
   });
 
   it("charges extra minutes at twice the rate, and says how many minutes credits buy", () => {
-    expect([0, 180, 181, 720, 1200].map((s) => liveVoiceCredits(s, true))).toEqual([12, 12, 18, 30, 48]);
-    expect(liveVoiceCredits(720)).toBe(15);
-    // A 12-minute extra test: 30 credits for the examiner + 15 to score it = 45.
-    expect([0, 44, 45, 90, 180, 225].map((c) => liveExtraTestsFor(c, 15))).toEqual([0, 0, 1, 2, 4, 5]);
+    expect([0, 180, 181, 720, 1200].map((s) => liveVoiceCredits(s, true))).toEqual([16, 16, 24, 40, 64]);
+    expect(liveVoiceCredits(720)).toBe(20);
+    // A 12-minute extra test: 40 credits for the examiner + 15 to score it = 55.
+    expect([0, 54, 55, 110, 220, 275].map((c) => liveExtraTestsFor(c, 15))).toEqual([0, 0, 1, 2, 4, 5]);
   });
 });

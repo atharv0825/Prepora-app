@@ -2,6 +2,9 @@
 -- Runs as the owner (like the service role). Concurrency is M3-B7. Run: supabase test db
 begin;
 select plan(62);
+-- These checks were written with Writing at 4 credits (1 since 20270105090000); they test the
+-- engine, not the price, so the price is set back for this transaction.
+update public.credit_costs set credits = 4 where action_key in ('writing_t1', 'writing_t2');
 
 -- Three users: Free with a profile, Gold, and Free without a profile row (M1-B2 not built).
 -- Inserting into auth.users fires the sign-up grant.

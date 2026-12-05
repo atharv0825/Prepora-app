@@ -243,11 +243,11 @@ test("Paddle one-time: exam pack, then a refund", async () => {
     details: { totals: { grand_total: "2199", currency_code: "USD" } },
   });
   expect(await plan(u)).toBe("platinum");
-  expect(await credits(u, "exam_pack")).toBe(660);
+  expect(await credits(u, "exam_pack")).toBe(780);
 
   const adjustment = { action: "refund", transaction_id: txn, totals: { total: "2199", currency_code: "USD" } };
   await paddle("adjustment.created", { ...adjustment, status: "pending_approval" });
-  expect(await credits(u, "exam_pack")).toBe(660); // not approved yet
+  expect(await credits(u, "exam_pack")).toBe(780); // not approved yet
   await paddle("adjustment.updated", { ...adjustment, status: "approved" });
   expect(await credits(u, "exam_pack")).toBe(0);
 });

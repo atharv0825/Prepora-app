@@ -135,9 +135,9 @@ test("Settings: a Gold exam pack can be upgraded to Platinum for the days left",
   await expect(page.getByTestId("subscription-status")).toContainText("You can upgrade it for the days left");
   await page.getByTestId("upgrade-pack-to-platinum").click();
   const dialog = page.getByRole("dialog");
-  // Bought just now: almost all 90 days left, so nearly the full ₹900 difference and 360 credits.
+  // Bought just now: almost all 90 days left, so nearly the full ₹900 difference and 480 credits.
   await expect(dialog).toContainText("Upgrade your pack to Platinum?");
-  await expect(dialog).toContainText(/you pay ₹(899|900) once and get 360 extra credits/);
+  await expect(dialog).toContainText(/you pay ₹(899|900) once and get (479|480) extra credits/);
   await expect(page.getByTestId("confirm-pack-upgrade")).toHaveText(/Pay ₹(899|900)/);
   await dialog.getByRole("button", { name: "Not now" }).click();
 });

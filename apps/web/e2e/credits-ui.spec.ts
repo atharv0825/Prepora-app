@@ -62,7 +62,7 @@ test.describe("credits UI (signed in)", () => {
     const u = await signIn(context, baseURL!);
     // What an AI Edge Function does through withCredits (M3-B6): spend; on failure, refund.
     const db = adminClient();
-    const first = await db.rpc("spend_credits", { p_user_id: u.id, p_action_key: "writing_t2" });
+    const first = await db.rpc("spend_credits", { p_user_id: u.id, p_action_key: "writing_t2" }); // 1 credit
     const reservation = (first.data as { reservation_id: string }).reservation_id;
     await db.rpc("refund_credits", { p_reservation_id: reservation });
     // OCR is not in the Free plan: refused, so nothing changes.
@@ -79,8 +79,8 @@ test.describe("credits UI (signed in)", () => {
     const history = page.getByRole("region", { name: "History" }).getByRole("listitem");
     await expect(history).toHaveText([
       /Speaking Part 2 scored.*−4/,
-      /Refund: Writing Task 2 scored.*\+4/,
-      /Writing Task 2 scored.*−4/,
+      /Refund: Writing Task 2 scored.*\+1/,
+      /Writing Task 2 scored.*−1/,
       /Monthly credits added.*\+8/,
       /Welcome credits added.*\+10/,
     ]);

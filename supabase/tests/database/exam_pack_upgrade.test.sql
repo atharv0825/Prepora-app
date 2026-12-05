@@ -26,8 +26,8 @@ select is((select sum(remaining) from public.credit_buckets where user_id = 'a70
 select pg_temp.ev('u3', jsonb_build_object('action', 'payment_completed', 'user_id', 'a7000000-0000-0000-0000-000000000001',
   'price_id', 'in_platinum_exam_pack', 'order_id', 'order_V', 'payment_id', 'pay_V',
   'upgrade_of', (select id from public.subscriptions where provider_subscription_id = 'order_P'), 'upgrade_credits', '99999'));
-select is((select sum(remaining) from public.credit_buckets where user_id = 'a7000000-0000-0000-0000-000000000001' and source = 'exam_pack'), 1200::bigint,
-  'credits from metadata are capped at the new pack''s credits (660)');
+select is((select sum(remaining) from public.credit_buckets where user_id = 'a7000000-0000-0000-0000-000000000001' and source = 'exam_pack'), 1320::bigint,
+  'credits from metadata are capped at the new pack''s credits (780)');
 
 select * from finish();
 rollback;

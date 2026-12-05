@@ -90,8 +90,8 @@ Deno.test("voice examiner by time: 4 credits + 4 per started 3 minutes, 12 minut
   assertEquals([0, 1, 180, 181, 360, 720, 721, 840, 1200, 5000].map((s) => liveVoiceCredits(s)), [8, 8, 8, 12, 12, 20, 20, 20, 20, 20]);
 });
 
-Deno.test("extra minutes cost twice as much: 8 + 8 per started 3 minutes, 40 max", () => {
-  assertEquals([0, 180, 181, 720, 1200, 5000].map((s) => liveVoiceCredits(s, true)), [16, 16, 24, 40, 40, 40]);
+Deno.test("extra minutes cost more: 5 + 5 per started 3 minutes, 25 max", () => {
+  assertEquals([0, 180, 181, 720, 1200, 5000].map((s) => liveVoiceCredits(s, true)), [10, 10, 15, 25, 25, 25]);
 });
 
 Deno.test("stop takes a reason; finish no longer carries money", () => {

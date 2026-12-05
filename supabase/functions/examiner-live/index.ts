@@ -9,7 +9,7 @@
 //           failure after charging refunds. Monthly minutes: plans.limits.live_voice_minutes; the
 //           token expires when they run out (live_max_seconds, at most 12 minutes). With fewer than
 //           LIVE_MIN_START_SECONDS left the session runs on extra minutes instead: charged
-//           premium_voice_extra (twice the rate, any credits) for up to 12 minutes, live_extra set.
+//           premium_voice_extra (the extra rate, 5 + 5 per 3 minutes, any credits) for up to 12 minutes, live_extra set.
 //           If an admin turned premium_voice_extra off, it refuses (429 live_minutes_used).
 //   stop:   the moment the test ends (the page also sends it with keepalive when it closes).
 //           Stamps live_ended_at and charges the voice examiner by time: liveVoiceCredits(seconds

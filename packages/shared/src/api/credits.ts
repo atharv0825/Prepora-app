@@ -76,7 +76,7 @@ export const actionKeys = [
   "ocr",
   /** The live AI voice examiner for one Speaking test (M10-B3), Platinum only. */
   "premium_voice",
-  /** The same, on extra minutes once the month's included live minutes are used (twice the rate). */
+  /** The same, on extra minutes once the month's included live minutes are used (the extra rate). */
   "premium_voice_extra",
 ] as const;
 export type ActionKey = (typeof actionKeys)[number];

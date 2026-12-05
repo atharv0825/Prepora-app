@@ -178,7 +178,7 @@ test("the ladder: a monthly Gold plan can move to a 3-month pack, less the unuse
   await page.goto("/app/profile");
   await page.getByTestId("switch-to-gold-pack").click();
   // Bought just now: almost the whole ₹299 month comes off the ₹799 pack.
-  await expect(page.getByRole("dialog")).toContainText("Your monthly plan stops");
+  await expect(page.getByRole("dialog")).toContainText("your monthly plan stops");
   await expect(page.getByTestId("confirm-pack-switch")).toHaveText(/Pay ₹50[0-9]/);
   await expect(page.getByTestId("switch-to-platinum-pack")).toHaveCount(1);
 });

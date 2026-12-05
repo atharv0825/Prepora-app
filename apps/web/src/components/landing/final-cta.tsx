@@ -1,6 +1,7 @@
-import { WaitlistForm } from "../waitlist/waitlist-form";
+import { StartFreeCta } from "./start-free-cta";
+import { IeltsWord } from "./ielts-word";
 
-/** Full-width light-green band with the main waitlist form (design doc §4). Also the "Contact" anchor. */
+/** Full-width light-green band with the closing "Start free" (design doc §4). Also the "Contact" and "#waitlist" anchors. */
 export function FinalCta() {
   return (
     <section id="waitlist" className="mint relative scroll-mt-16 overflow-hidden">
@@ -11,10 +12,10 @@ export function FinalCta() {
           Your target band is <span className="text-accent-serif">closer</span> than you think.
         </h2>
         <p className="max-w-xl text-lead text-muted-foreground">
-          Join the waitlist for the free beta. We&apos;re opening in India, Nepal, Bangladesh and
-          Sri Lanka first.
+          Start practising for <IeltsWord /> today,
+          free.
         </p>
-        <WaitlistForm location="final_cta" className="mx-auto [&_p]:text-center" />
+        <StartFreeCta align="center" />
       </div>
     </section>
   );

@@ -10,6 +10,8 @@ import {
   micChunk,
   bytesToBase64,
   controlMessage,
+  askedNote,
+  contextMessage,
   liveAnswerPath,
   liveSocketUrl,
   parseServerMessage,
@@ -212,5 +214,18 @@ describe("the microphone goes to the examiner only during the answer", () => {
   it("the app opens and closes the answer (Gemini's own voice detection is off)", () => {
     expect(JSON.parse(activityStartMessage())).toEqual({ realtimeInput: { activityStart: {} } });
     expect(JSON.parse(activityEndMessage())).toEqual({ realtimeInput: { activityEnd: {} } });
+  });
+});
+
+describe("the examiner always knows what it has asked", () => {
+  it("lists the part's questions in order, the current one last", () => {
+    expect(askedNote(1, ["Hello, I'm your examiner. Where are you from?", 'Do you like "home"?'])).toBe(
+      `[ASKED IN PART 1: 1. "Hello, I'm your examiner. Where are you from?" 2. "Do you like 'home'?"]`,
+    );
+  });
+  it("is a note for the context: the examiner doesn't reply to it", () => {
+    expect(JSON.parse(contextMessage("[ASKED IN PART 3: 1. \"Why?\"]"))).toEqual({
+      clientContent: { turns: [{ role: "user", parts: [{ text: '[ASKED IN PART 3: 1. "Why?"]' }] }], turnComplete: false },
+    });
   });
 });

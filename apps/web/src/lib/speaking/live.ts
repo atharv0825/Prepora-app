@@ -82,7 +82,7 @@ export function livePlanStep(elapsedSeconds: number, part: 1 | 2 | 3, endSeconds
   return "none";
 }
 
-/** The app's signals (prompts/examiner-live.v2.ts in the Edge Functions explains them to the examiner). */
+/** The app's signals (prompts/examiner-live.v3.ts in the Edge Functions explains them to the examiner). */
 export const LIVE_CONTROL = {
   part1: "[BEGIN PART 1]",
   part2: "[BEGIN PART 2]",
@@ -97,6 +97,22 @@ export function liveSocketUrl(token: string, host: string = LIVE_HOST): string {
 }
 
 export const setupMessage = (model: string) => JSON.stringify({ setup: { model: `models/${model}` } });
+/**
+ * A note for the examiner's context only: it waits for the next turn instead of starting one
+ * (turnComplete false), so the examiner reads it with the answer but doesn't reply to it.
+ */
+export const contextMessage = (text: string) => JSON.stringify({ clientContent: { turns: [{ role: "user", parts: [{ text }] }], turnComplete: false } });
+
+/**
+ * The questions the examiner has asked in this part, sent as each answer begins. The examiner's
+ * context is kept short (older turns are dropped to save cost), and its instructions don't change,
+ * so this note is how it always knows what it has asked: it never asks one again.
+ */
+export function askedNote(part: 1 | 3, questions: readonly string[]): string {
+  const asked = questions.map((q, i) => `${i + 1}. "${questionText(q).replace(/"/g, "'")}"`).join(" ");
+  return `[ASKED IN PART ${part}: ${asked}]`;
+}
+
 export const controlMessage = (text: string) => JSON.stringify({ clientContent: { turns: [{ role: "user", parts: [{ text }] }], turnComplete: true } });
 export const audioMessage = (base64: string) => JSON.stringify({ realtimeInput: { audio: { data: base64, mimeType: `audio/pcm;rate=${MIC_RATE}` } } });
 /** The student's answer starts / ends (the session's own voice detection is off: liveTokenBody). */

@@ -38,6 +38,8 @@ import {
   ANSWER_SILENCE_END_SECONDS,
   audioMessage,
   bytesToBase64,
+  askedNote,
+  contextMessage,
   controlMessage,
   LIVE_ANSWERS,
   LIVE_CONTROL,
@@ -136,6 +138,8 @@ function LiveExaminerScreens({ userId, wsHost, credits, usage, stage, setStage }
   const streaming = useRef(false);
   const examinerTurn = useRef("");
   const lastQuestion = useRef("");
+  /** The questions asked in this part (Parts 1 and 3), for the examiner's [ASKED IN PART …] note. */
+  const asked = useRef<string[]>([]);
   const studentTurn = useRef("");
   const answers = useRef<(LiveAnswer & { event: { audio_path?: string } })[]>([]);
   const log = useRef<TranscriptLog | null>(null);
@@ -306,6 +310,7 @@ function LiveExaminerScreens({ userId, wsHost, credits, usage, stage, setStage }
         return;
       }
       partRef.current = next;
+      asked.current = [];
       setPart(next);
       log.current!.part(next);
       setFloorBoth("examiner");
@@ -733,6 +738,10 @@ function LiveExaminerScreens({ userId, wsHost, credits, usage, stage, setStage }
           }
           return;
         }
+        // Before the answer: what has been asked in this part (the examiner's own memory of the
+        // earliest turns is dropped as the context is compressed).
+        if (said) asked.current.push(said);
+        if (asked.current.length) send(contextMessage(askedNote(p, asked.current)));
         setFloorBoth("student");
         setCaption((c) => ({ ...c, student: "" }));
         startAnswer(p, lastQuestion.current);

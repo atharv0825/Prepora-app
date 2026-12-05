@@ -2,6 +2,7 @@ import { FeatureStrip } from "./feature-strip";
 import { LoopVideo } from "./loop-video";
 import { StartFreeCta } from "./start-free-cta";
 import { IeltsWord } from "./ielts-word";
+import "./motion.css";
 
 /**
  * Hero plus the feature cards. The hero fills the first screen with its text centred; the cards
@@ -18,16 +19,16 @@ export function Hero() {
         <div className="absolute inset-0 bg-background/50" />
       </div>
       <section data-header-glass className="relative col-start-1 row-start-1 flex min-h-svh flex-col justify-center py-32 sm:py-36">
-        <div className="container-page flex animate-fade-up flex-col items-center gap-6 text-center">
-          <h1 className="max-w-4xl text-display">
+        <div className="container-page flex flex-col items-center gap-6 text-center">
+          <h1 className="motion-up max-w-4xl text-display">
             Everything you need to reach <IeltsWord />{" "}
             <span className="text-accent-serif">Band 8+</span>.
           </h1>
-          <p className="max-w-2xl text-lead text-muted-foreground">
+          <p className="motion-up max-w-2xl text-lead text-muted-foreground [animation-delay:150ms]">
             Speaking, Writing, Reading and Listening, with instant AI band scores and feedback on
             all 4 official criteria.
           </p>
-          <StartFreeCta align="center" />
+          <StartFreeCta align="center" className="motion-scale [animation-delay:300ms]" />
         </div>
       </section>
       <div className="relative col-start-1 row-start-2 row-end-4">

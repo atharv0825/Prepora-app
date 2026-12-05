@@ -15,14 +15,14 @@ export function HowItWorks() {
     <section id={anchor} className="scroll-mt-16 pt-20 pb-10 sm:pt-28 sm:pb-12">
       <div className="container-page grid items-center gap-14 lg:grid-cols-2 lg:gap-12">
         <div>
-          <Reveal className="max-w-2xl">
+          <Reveal from="left" className="max-w-2xl">
             <p className="text-eyebrow text-muted-foreground uppercase">How it works</p>
             <h2 className="mt-3 text-h1">From first answer to band score in minutes.</h2>
           </Reveal>
           <ol className="mt-10 grid gap-6">
             {steps.map((s, i) => (
               <li key={s.title}>
-                <Reveal className="flex gap-5 border-t border-foreground/15 pt-5">
+                <Reveal from="left" delay={i * 120} className="flex gap-5 border-t border-foreground/15 pt-5">
                   <span className="font-heading text-4xl font-light tracking-tight">
                     {String(i + 1).padStart(2, "0")}
                   </span>
@@ -35,9 +35,9 @@ export function HowItWorks() {
             ))}
           </ol>
         </div>
-        <div className="relative mx-auto w-full max-w-xl lg:max-w-none">
+        <Reveal from="right" delay={150} className="relative mx-auto w-full max-w-xl lg:max-w-none">
           <HeroShowcase />
-        </div>
+        </Reveal>
       </div>
     </section>
   );

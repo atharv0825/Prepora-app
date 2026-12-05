@@ -63,9 +63,9 @@ export function Pricing() {
           <h2 className="mt-3 text-h1">Start free. Upgrade when your exam gets close.</h2>
         </Reveal>
         <div className="mt-12 grid gap-4 lg:grid-cols-3">
-          {plans.map((p) => (
-            <Reveal key={p.name}>
-              <Card variant={p.variant} className="h-full">
+          {plans.map((p, i) => (
+            <Reveal key={p.name} from="scale" delay={i * 120}>
+              <Card variant={p.variant} className="motion-lift h-full">
                 <CardHeader>
                   <CardTitle className="flex items-center gap-2 text-xl">
                     {p.name}

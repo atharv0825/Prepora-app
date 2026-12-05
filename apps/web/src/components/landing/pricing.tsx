@@ -56,7 +56,7 @@ const plans = [
 export function Pricing() {
   const anchor = routes.pricing.split("#")[1];
   return (
-    <section id={anchor} className="scroll-mt-16 bg-muted py-20 sm:py-28">
+    <section id={anchor} className="scroll-mt-16 bg-muted pt-12 pb-20 sm:pt-16 sm:pb-28">
       <div className="container-page">
         <Reveal className="max-w-2xl">
           <p className="text-eyebrow text-muted-foreground uppercase">Pricing</p>

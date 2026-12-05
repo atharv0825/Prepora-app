@@ -31,7 +31,9 @@ export const AUDIO_TOKENS_PER_SECOND = 32;
  * US$ per 1M AUDIO input tokens. ASSUMED (Gemini prices audio input above text input, about 3×):
  * check Google's Gemini API pricing page and correct it before launch (docs/ai.md).
  */
-export const GEMINI_AUDIO_PRICES: Record<string, number> = { "gemini-3.5-flash-lite": 1.0, "gemini-3.8-flash": 3.0 };
+// Google's pricing page, 2026-12-05: Flash-Lite input is $0.30 whatever the kind (audio too);
+// 3.8 Flash $1.50 from 2027-01-01 ($0.75 until then; the higher price is kept).
+export const GEMINI_AUDIO_PRICES: Record<string, number> = { "gemini-3.5-flash-lite": 0.3, "gemini-3.8-flash": 1.5 };
 /** Below the 20 MB inline request limit once base64-encoded (4/3 larger) with the prompt. */
 export const MAX_INLINE_BYTES = 14 * 1024 * 1024;
 

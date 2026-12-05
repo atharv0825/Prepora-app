@@ -16,6 +16,11 @@ import { SpeakingAudioPath } from "./speaking_schemas.ts";
 export const LIVE_SESSION_MINUTES = 12;
 export const MAX_LIVE_EVENTS = 400;
 export const NEW_SESSION_SECONDS = 120;
+/**
+ * The Live context's size in tokens (audio is about 25 tokens a second): compressed at `trigger`
+ * down to `target`. Gemini's default (80% of the model's window) is never reached in 12 minutes.
+ */
+export const LIVE_CONTEXT = { trigger: 8_000, target: 5_000 } as const;
 /** By time: 2 credits + 2 per started 3 minutes (copy of packages/shared liveVoiceCredits). */
 /**
  * Estimated Gemini Live cost per minute of session, in USD, for the cost report (M11-B5). Gemini
@@ -132,8 +137,11 @@ export function liveTokenBody(cfg: Pick<LiveConfig, "model" | "voice">, instruct
       // The app says when an answer starts and ends (activityStart / activityEnd): Gemini's own
       // voice detection took the student's first pause as the end and cut the answer short.
       realtimeInputConfig: { automaticActivityDetection: { disabled: true } },
-      // A full test can pass the audio-only session limit; compression lifts it.
-      contextWindowCompression: { slidingWindow: {} },
+      // Each turn is billed on the whole context so far, so the test's earliest turns are dropped
+      // once it reaches LIVE_CONTEXT.trigger tokens, back to LIVE_CONTEXT.target (about the last
+      // 2-3 minutes of talk; the instructions, with every topic and question, always stay).
+      // Compression also lifts the audio-only session limit.
+      contextWindowCompression: { triggerTokens: LIVE_CONTEXT.trigger, slidingWindow: { targetTokens: LIVE_CONTEXT.target } },
     },
   };
 }

@@ -5,6 +5,8 @@ import {
   livePlanStep,
   SpeechStart,
   audioMessage,
+  audioStreamEndMessage,
+  micGoesToExaminer,
   bytesToBase64,
   controlMessage,
   liveAnswerPath,
@@ -163,5 +165,18 @@ describe("daily tests dialog (M10-F1)", () => {
     expect(resetTimeText("2026-12-01T18:30:00Z", "Asia/Kolkata")).toBe("midnight");
     expect(resetTimeText("2026-12-01T00:00:00Z", "UTC")).toBe("midnight");
     expect(resetTimeText("2026-12-01T05:30:00Z", "UTC")).toBe("5:30 am");
+  });
+});
+
+describe("the microphone goes to the examiner only on the student's turn", () => {
+  it("sends it while the student has the floor and the question has finished playing", () => {
+    expect(micGoesToExaminer("student", false)).toBe(true);
+    expect(micGoesToExaminer("student", true)).toBe(false);
+    expect(micGoesToExaminer("examiner", false)).toBe(false);
+    expect(micGoesToExaminer("prep", false)).toBe(false);
+    expect(micGoesToExaminer("long_turn", false)).toBe(false);
+  });
+  it("tells Gemini when the microphone pauses", () => {
+    expect(JSON.parse(audioStreamEndMessage())).toEqual({ realtimeInput: { audioStreamEnd: true } });
   });
 });

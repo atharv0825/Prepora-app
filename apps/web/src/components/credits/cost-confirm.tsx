@@ -27,6 +27,10 @@ import { useCredits } from "./credits-provider";
  * already shows it can't be paid, the dialog says why and offers top-up / plans instead of
  * Confirm. That's only a hint: the Edge Function decides, and a refusal there opens the credit
  * dialog (useCredits().run). Free actions (0 credits) run straight away.
+ *
+ * `quiet`: still charged, but the dialog doesn't talk about credits (no cost, no balance), just
+ * asks `quiet` as its title (Writing keeps it simple for students). If the credits can't pay for
+ * it, it still says why.
  */
 export function CostConfirm({
   actionKey,
@@ -36,6 +40,7 @@ export function CostConfirm({
   onConfirm,
   trigger,
   disabled,
+  quiet,
 }: {
   actionKey: string;
   credits?: number;
@@ -45,6 +50,8 @@ export function CostConfirm({
   onConfirm: () => void;
   trigger: ReactElement;
   disabled?: boolean;
+  /** Title to show instead of "This costs N credits", with no balance either. */
+  quiet?: string;
 }) {
   const { credits: balance, costs, check } = useCredits();
   const [open, setOpen] = useState(false);
@@ -67,7 +74,7 @@ export function CostConfirm({
       <DialogTrigger render={trigger} disabled={disabled} />
       <DialogContent>
         <DialogHeader>
-          <DialogTitle>{cost !== null ? `This costs ${creditsText(cost)}` : "This uses AI credits"}</DialogTitle>
+          <DialogTitle>{quiet ?? (cost !== null ? `This costs ${creditsText(cost)}` : "This uses AI credits")}</DialogTitle>
           {label && <DialogDescription>{label}</DialogDescription>}
         </DialogHeader>
 
@@ -76,7 +83,7 @@ export function CostConfirm({
             <p className="font-medium">{blocked.title}</p>
             {blocked.detail && <p className="text-muted-foreground">{blocked.detail}</p>}
           </div>
-        ) : (
+        ) : quiet ? null : (
           <div className="flex flex-col gap-3">
             {balance && verdict?.ok && (
               <dl className="flex items-center gap-3 rounded-2xl bg-secondary p-4 text-secondary-foreground">

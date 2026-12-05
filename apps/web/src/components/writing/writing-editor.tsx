@@ -12,7 +12,6 @@ import type { OcrWritingResponse } from "@prepora/shared/api/ocr-writing";
 import { countEssayWords, WRITING_TASKS, type WritingTaskNo } from "@prepora/shared/ielts/writing";
 import type { TestType } from "@prepora/shared/types/profile";
 import { CostConfirm } from "@/components/credits/cost-confirm";
-import { CreditTag } from "@/components/credits/credit-tag";
 import { useCredits } from "@/components/credits/credits-provider";
 import { routes, writingSubmissionPath, writingTaskPath } from "@/lib/routes";
 import { createClient } from "@/lib/supabase/client";
@@ -175,7 +174,7 @@ export function WritingEditor({ task, userId, openPhoto }: { task: EditorTask; u
     }
     setScoring(null);
     if (!CREDIT_REFUSALS.includes(result.error.code)) {
-      setError(`Your answer couldn't be scored: ${result.error.message} It's saved on this device, and no credits were kept; try again.`);
+      setError(`Your answer couldn't be scored: ${result.error.message} It's saved on this device, and nothing was charged; try again.`);
     }
   }, [draft, key, router, run, scoring, task.id]);
 
@@ -329,11 +328,12 @@ export function WritingEditor({ task, userId, openPhoto }: { task: EditorTask; u
                 : `Band per criterion, corrections and a model answer for this Task ${task.task_no} answer.`
             }
             confirmLabel="Score my answer"
+            quiet="Score your answer?"
             onConfirm={() => void submit()}
             disabled={!draft?.text.trim() || scoring !== null}
             trigger={
               <Button disabled={!draft?.text.trim() || scoring !== null}>
-                Get my band score <CreditTag actionKey={actionKey} />
+                Get my band score
               </Button>
             }
           />

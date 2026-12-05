@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { LiveVoiceUsage } from "@prepora/shared/api/examiner-live";
 import { AllowanceList, BalanceCard, BucketList, CreditsUnavailable, HistoryList } from "@/components/credits/credits-usage";
 import { fetchLedger, historyRows } from "@/lib/credits";
 import { validTimeZone } from "@/lib/onboarding";
@@ -9,14 +10,22 @@ import "@/components/credits/credits-page.css";
 export const metadata: Metadata = { title: "Credits & usage · Prepora", robots: { index: false } };
 
 // "Credits & usage" (M3-F1): balance and today's limit, credits by bucket with expiry, monthly
-// test allowances and the history from credit_ledger. All read through RLS (the user's own rows)
+// test allowances (and Platinum live voice minutes) and the history from credit_ledger. All read through RLS (the user's own rows)
 // and get_my_credits (M3-B5). The layout checks the session.
 // Three cards in a row with the history below; a long history scrolls inside its card.
 export default async function CreditsPage() {
   const account = await getAccount();
   if (!account) return null; // the layout redirects first
   const timeZone = validTimeZone(account.profile?.timezone);
-  const [credits, costs, ledger] = await Promise.all([getMyCredits(), getCreditCosts(), fetchLedger(await createClient())]);
+  const supabase = await createClient();
+  const [credits, costs, ledger, liveData] = await Promise.all([
+    getMyCredits(),
+    getCreditCosts(),
+    fetchLedger(supabase),
+    // Platinum: this month's live voice examiner minutes (a meter with the test allowances).
+    account.profile?.plan === "platinum" ? supabase.rpc("get_my_live_voice").then((r) => r.data) : Promise.resolve(null),
+  ]);
+  const live = LiveVoiceUsage.safeParse(liveData).data ?? null;
 
   return (
     <div className="cu-page">
@@ -29,7 +38,7 @@ export default async function CreditsPage() {
           <div className="cu-row">
             <BalanceCard credits={credits} />
             <BucketList credits={credits} timeZone={timeZone} />
-            <AllowanceList credits={credits} />
+            <AllowanceList credits={credits} live={live} />
           </div>
           <HistoryList rows={ledger ? historyRows(ledger, costs) : []} timeZone={timeZone} />
         </>

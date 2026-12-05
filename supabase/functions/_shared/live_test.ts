@@ -32,7 +32,7 @@ async function assertRejects(fn: () => Promise<unknown>, _type: unknown, include
 Deno.test("the token fixes model, voice, instructions and transcription", () => {
   const body = liveTokenBody(cfg, "INSTRUCTIONS", now);
   assertEquals(body.uses, 1);
-  assertEquals(body.expireTime, "2026-12-01T10:20:00.000Z");
+  assertEquals(body.expireTime, "2026-12-01T10:12:00.000Z");
   assertEquals(body.newSessionExpireTime, "2026-12-01T10:02:00.000Z");
   assertEquals(body.bidiGenerateContentSetup.model, "models/gemini-3.8-live");
   assertEquals(body.bidiGenerateContentSetup.generationConfig.speechConfig.voiceConfig.prebuiltVoiceConfig.voiceName, "Kore");

@@ -2,10 +2,10 @@ import { LoopVideo } from "./loop-video";
 import { StartFreeCta } from "./start-free-cta";
 import { IeltsWord } from "./ielts-word";
 
-/** Hero: centred headline over the background video, filling the first screen (the header overlaps it). */
+/** Hero: centred headline over the background video, filling the first screen. Equal top/bottom padding keeps the text centred and clear of the header (top) and the feature cards overlapping the bottom edge. */
 export function Hero() {
   return (
-    <section className="relative flex min-h-svh flex-col justify-center overflow-hidden pt-24 pb-16">
+    <section className="relative flex min-h-svh flex-col justify-center overflow-hidden py-32 sm:py-36">
       {/* Background video; the white wash keeps the headline readable over it. */}
       <div aria-hidden className="pointer-events-none absolute inset-0">
         <LoopVideo src="/videos/hero.mp4" className="size-full" />

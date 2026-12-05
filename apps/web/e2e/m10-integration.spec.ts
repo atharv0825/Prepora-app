@@ -143,7 +143,7 @@ test.describe("M10-I1 daily full tests (API)", () => {
     expect(await balance(gold)).toBe(before);
   });
 
-  test("Platinum: the voice examiner holds 9 credits and keeps them by time on stop", async () => {
+  test("Platinum: the voice examiner holds 16 credits and keeps them by time on stop", async () => {
     test.skip(!stubAi, "needs the ai-stub (E2E_AI=1) for the Gemini token");
     const plat = await student("E2E Voice Platinum", "platinum");
     const db = adminClient();
@@ -162,15 +162,15 @@ test.describe("M10-I1 daily full tests (API)", () => {
     const before = await balance(plat);
     const start = await call("examiner-live", plat, { action: "start", session_id: id });
     expect(start.status, JSON.stringify(start.body)).toBe(200);
-    expect(start.body.credits).toBe(9);
-    expect(await balance(plat)).toBe(before - 9);
+    expect(start.body.credits).toBe(16);
+    expect(await balance(plat)).toBe(before - 16);
 
     const ids = { session_id: id, reservation_id: start.body.reservation_id };
-    // Under 3 minutes: 2 + 1 block = 3 credits kept, 6 back.
+    // Under 3 minutes: 2 + 2 × 1 block = 4 credits kept, 12 back.
     const stop = await call("examiner-live", plat, { action: "stop", ...ids, reason: "student_ended" });
     expect(stop.status, JSON.stringify(stop.body)).toBe(200);
-    expect(stop.body).toMatchObject({ refunded: false, credits_charged: 3, credits_refunded: 6 });
-    expect(await balance(plat)).toBe(before - 3);
+    expect(stop.body).toMatchObject({ refunded: false, credits_charged: 4, credits_refunded: 12 });
+    expect(await balance(plat)).toBe(before - 4);
     // Once only; then the transcript can be saved.
     expect((await call("examiner-live", plat, { action: "stop", ...ids, reason: "student_ended" })).status).toBe(409);
     const fin = await call("examiner-live", plat, { action: "finish", ...ids, events: [{ type: "ended", reason: "student_ended", at_ms: 1000 }] });

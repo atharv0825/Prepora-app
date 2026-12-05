@@ -142,7 +142,7 @@ test("F2: Gold sees the voice examiner as a Platinum feature", async ({ page, co
 });
 
 /** A scripted Gemini Live: answers the app's signals and plays an examiner who asks questions. */
-function fakeGemini(ws: WebSocketRoute, seen: string[]) {
+function fakeGemini(ws: WebSocketRoute, seen: string[], notes: string[] = []) {
   const silence = Buffer.alloc(2400).toString("base64"); // 50 ms of 24 kHz PCM
   let part = 0;
   let q = 0;
@@ -166,6 +166,8 @@ function fakeGemini(ws: WebSocketRoute, seen: string[]) {
     if (m.setup) return void ws.send(JSON.stringify({ setupComplete: {} }));
     const text: string | undefined = m.clientContent?.turns?.[0]?.parts?.[0]?.text;
     if (!text) return; // microphone audio
+    // A note for the context ([ASKED IN PART …]): Gemini holds it for the next turn, no reply.
+    if (m.clientContent.turnComplete === false) return void notes.push(text);
     seen.push(text);
     if (timer) clearTimeout(timer);
     if (text === "[BEGIN PART 1]") {
@@ -224,7 +226,7 @@ test("F2: a 12-minute timer; a question not answered within 10 s moves on; Skip 
         return void turn(`Thank you. Question ${++q}?`);
       }
       const text: string | undefined = m.clientContent?.turns?.[0]?.parts?.[0]?.text;
-      if (!text) return;
+      if (!text || m.clientContent.turnComplete === false) return; // no reply to a context note
       seen.push(text);
       if (text === "[BEGIN PART 1]") turn(`Hello. Question ${++q}?`);
       else if (text === "[NO ANSWER]") turn(`Let's move on. Question ${++q}?`);
@@ -281,7 +283,8 @@ test("F2: Platinum takes a full test with the live examiner, scored at the end",
   const { error: grant } = await db.from("credit_buckets").insert({ user_id: u.id, source: "admin", granted: 200, remaining: 200 });
   if (grant) throw grant;
   const seen: string[] = [];
-  await page.routeWebSocket(/generativelanguage\.googleapis\.com/, (ws) => fakeGemini(ws, seen));
+  const notes: string[] = [];
+  await page.routeWebSocket(/generativelanguage\.googleapis\.com/, (ws) => fakeGemini(ws, seen, notes));
 
   await page.goto("/app/speaking/live");
   await page.getByRole("button", { name: "Start the test" }).click();
@@ -303,6 +306,10 @@ test("F2: Platinum takes a full test with the live examiner, scored at the end",
   await page.waitForURL(/\/app\/speaking\/sessions\//, { timeout: 120_000 });
   await expect(page.getByRole("heading", { name: "Full test results" })).toBeVisible();
   expect(seen).toEqual(["[BEGIN PART 1]", "[BEGIN PART 2]", "[PREPARATION OVER]", "[BEGIN PART 3]", "[END TEST]"]);
+  // Before each answer, the questions asked so far in the part (the examiner never repeats one).
+  expect(notes[0]).toBe('[ASKED IN PART 1: 1. "Hello. Question 1?"]');
+  expect(notes[1]).toBe('[ASKED IN PART 1: 1. "Hello. Question 1?" 2. "Question 2?"]');
+  expect(notes.some((n) => n.startsWith('[ASKED IN PART 3: 1. "Thank you. Question'))).toBe(true);
 
   const { data: session } = await db.from("speaking_sessions").select("status, live_ended_reason, live_transcript").eq("user_id", u.id).single();
   expect(session?.status).toBe("completed");

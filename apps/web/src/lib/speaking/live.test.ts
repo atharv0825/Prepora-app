@@ -10,6 +10,8 @@ import {
   micChunk,
   bytesToBase64,
   controlMessage,
+  askedNote,
+  contextMessage,
   liveAnswerPath,
   liveSocketUrl,
   parseServerMessage,
@@ -225,5 +227,18 @@ describe("the examiner's closing line ends the test", () => {
   it("isn't fooled by a question", () => {
     expect(isClosingLine("What do you think will happen at the end of the decade?")).toBe(false);
     expect(isClosingLine("Thank you. Now, let's talk about the test of time.")).toBe(false);
+  });
+});
+
+describe("the examiner always knows what it has asked", () => {
+  it("lists the part's questions in order, the current one last", () => {
+    expect(askedNote(1, ["Hello, I'm your examiner. Where are you from?", 'Do you like "home"?'])).toBe(
+      `[ASKED IN PART 1: 1. "Hello, I'm your examiner. Where are you from?" 2. "Do you like 'home'?"]`,
+    );
+  });
+  it("is a note for the context: the examiner doesn't reply to it", () => {
+    expect(JSON.parse(contextMessage("[ASKED IN PART 3: 1. \"Why?\"]"))).toEqual({
+      clientContent: { turns: [{ role: "user", parts: [{ text: '[ASKED IN PART 3: 1. "Why?"]' }] }], turnComplete: false },
+    });
   });
 });

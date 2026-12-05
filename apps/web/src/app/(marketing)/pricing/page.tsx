@@ -3,7 +3,7 @@ import Link from "next/link";
 import { formatMoney } from "@prepora/shared/api/billing";
 import { buttonVariants } from "@prepora/ui/components/button";
 import { fetchPlans, fetchPricing } from "@/lib/billing";
-import { SECTION_TESTS } from "@/lib/credits";
+import { SECTION_TESTS, speakingText } from "@/lib/credits";
 import { routes } from "@/lib/routes";
 
 export const metadata: Metadata = {
@@ -57,6 +57,7 @@ export default async function PricingPage() {
                       {p.limits.reading_tests} Reading and {p.limits.listening_tests} Listening tests a month
                     </li>
                   )}
+                  {p.limits.daily_full_tests > 0 && <li>{speakingText(p.limits.daily_full_tests)}</li>}
                   <li>{p.limits.mock_tests > 0 ? `${p.limits.mock_tests} full mock tests a week` : "No full mock tests"}</li>
                   {p.limits.ocr && <li>Handwritten essays from a photo</li>}
                   {p.limits.premium_voice && (

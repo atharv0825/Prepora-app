@@ -237,6 +237,11 @@ export type CreditCheck =
 /** Pricing text: how many tests each paid plan has in every section (Reading, Listening, Writing, Speaking). */
 export const SECTION_TESTS: Record<string, string> = { gold: "30+ tests in each section", platinum: "50+ tests in each section" };
 
+/** Pricing text for Speaking, the one section with a daily limit (plans.limits.daily_full_tests). */
+export function speakingText(perDay: number): string {
+  return `Speaking scored by an AI examiner: ${perDay} new ${perDay === 1 ? "test" : "tests"} a day`;
+}
+
 /** The actions the daily credit cap covers: Speaking only (public.daily_capped_action). */
 export const DAILY_CAPPED_ACTIONS: readonly string[] = ["speaking_p1", "speaking_p2", "speaking_p3", "premium_voice", "premium_voice_extra"];
 

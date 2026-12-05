@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { ExaminerLiveRequest, ExaminerLiveStartResponse, liveSecondsLeft, liveSessionRefunds, type LiveTranscriptEvent } from "./examiner-live";
+import { ExaminerLiveRequest, ExaminerLiveStartResponse, liveExtraTestsFor, liveSecondsLeft, liveSessionIsExtra, liveSessionRefunds, type LiveTranscriptEvent, liveVoiceCredits } from "./examiner-live";
 
 const U = "00000000-0000-4000-8000-000000000001";
 const S = "00000000-0000-4000-8000-000000000002";
@@ -50,6 +50,7 @@ describe("examiner-live (M10-C2)", () => {
       token: "auth_tokens/abc",
       expires_at: "2026-12-01T10:20:00Z",
       max_seconds: 1200,
+      extra: false,
       model: "gemini-live",
       voice: "Kore",
       topics: {
@@ -66,5 +67,18 @@ describe("examiner-live (M10-C2)", () => {
     expect(liveSecondsLeft({ limit_minutes: 120, used_seconds: 6600 })).toBe(600);
     expect(liveSecondsLeft({ limit_minutes: 120, used_seconds: 9000 })).toBe(0);
     expect(liveSecondsLeft({ limit_minutes: 0, used_seconds: 0 })).toBe(0);
+  });
+
+  it("moves to extra minutes once fewer than 3 included minutes are left", () => {
+    expect(liveSessionIsExtra({ limit_minutes: 120, used_seconds: 7020 })).toBe(false);
+    expect(liveSessionIsExtra({ limit_minutes: 120, used_seconds: 7021 })).toBe(true);
+    expect(liveSessionIsExtra({ limit_minutes: 120, used_seconds: 9000 })).toBe(true);
+  });
+
+  it("charges extra minutes at twice the rate, and says how many minutes credits buy", () => {
+    expect([0, 180, 181, 720, 1200].map((s) => liveVoiceCredits(s, true))).toEqual([8, 8, 12, 20, 32]);
+    expect(liveVoiceCredits(720)).toBe(10);
+    // A 12-minute extra test: 20 credits for the examiner + 15 to score it = 35.
+    expect([0, 34, 35, 75, 150, 185].map((c) => liveExtraTestsFor(c, 15))).toEqual([0, 0, 1, 2, 4, 5]);
   });
 });

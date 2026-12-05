@@ -15,7 +15,7 @@ import {
   planLimitCounts,
 } from "../packages/shared/src/api/credits";
 import { DAILY_TESTS_CODE, DAILY_TESTS_STATUS } from "../packages/shared/src/api/daily-tests";
-import { LIVE_MIN_START_SECONDS, LIVE_MINUTES_CODE, LIVE_MINUTES_STATUS, LIVE_SESSION_MINUTES, LIVE_VOICE_BASE_CREDITS, LIVE_VOICE_BLOCK_MINUTES, LIVE_VOICE_CREDITS_PER_BLOCK, LIVE_VOICE_MAX_CREDITS, MAX_LIVE_EVENTS } from "../packages/shared/src/api/examiner-live";
+import { LIVE_MIN_START_SECONDS, LIVE_MINUTES_CODE, LIVE_MINUTES_STATUS, LIVE_SESSION_MINUTES, LIVE_VOICE_BASE_CREDITS, LIVE_VOICE_BLOCK_MINUTES, LIVE_VOICE_CREDITS_PER_BLOCK, LIVE_VOICE_EXTRA_MAX_CREDITS, LIVE_VOICE_EXTRA_MULTIPLIER, LIVE_VOICE_MAX_CREDITS, MAX_LIVE_EVENTS } from "../packages/shared/src/api/examiner-live";
 import { MIN_UPGRADE_MINOR, billingErrorCodes, billingErrorStatus, billingEventActions, packSwitchQuote, packUpgradeQuote } from "../packages/shared/src/api/billing";
 import { BILLING_EVENT_ACTIONS, MIN_UPGRADE_MINOR as EDGE_MIN_UPGRADE, packSwitchQuote as edgeSwitchQuote, packUpgradeQuote as edgeQuote } from "../supabase/functions/_shared/billing_events";
 
@@ -78,6 +78,7 @@ describe("frontend ↔ Edge Function contract", () => {
     expect(Number(edge.match(/LIVE_VOICE_BASE_CREDITS = (\d+)/)?.[1])).toBe(LIVE_VOICE_BASE_CREDITS);
     expect(Number(edge.match(/LIVE_VOICE_BLOCK_MINUTES = (\d+)/)?.[1])).toBe(LIVE_VOICE_BLOCK_MINUTES);
     expect(Number(edge.match(/LIVE_VOICE_CREDITS_PER_BLOCK = (\d+)/)?.[1])).toBe(LIVE_VOICE_CREDITS_PER_BLOCK);
+    expect(Number(edge.match(/LIVE_VOICE_EXTRA_MULTIPLIER = (\d+)/)?.[1])).toBe(LIVE_VOICE_EXTRA_MULTIPLIER);
     expect(Number(edge.match(/LIVE_MIN_START_SECONDS = (\d+)/)?.[1])).toBe(LIVE_MIN_START_SECONDS);
     const errs = read("supabase/functions/_shared/errors.ts");
     expect(Number(errs.match(new RegExp(`new HttpError\\((\\d{3}), "${LIVE_MINUTES_CODE}"`))?.[1])).toBe(LIVE_MINUTES_STATUS);
@@ -90,6 +91,12 @@ describe("frontend ↔ Edge Function contract", () => {
     const blocks = (LIVE_VOICE_MAX_CREDITS - LIVE_VOICE_BASE_CREDITS) / LIVE_VOICE_CREDITS_PER_BLOCK;
     expect(sql).toContain(`select ${LIVE_VOICE_BASE_CREDITS} + ${LIVE_VOICE_CREDITS_PER_BLOCK} * least(${blocks}, greatest(1, ceil(least(greatest(coalesce(p_seconds, 0), 0), ${LIVE_SESSION_MINUTES * 60}) / ${LIVE_VOICE_BLOCK_MINUTES * 60}.0)`);
     expect(sql).toMatch(new RegExp(`set credits = ${LIVE_VOICE_MAX_CREDITS},`));
+  });
+
+  it("extra live minutes match the SQL: the multiplier and the premium_voice_extra hold", () => {
+    const sql = read("supabase/migrations/20270101090000_live_voice_extra_minutes.sql");
+    expect(sql).toContain(`select public.live_voice_credits(p_seconds) * case when coalesce(p_extra, false) then ${LIVE_VOICE_EXTRA_MULTIPLIER} else 1 end;`);
+    expect(sql).toContain(`'Live AI voice examiner, extra minutes', ${LIVE_VOICE_EXTRA_MAX_CREDITS}, 'premium_voice'`);
   });
 
   it("billing error statuses (M9-C2) match the errors.* helpers", () => {
@@ -136,7 +143,8 @@ describe("credits contract (M3-C3) ↔ database", () => {
   });
 
   it("action keys and their required features match the credit_costs seed", () => {
-    const seed = migrations().match(/insert into public\.credit_costs[\s\S]+?on conflict/)?.[0] ?? "";
+    // Every migration that adds actions (the M3-C2 seed, then e.g. premium_voice_extra).
+    const seed = [...migrations().matchAll(/insert into public\.credit_costs[\s\S]+?on conflict/g)].map((m) => m[0]).join(" ");
     // Actions a later migration removed (M10-C2: the gen_* ones) don't count.
     const removed = new Set(
       [...migrations().matchAll(/delete from public\.credit_costs[^;]*?action_key in \(([^)]+)\)/g)].flatMap((m) =>

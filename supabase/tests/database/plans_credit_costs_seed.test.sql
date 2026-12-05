@@ -38,12 +38,12 @@ select is((select (limits->>'monthly_credits')::int + (limits->>'welcome_credits
   18, 'a new Free user starts with 18 credits (M3 exit criterion)');
 
 -- Credit costs
-select is((select count(*) from public.credit_costs), 7::bigint, 'seven AI actions (the gen_* ones removed in M10-C2)');
+select is((select count(*) from public.credit_costs), 8::bigint, 'eight AI actions (the gen_* ones removed in M10-C2; premium_voice_extra added)');
 select ok((select bool_and(is_active) from public.credit_costs), 'all actions active');
 
 select results_eq(
   $$ select action_key, credits from public.credit_costs order by action_key $$,
-  $$ values ('ocr', 1), ('premium_voice', 16), ('speaking_p1', 5), ('speaking_p2', 4), ('speaking_p3', 6),
+  $$ values ('ocr', 1), ('premium_voice', 16), ('premium_voice_extra', 32), ('speaking_p1', 5), ('speaking_p2', 4), ('speaking_p3', 6),
             ('writing_t1', 4), ('writing_t2', 4) $$,
   'credits per action (§2.5)');
 
@@ -54,7 +54,7 @@ select is((select sum(credits) from public.credit_costs where action_key in ('sp
 
 select results_eq(
   $$ select action_key, required_feature from public.credit_costs where required_feature is not null order by action_key $$,
-  $$ values ('ocr', 'ocr'), ('premium_voice', 'premium_voice') $$,
+  $$ values ('ocr', 'ocr'), ('premium_voice', 'premium_voice'), ('premium_voice_extra', 'premium_voice') $$,
   'plan-gated actions name their feature flag');
 select is((select count(*) from public.credit_costs where required_feature is null), 5::bigint,
   'scoring (speaking parts, writing tasks) is open to every plan');

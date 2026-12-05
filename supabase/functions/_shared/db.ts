@@ -1363,6 +1363,7 @@ export type Database = {
           id: string
           live_ended_at: string | null
           live_ended_reason: string | null
+          live_extra: boolean
           live_max_seconds: number | null
           live_reservation_id: string | null
           live_started_at: string | null
@@ -1381,6 +1382,7 @@ export type Database = {
           id?: string
           live_ended_at?: string | null
           live_ended_reason?: string | null
+          live_extra?: boolean
           live_max_seconds?: number | null
           live_reservation_id?: string | null
           live_started_at?: string | null
@@ -1399,6 +1401,7 @@ export type Database = {
           id?: string
           live_ended_at?: string | null
           live_ended_reason?: string | null
+          live_extra?: boolean
           live_max_seconds?: number | null
           live_reservation_id?: string | null
           live_started_at?: string | null

@@ -7,7 +7,7 @@ import { TopupPicker } from "@/components/billing/topup-picker";
 import { PromoCodeBox } from "@/components/billing/promo-code-box";
 import { fetchMySubscription, fetchPlans, fetchPricing } from "@/lib/billing";
 import { routes } from "@/lib/routes";
-import { getAccount } from "@/lib/supabase/session";
+import { getAccount, getCreditCosts } from "@/lib/supabase/session";
 
 export const metadata: Metadata = { title: "Plans · Prepora", robots: { index: false } };
 
@@ -21,6 +21,11 @@ export default async function PlansPage() {
   const current = account.profile?.plan ?? "free";
   const [plans, pricing, subscription] = await Promise.all([fetchPlans(), fetchPricing(account.profile?.country_code), fetchMySubscription()]);
   const canBuy = Boolean(pricing?.enabled);
+  // Platinum: top-up credits also pay for extra live voice minutes, so the slider says how many
+  // full live tests (voice examiner at the extra rate + scoring) the credits cover.
+  const costs = current === "platinum" ? await getCreditCosts() : null;
+  const liveScoring = costs ? ["speaking_p1", "speaking_p2", "speaking_p3"].reduce((sum, k) => sum + (costs[k]?.credits ?? 0), 0) : null;
+  const liveExtraOn = liveScoring != null && costs?.premium_voice_extra != null;
 
   return (
     <div className="mx-auto flex w-full max-w-5xl flex-col gap-8 pb-16">
@@ -78,7 +83,7 @@ export default async function PlansPage() {
           <p className="text-sm text-muted-foreground">Extra AI credits on any plan, Free included. Choose an amount; the credits last 12 months.</p>
         </div>
         {pricing && pricing.topups.length > 0 ? (
-          <TopupPicker topups={pricing.topups} canBuy={canBuy} email={account.email} />
+          <TopupPicker topups={pricing.topups} canBuy={canBuy} email={account.email} liveScoring={liveExtraOn ? liveScoring : null} />
         ) : (
           <p className="text-sm text-muted-foreground">Top-ups aren&apos;t on sale in your country yet.</p>
         )}

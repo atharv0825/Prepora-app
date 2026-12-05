@@ -14,6 +14,7 @@ import {
   LIVE_VOICE_BASE_CREDITS,
   LIVE_VOICE_BLOCK_MINUTES,
   LIVE_VOICE_CREDITS_PER_BLOCK,
+  LIVE_VOICE_EXTRA_MULTIPLIER,
   liveSecondsLeft,
   type LiveVoiceUsage,
   liveVoiceCredits,
@@ -99,6 +100,8 @@ function LiveExaminerScreens({ userId, wsHost, credits, usage, stage, setStage }
   const [card, setCard] = useState<ExaminerLiveStartResponse["topics"]["part2"] | null>(null);
   const [message, setMessage] = useState<string | null>(null);
   const [progress, setProgress] = useState<string | null>(null);
+  // This session runs on extra minutes (charged at the extra rate).
+  const [extra, setExtra] = useState(false);
 
   const stream = useRef<MediaStream | null>(null);
   const ws = useRef<WebSocket | null>(null);
@@ -639,6 +642,7 @@ function LiveExaminerScreens({ userId, wsHost, credits, usage, stage, setStage }
       return setMessage(`The voice examiner couldn't start: ${started.error.message}`);
     }
     live.current = started.data;
+    setExtra(started.data.extra);
     void supabase.auth.getSession().then(({ data }) => {
       accessToken.current = data.session?.access_token ?? "";
     });
@@ -661,6 +665,9 @@ function LiveExaminerScreens({ userId, wsHost, credits, usage, stage, setStage }
     // Monthly live minutes (null: unknown, the server still checks on start).
     const left = usage ? liveSecondsLeft(usage) : null;
     const outOfMinutes = left != null && left < LIVE_MIN_START_SECONDS;
+    // Out of included minutes: extra minutes paid with credits, unless they're turned off.
+    const extraMode = outOfMinutes && usage?.extra_available === true;
+    const m = extraMode ? LIVE_VOICE_EXTRA_MULTIPLIER : 1;
     const resets = usage ? new Date(usage.resets_at).toLocaleDateString("en-GB", { day: "numeric", month: "long" }) : "";
     return (
       <LiveHero testId="live-intro">
@@ -670,11 +677,13 @@ function LiveExaminerScreens({ userId, wsHost, credits, usage, stage, setStage }
             <p className="text-muted-foreground">{LIVE_SUBTITLE}</p>
           </div>
           <div className="flex flex-col items-center gap-2">
-            <Button size="lg" onClick={() => void startTest()} disabled={asking || outOfMinutes}>
+            <Button size="lg" onClick={() => void startTest()} disabled={asking || (outOfMinutes && !extraMode)}>
               <Mic /> {asking ? "Allow the microphone…" : "Start the test"}
             </Button>
             <span className="text-sm text-muted-foreground">
-              {LIVE_VOICE_BASE_CREDITS} credits + {LIVE_VOICE_CREDITS_PER_BLOCK} per {LIVE_VOICE_BLOCK_MINUTES} minutes (about {liveVoiceCredits(12 * 60)} for a full test)
+              {extraMode ? "Extra minutes: " : ""}
+              {LIVE_VOICE_BASE_CREDITS * m} credits + {LIVE_VOICE_CREDITS_PER_BLOCK * m} per {LIVE_VOICE_BLOCK_MINUTES} minutes (about {liveVoiceCredits(12 * 60, extraMode)} for a full
+              test)
               {credits ? `, plus ${credits} to score it` : ""}
             </span>
             {usage && (
@@ -682,8 +691,11 @@ function LiveExaminerScreens({ userId, wsHost, credits, usage, stage, setStage }
                 className={cn("text-sm", outOfMinutes ? "font-medium text-foreground" : "text-muted-foreground")}
                 data-testid="live-minutes"
                 data-left={Math.floor((left ?? 0) / 60)}
+                data-extra={extraMode || undefined}
               >
-                {outOfMinutes
+                {extraMode
+                  ? `You've used this month's ${usage.limit_minutes} included live minutes (they come back on ${resets}). You can keep practising with extra minutes, paid with your credits.`
+                  : outOfMinutes
                   ? `You've used this month's ${usage.limit_minutes} live minutes. They come back on ${resets}.`
                   : `${Math.floor(left! / 60)} of ${usage.limit_minutes} live minutes left this month${
                       left! < LIVE_SESSION_MINUTES * 60 ? `, so this test can run for up to ${Math.floor(left! / 60)} minutes` : ""
@@ -727,7 +739,7 @@ function LiveExaminerScreens({ userId, wsHost, credits, usage, stage, setStage }
         </p>
         <div className="flex items-center gap-3">
           <span className="tabular-nums text-muted-foreground" data-testid="live-timer" title="Time and voice examiner credits so far">
-            {mmss(elapsed)} · {liveVoiceCredits(elapsed)} credits
+            {mmss(elapsed)} · {liveVoiceCredits(elapsed, extra)} credits
           </span>
           <Button variant="ghost" size="sm" onClick={() => setConfirmEnd(true)}>
             <PhoneOff /> End test
@@ -740,7 +752,7 @@ function LiveExaminerScreens({ userId, wsHost, credits, usage, stage, setStage }
           <DialogHeader>
             <DialogTitle>End the test now?</DialogTitle>
             <DialogDescription>
-              You&apos;ve used {mmss(elapsed)} of the voice examiner: {liveVoiceCredits(elapsed)} credits. A test that isn&apos;t finished can&apos;t be scored, so you
+              You&apos;ve used {mmss(elapsed)} of the voice examiner: {liveVoiceCredits(elapsed, extra)} credits. A test that isn&apos;t finished can&apos;t be scored, so you
               won&apos;t get a band for it.
             </DialogDescription>
           </DialogHeader>

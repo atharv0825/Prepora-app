@@ -7,6 +7,8 @@ select plan(18);
 insert into auth.users (id, email) values
   ('a8000000-0000-0000-0000-000000000001', 'month-once@prepora.test'),
   ('a8000000-0000-0000-0000-000000000002', 'month-paddle@prepora.test');
+-- Start from zero: drop the sign-up grants (8 Free + 10 welcome) so the counts below are only the plan's.
+delete from public.credit_buckets where user_id in ('a8000000-0000-0000-0000-000000000001', 'a8000000-0000-0000-0000-000000000002');
 
 create function pg_temp.ev(p_provider text, p_id text, p_event jsonb) returns jsonb language sql as $$
   select public.billing_apply_event((public.billing_record_event(p_provider::public.payment_provider, p_id, 't', '{}') ->> 'id')::bigint, p_event)

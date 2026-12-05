@@ -94,8 +94,8 @@ Deno.test("reply: trimmed text, length from audio tokens, silences of 1 s+ only,
 });
 
 Deno.test("cost: audio tokens at the audio price, other input and output at the text prices; unknown model 0", () => {
-  // Flash-Lite: audio $1.00 (assumed), text $0.30 in, $2.50 out, per 1M.
-  assertEquals(sttCost("gemini-3.5-flash-lite", 1_000_000, 0, 0), 1);
+  // Flash-Lite: audio and text $0.30 in, $2.50 out, per 1M.
+  assertEquals(sttCost("gemini-3.5-flash-lite", 1_000_000, 0, 0), 0.3);
   assertEquals(sttCost("gemini-3.5-flash-lite", 0, 1_000_000, 1_000_000), 2.8);
   assertEquals(sttCost("whisper-large-v3-turbo", 1000, 0, 0), 0);
 });

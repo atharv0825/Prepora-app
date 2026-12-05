@@ -18,11 +18,14 @@ export const MAX_LIVE_EVENTS = 400;
 export const NEW_SESSION_SECONDS = 120;
 /** By time: 2 credits + 2 per started 3 minutes (copy of packages/shared liveVoiceCredits). */
 /**
- * Estimated Gemini Live cost per minute of session, in USD, for the cost report (M11-B5): audio in
- * and out plus the text tokens, from the M10 billing analysis (about ₹0.94 a minute). Gemini Live
- * doesn't return a cost per session, so ai_usage.cost_usd for premium_voice is this × the minutes.
+ * Estimated Gemini Live cost per minute of session, in USD, for the cost report (M11-B5). Gemini
+ * Live doesn't return a cost per session, so ai_usage.cost_usd for premium_voice is this × the
+ * minutes. Measured, not from the price list: each turn re-reads the whole conversation, so the
+ * bill is far above the per-minute audio prices. Google's bill for 2026-12-05: ₹22.52 for 539 s
+ * of live sessions (audio in, audio out, text in and out) = ₹2.51 a minute ≈ $0.029 at ₹88. That
+ * was before the microphone went out on the student's turn only; measure again and lower this.
  */
-export const LIVE_COST_USD_PER_MINUTE = 0.011;
+export const LIVE_COST_USD_PER_MINUTE = 0.029;
 
 /** Least live time left this month to start a session (copy of packages/shared LIVE_MIN_START_SECONDS). */
 export const LIVE_MIN_START_SECONDS = 180;

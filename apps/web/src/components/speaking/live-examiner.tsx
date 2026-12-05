@@ -112,6 +112,12 @@ function LiveExaminerScreens({ userId, wsHost, credits, usage, stage, setStage }
   const partRef = useRef<LivePart>(1);
   const floorRef = useRef<Floor>("examiner");
   const part2Step = useRef<"intro" | "prep_over" | null>(null);
+  /**
+   * Which stage each examiner turn belongs to: goToPart moves `partStage` on, and a turn begun before
+   * that (a question still being asked as Part 1 ends) mustn't drive the next part when it completes.
+   */
+  const partStage = useRef(0);
+  const turnStage = useRef<number | null>(null);
   const ending = useRef(false);
   const finished = useRef(false);
   /** False once the page is left: a start still on its way must not open a session in the background. */
@@ -299,6 +305,7 @@ function LiveExaminerScreens({ userId, wsHost, credits, usage, stage, setStage }
     async (next: 2 | 3 | "end") => {
       stopWaiting();
       await endAnswer();
+      partStage.current += 1;
       if (next === "end") {
         ending.current = true;
         streaming.current = false;
@@ -594,6 +601,7 @@ function LiveExaminerScreens({ userId, wsHost, credits, usage, stage, setStage }
         send(controlMessage(LIVE_CONTROL.part1));
         return;
       }
+      if ((m.audio.length || m.examinerText) && turnStage.current == null) turnStage.current = partStage.current;
       if (m.audio.length) {
         // The examiner starts talking: the student's answer (Parts 1 and 3) is over.
         if (floorRef.current === "student") {
@@ -629,6 +637,10 @@ function LiveExaminerScreens({ userId, wsHost, credits, usage, stage, setStage }
         log.current!.examiner(partRef.current, said);
         examinerTurn.current = "";
         if (turnAudio.current) turnAudio.current.closed = true;
+        const stale = (turnStage.current ?? partStage.current) !== partStage.current;
+        turnStage.current = null;
+        // A turn from before the part changed (or the test began to end): nothing more to do.
+        if (stale) return;
         if (said) lastQuestion.current = said;
         if (ending.current) return void finish("completed");
         const p = partRef.current;

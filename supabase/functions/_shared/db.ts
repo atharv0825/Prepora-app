@@ -2292,6 +2292,7 @@ export type Database = {
       get_my_daily_tests: { Args: never; Returns: Json }
       get_my_dashboard: { Args: never; Returns: Json }
       get_my_live_voice: { Args: never; Returns: Json }
+      get_my_mock_week: { Args: never; Returns: Json }
       get_my_referral: { Args: never; Returns: Json }
       get_my_streak: { Args: { p_days?: number }; Returns: Json }
       get_my_study_plan: { Args: never; Returns: Json }
@@ -2327,6 +2328,7 @@ export type Database = {
       }
       live_voice_seconds_used: { Args: { p_user_id: string }; Returns: number }
       lock_user_credits: { Args: { p_user_id: string }; Returns: undefined }
+      mock_tests_this_week: { Args: { p_user_id: string }; Returns: number }
       next_reading_test_no: {
         Args: { p_type: Database["public"]["Enums"]["ielts_test_type"] }
         Returns: number
@@ -2521,6 +2523,10 @@ export type Database = {
         Returns: Json
       }
       user_local_day: {
+        Args: { p_user_id: string }
+        Returns: Record<string, unknown>
+      }
+      user_local_week: {
         Args: { p_user_id: string }
         Returns: Record<string, unknown>
       }

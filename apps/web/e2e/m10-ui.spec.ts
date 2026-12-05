@@ -83,9 +83,14 @@ test("F4: plans say new full tests a day and the real AI voice examiner", async 
 test("F3: mock test — start, a finished section comes back, the banner, give up", async ({ page, context, baseURL }) => {
   const u = await student(context, baseURL!, "E2E Mock Platinum", "platinum");
   await page.goto("/app/mock");
-  await expect(page.getByTestId("mock-allowance")).toHaveText("4 of 4 mock tests left this month");
-  // The sections show straight away; Listening's button starts the mock test and opens a test.
   const current = page.getByTestId("mock-current");
+  // Platinum: four mock tests a week, numbered; the first is up next.
+  await expect(page.getByTestId("mock-allowance")).toHaveText("4 of 4 mock tests left this week");
+  const slots = page.getByTestId("mock-slots").getByRole("listitem");
+  await expect(slots).toHaveCount(4);
+  await expect(slots.first()).toHaveAttribute("data-state", "next");
+  await expect(current.getByRole("heading", { level: 2 })).toHaveText("Academic mock test 1 of 4");
+  // The sections show straight away; Listening's button starts the mock test and opens a test.
   await expect(current.locator("[data-module=listening]")).toHaveAttribute("data-state", "current");
   await current.getByRole("button", { name: "Take a Listening test" }).click();
   await expect(page).not.toHaveURL(/\/app\/mock$/);
@@ -104,7 +109,11 @@ test("F3: mock test — start, a finished section comes back, the banner, give u
 
   await page.getByRole("button", { name: "Give up this mock test" }).click();
   await page.getByRole("button", { name: "Give up", exact: true }).click();
-  await expect(page.getByTestId("mock-allowance")).toHaveText("3 of 4 mock tests left this month");
+  await expect(page.getByTestId("mock-allowance")).toHaveText("3 of 4 mock tests left this week");
+  // The given-up test keeps its slot; the next one is test 2.
+  await expect(slots.nth(0)).toHaveAttribute("data-state", "stopped");
+  await expect(slots.nth(1)).toHaveAttribute("data-state", "next");
+  await expect(current.getByRole("heading", { level: 2 })).toHaveText("Academic mock test 2 of 4");
   await expect(page.getByTestId("mock-banner")).toHaveCount(0);
 });
 

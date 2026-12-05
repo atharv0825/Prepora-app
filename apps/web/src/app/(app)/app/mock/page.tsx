@@ -3,7 +3,7 @@ import Link from "next/link";
 import { Check } from "lucide-react";
 import { cn } from "cn";
 import { buttonVariants } from "@prepora/ui/components/button";
-import { MockTest } from "@prepora/shared/api/mock-test";
+import { MockTest, MockWeek } from "@prepora/shared/api/mock-test";
 import { MOCK_MINUTES, type MockModule, mockModules } from "@prepora/shared/ielts/mock-test";
 import { AbandonMockTest, MockElapsed, StartMockStep } from "@/components/mock/mock-controls";
 import { formatDate } from "@/lib/credits";
@@ -44,8 +44,8 @@ function stepsFor(module: MockModule, opts: { testType: string; platinum: boolea
 
 // M10-F3: the full mock test. Listening → Reading → Writing → Speaking, each taken on its usual
 // page; this page picks up finished sections by itself (advance_my_mock_test, in order, only
-// results from after the start) and shows the overall band at the end. Uses one of the month's
-// mock tests (Gold 2, Platinum 4).
+// results from after the start) and shows the overall band at the end. Uses one of the week's
+// mock tests (Gold 2, Platinum 4; the week starts Monday in the student's time zone).
 export default async function MockTestPage() {
   const account = await getAccount();
   if (!account) return null;
@@ -53,7 +53,10 @@ export default async function MockTestPage() {
   const testType = account.profile?.test_type === "general" ? "general" : "academic";
   const supabase = await createClient();
 
-  const [{ data: advanced, error }, credits, { data: past }] = await Promise.all([
+  // This week's mock tests (plans.limits.mock_tests per week; Monday in the student's time zone).
+  const { data: weekData } = await supabase.rpc("get_my_mock_week");
+  const week = MockWeek.safeParse(weekData).data ?? null;
+  const [{ data: advanced, error }, credits, { data: past }, { data: thisWeekRows }] = await Promise.all([
     supabase.rpc("advance_my_mock_test"),
     getMyCredits(),
     supabase
@@ -62,43 +65,91 @@ export default async function MockTestPage() {
       .eq("status", "completed")
       .order("finished_at", { ascending: false })
       .limit(10),
+    week
+      ? supabase.from("mock_tests").select("id, status, overall_band").gte("started_at", week.week_start).order("started_at", { ascending: true })
+      : Promise.resolve({ data: [] }),
   ]);
   if (error) console.error("advance_my_mock_test failed", error.code, error.message);
   const parsed = advanced ? MockTest.safeParse(advanced) : null;
   const current = parsed?.success ? parsed.data : null;
 
   const plan = credits?.plan ?? account.profile?.plan ?? "free";
-  const allowance = credits?.allowances.find((a) => a.type === "mock_tests");
-  const left = allowance ? Math.max(0, allowance.limit - allowance.used) : 0;
+  const limit = week?.limit ?? 0;
+  const left = week ? Math.max(0, week.limit - week.used) : 0;
+  const nextWeek = week ? new Date(week.resets_at).toLocaleDateString("en-GB", { weekday: "long", day: "numeric", month: "long", timeZone: timeZone ?? "UTC" }) : "";
   const latest = past?.[0];
   const bandOf = (m: MockModule) => (current ? current[`${m}_band`] : null);
   const stage = current ? mockModules.find((m) => bandOf(m) === null) ?? null : null;
   // Gold and Platinum see the sections straight away; the first one's button starts the test.
-  const canStart = !current && !!allowance && allowance.limit > 0;
+  const canStart = !current && limit > 0;
   const shownType = current ? current.test_type : testType;
+  // Slot n = the n-th mock test started this week; the rest are still available.
+  const thisWeek = thisWeekRows ?? [];
+  const slots = limit > 0 ? Math.max(limit, thisWeek.length) : 0;
+  const currentNo = current ? thisWeek.findIndex((t) => t.id === current.id) + 1 : thisWeek.length + 1;
 
   return (
     // Centred in the window (like the voice examiner's start screen); longer content just grows.
     <div className="mx-auto flex min-h-[calc(100dvh-13rem)] w-full max-w-4xl flex-col justify-center gap-8 pb-16 sm:min-h-[calc(100dvh-15rem)]">
       <h1 className="sr-only">Full mock test</h1>
 
+      {slots > 0 && (
+        <section aria-labelledby="mock-slots-heading" className="flex flex-col gap-3">
+          <h2 id="mock-slots-heading" className="text-sm text-muted-foreground">
+            This week&apos;s mock tests
+          </h2>
+          <ol className="grid grid-cols-2 gap-3 sm:grid-cols-4" data-testid="mock-slots">
+            {Array.from({ length: slots }, (_, i) => {
+              const t = thisWeek[i];
+              const isNow = (current && t?.id === current.id) || (!current && canStart && i === thisWeek.length);
+              const state = t ? (t.status === "completed" ? "done" : t.status === "in_progress" ? "current" : "stopped") : isNow ? "next" : "available";
+              return (
+                <li
+                  key={i}
+                  data-state={state}
+                  className={cn(
+                    "flex flex-col gap-1 rounded-2xl border p-4",
+                    isNow ? "border-primary bg-secondary/40" : "border-foreground/5 bg-card/40 backdrop-blur-md",
+                    state === "stopped" && "opacity-60",
+                  )}
+                >
+                  <span className="text-sm font-medium">Mock test {i + 1}</span>
+                  {t?.status === "completed" && t.overall_band !== null ? (
+                    <span className="flex items-center gap-1.5 text-lg font-semibold tabular-nums">
+                      <Check className="size-4 text-primary" aria-hidden />
+                      {Number(t.overall_band).toFixed(1)}
+                    </span>
+                  ) : (
+                    <span className="text-sm text-muted-foreground">
+                      {t?.status === "in_progress" ? "In progress" : t ? "Stopped" : isNow ? "Up next" : "Available"}
+                    </span>
+                  )}
+                </li>
+              );
+            })}
+          </ol>
+        </section>
+      )}
+
       {current || canStart ? (
         <section aria-label="Your mock test" className="flex flex-col gap-4 rounded-3xl border border-foreground/5 bg-card/40 p-6 backdrop-blur-md sm:p-8" data-testid="mock-current">
           <div className="flex flex-wrap items-baseline justify-between gap-3">
-            <h2 className="text-h3">{testTypeLabel(shownType)} mock test</h2>
+            <h2 className="text-h3">
+              {testTypeLabel(shownType)} mock test {slots > 0 && currentNo <= slots ? `${currentNo} of ${slots}` : ""}
+            </h2>
             {current ? (
               <p className="text-sm text-muted-foreground">
                 Started {formatDate(new Date(current.started_at), timeZone)} · <MockElapsed since={current.started_at} />
               </p>
             ) : (
               <p className="text-sm text-muted-foreground" data-testid="mock-allowance">
-                {left} of {allowance!.limit} mock tests left this month
+                {left} of {limit} mock tests left this week{left === 0 ? `. More on ${nextWeek}` : ""}
               </p>
             )}
           </div>
           {!current && (
             <p className="text-sm text-muted-foreground">
-              About 2 h 45 min in all. Take it in one sitting if you can, as on exam day. Starting Listening uses one of this month&apos;s mock tests.
+              About 2 h 45 min in all. Take it in one sitting if you can, as on exam day. Starting Listening uses one of this week&apos;s mock tests.
             </p>
           )}
           <ol className="flex flex-col gap-3">

@@ -34,6 +34,22 @@ export const MockTest = z
   .strict();
 export type MockTest = z.infer<typeof MockTest>;
 
+/**
+ * get_my_mock_week(): full mock tests this week. plans.limits.mock_tests is per week (Gold 2,
+ * Platinum 4; 0 = not in the plan). The week starts Monday 00:00 in the student's time zone;
+ * every mock test started counts, given-up ones too.
+ */
+export const MockWeek = z
+  .object({
+    limit: z.number().int().min(0),
+    used: z.number().int().min(0),
+    week_start: z.string().min(1),
+    resets_at: z.string().min(1),
+    timezone: z.string().min(1),
+  })
+  .strict();
+export type MockWeek = z.infer<typeof MockWeek>;
+
 /** The module bands of a row, for the state machine. */
 export function mockBandsOf(t: Pick<MockTest, "listening_band" | "reading_band" | "writing_band" | "speaking_band">): MockBands {
   const bands: MockBands = {};

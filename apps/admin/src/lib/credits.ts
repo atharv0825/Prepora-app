@@ -24,7 +24,7 @@ export const planCountFields: { title: string; note: string; fields: { key: Plan
       { key: "reading_tests", label: "Reading tests", hint: "Per month" },
       { key: "listening_tests", label: "Listening tests", hint: "Per month" },
       { key: "practice_sessions", label: "Practice sessions", hint: "Per month" },
-      { key: "mock_tests", label: "Full mock tests", hint: "Per month" },
+      { key: "mock_tests", label: "Full mock tests", hint: "Per week (Monday, student's time zone)" },
     ],
   },
   {

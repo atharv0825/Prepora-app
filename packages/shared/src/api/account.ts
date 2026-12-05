@@ -1,8 +1,8 @@
 // Account deletion and data export contract (M11-B1).
 //
 //   POST /functions/v1/delete-account   DeleteAccountRequest → DeleteAccountResponse
-//     Deletes the signed-in student's account for good: stops any plan renewal at Razorpay /
-//     Paddle, removes their recordings and photos, then the account and everything in it.
+//     Deletes the signed-in student's account for good: ends any plan (and stops one from
+//     before that renewed by itself at Razorpay / Paddle), removes their recordings and photos, then the account and everything in it.
 //     Payment records are kept, anonymised. Admin accounts can't delete themselves (403).
 //   rpc export_my_data()                → ExportMyData
 //     Everything stored about the signed-in student, as one JSON document to download.

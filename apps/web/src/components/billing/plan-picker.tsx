@@ -39,7 +39,7 @@ export function PlanPicker({
   packs: Offer[];
   current: string;
   /** The plan being paid for now, if any. */
-  running: { kind: "subscription" | "exam_pack"; plan_id: "gold" | "platinum" } | null;
+  running: { kind: "subscription" | "exam_pack"; plan_id: "gold" | "platinum"; renewable?: boolean } | null;
   canBuy: boolean;
   email: string | null;
 }) {
@@ -54,7 +54,8 @@ export function PlanPicker({
       if (term !== "pack" || up < 0) return null;
       return up === 0 ? "Manage subscription" : "Upgrade in Settings";
     }
-    if (term === "month") return up === 0 ? "Manage subscription" : "Change plan in Settings";
+    // A lower monthly plan waits until this one ends (paid once, no autopay).
+    if (term === "month") return up === 0 ? "Manage subscription" : up > 0 ? "Upgrade in Settings" : null;
     return up >= 0 ? `Get ${plan === "gold" ? "Gold" : "Platinum"} pack in Settings` : null;
   };
 
@@ -121,6 +122,7 @@ export function PlanPicker({
                   <>
                     <span className="text-h2 tabular-nums">{formatMoney(offer.amount_minor, offer.currency)}</span>
                     <span className="text-muted-foreground">{term === "month" ? " / month" : " for 3 months"}</span>
+                    <span className="block text-sm text-muted-foreground">Paid once, no autopay</span>
                     {term === "pack" && offer.credits && <span className="block text-sm text-muted-foreground">{offer.credits} AI credits included</span>}
                   </>
                 ) : (
@@ -149,7 +151,9 @@ export function PlanPicker({
                 )}
               </ul>
 
-              {running ? (
+              {running?.renewable && running.kind === "subscription" && term === "month" && p.id === running.plan_id && offer && canBuy ? (
+                <BuyButton priceId={offer.id} label={`Renew ${p.name} for a month`} email={email} variant="default" testId={`buy-${offer.id}`} discountable={false} />
+              ) : running ? (
                 link && (
                   <Link href={routes.subscription} className={buttonVariants({ variant: "outline" })}>
                     {link}

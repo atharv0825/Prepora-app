@@ -94,7 +94,7 @@ export function DeleteAccount({ hasPlan, isAdmin }: { hasPlan: boolean; isAdmin:
             <DialogTitle>Delete your account?</DialogTitle>
             <DialogDescription>
               This can&apos;t be undone. Your profile, results, essays, recordings, photos and credits are deleted.
-              {hasPlan && " Your plan stops at once: it won't renew, and the time and credits left on it are lost."} Payment records are kept,
+              {hasPlan && " Your plan stops at once, and the time and credits left on it are lost."} Payment records are kept,
               without your name, because the law requires it.
             </DialogDescription>
           </DialogHeader>

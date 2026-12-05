@@ -49,8 +49,7 @@ export default function DeleteAccountPage() {
       <Section title="What is kept">
         <p>
           Payment records (amount, date, plan and the payment provider&apos;s reference) are kept for accounting and tax, without your name,
-          email or phone number. A plan you pay for monthly stops renewing when the account is deleted; time and credits left on it are
-          lost.
+          email or phone number. A plan stops when the account is deleted; time and credits left on it are lost.
         </p>
       </Section>
     </LegalPage>

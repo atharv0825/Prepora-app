@@ -4,7 +4,7 @@ import { useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { ExternalLink } from "lucide-react";
-import { MIN_UPGRADE_MINOR, ProviderCheckout, type Offer, formatMoney, packSwitchQuote, packUpgradeQuote } from "@prepora/shared/api/billing";
+import { MIN_UPGRADE_MINOR, ProviderCheckout, RENEW_DAYS, type Offer, formatMoney, packSwitchQuote, packUpgradeQuote } from "@prepora/shared/api/billing";
 import { Badge } from "@prepora/ui/components/badge";
 import { Button, buttonVariants } from "@prepora/ui/components/button";
 import {
@@ -29,14 +29,18 @@ const RANK = { free: 0, gold: 1, platinum: 2 } as const;
 const day = (iso: string) => new Date(iso).toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric" });
 
 type Quote = { amount_minor: number; credits: number; days_left: number };
-type Confirm = { kind: "change"; offer: Offer } | { kind: "pack"; offer: Offer; quote: Quote } | { kind: "switch"; offer: Offer; quote: ReturnType<typeof packSwitchQuote> } | null;
+type Confirm =
+  | { kind: "month"; offer: Offer; quote: Quote }
+  | { kind: "pack"; offer: Offer; quote: Quote }
+  | { kind: "switch"; offer: Offer; quote: ReturnType<typeof packSwitchQuote> }
+  | null;
 
 /**
- * M9-F3: "Manage subscription" in Settings. Shows the running plan (renews / ends / payment
- * failed / downgrade booked) and, for a monthly plan, Change plan and (Paddle) the billing
- * portal: manage-subscription (M9-B5). Students can't cancel; support ends plans. An exam pack can be upgraded to a higher plan's pack for the
- * days left (pay the prorated difference in the provider's checkout); plans given by support just
- * show their end.
+ * M9-F3: "Manage subscription" in Settings. Everything is paid once (no autopay): shows the
+ * running plan and when it ends. A monthly plan can be paid for again in its last week (on Plans),
+ * upgraded to a higher plan for the time left, or moved to a 3-month pack; an exam pack can be
+ * upgraded to a higher plan's pack for the days left. Each is a one-time payment in the
+ * provider's checkout (manage-subscription, M9-B5). Plans given by support just show their end.
  */
 export function SubscriptionSettings({
   plan,
@@ -53,43 +57,19 @@ export function SubscriptionSettings({
   const [busy, setBusy] = useState(false);
   const [confirm, setConfirm] = useState<Confirm>(null);
 
-  async function manage(body: Record<string, unknown>, done: string) {
+  /** Paddle's billing portal (invoices). */
+  async function portal() {
     setBusy(true);
-    const res = await invokeFunction<{ url?: string }>(createClient(), "manage-subscription", { body });
+    const res = await invokeFunction<{ url?: string }>(createClient(), "manage-subscription", { body: { action: "portal" } });
     setBusy(false);
-    setConfirm(null);
     if (res.error) {
       toast.error(res.error.code === "internal" ? "Couldn't reach the payment provider. Please try again." : res.error.message);
       return;
     }
-    if (res.data?.url) {
-      window.open(res.data.url, "_blank", "noopener");
-      return;
-    }
-    // A Razorpay plan change: approve the new subscription (and pay an upgrade's difference).
-    const checkout = (res.data as { checkout?: unknown } | null)?.checkout;
-    if (checkout) {
-      const since = Date.now() - 2 * 60_000;
-      try {
-        const c = ProviderCheckout.parse(checkout);
-        const outcome = c.provider === "razorpay" ? await openRazorpay(c) : await openPaddle(c);
-        if (outcome !== "paid") return;
-        const offer = typeof body.price_id === "string" ? monthly.find((o) => o.id === body.price_id) : undefined;
-        if (offer && subscription && RANK[offer.plan_id!] > RANK[subscription.plan_id]) {
-          router.push(`${routes.checkoutDone}?price=${encodeURIComponent(offer.id)}&since=${since}`);
-          return;
-        }
-      } catch (err) {
-        console.error("plan change checkout failed", err);
-        toast.error("Couldn't open the payment window. Check your connection and try again.");
-        return;
-      }
-    }
-    toast.success(done);
-    router.refresh();
+    if (res.data?.url) window.open(res.data.url, "_blank", "noopener");
   }
 
-  /** Exam pack upgrade: manage-subscription returns a checkout; pay it like a purchase. */
+  /** An upgrade or a move to a pack: manage-subscription returns a checkout; pay it like a purchase. */
   async function upgradePack(offer: Offer) {
     setBusy(true);
     const since = Date.now() - 2 * 60_000;
@@ -126,14 +106,27 @@ export function SubscriptionSettings({
 
   const s = subscription;
   const monthlyPlan = s.kind === "subscription" && (s.provider === "razorpay" || s.provider === "paddle");
-  const others = monthly.filter((o) => o.plan_id && o.plan_id !== s.plan_id);
+  // Upgrades only: a lower plan waits until this one ends.
+  const monthUpgrades = monthlyPlan ? monthly.filter((o) => o.plan_id && RANK[o.plan_id] > RANK[s.plan_id]) : [];
+  const renewable = s.renewable;
+  // Paid again early, a monthly plan covers more than one month.
+  const months = Math.max(1, Math.round((Date.parse(s.current_period_end) - Date.parse(s.current_period_start)) / (30.44 * 86_400_000)));
+  const monthQuoteFor = (o: Offer): Quote =>
+    packUpgradeQuote({
+      fromAmountMinor: (monthly.find((m) => m.id === s.price_id)?.amount_minor ?? s.amount_minor ?? 0) * months,
+      toAmountMinor: o.amount_minor * months,
+      fromCredits: 0,
+      toCredits: 0,
+      start: s.current_period_start,
+      end: s.current_period_end,
+    });
   const paidPack = s.kind === "exam_pack" && (s.provider === "razorpay" || s.provider === "paddle");
   const packUpgrades = paidPack ? packs.filter((o) => o.plan_id && RANK[o.plan_id] > RANK[s.plan_id]) : [];
   // Monthly → 3-month pack: the same plan for longer, or a higher one. Not over a booked change.
   const packSwitches = monthlyPlan && !s.scheduled_plan_id ? packs.filter((o) => o.plan_id && RANK[o.plan_id] >= RANK[s.plan_id]) : [];
   const switchQuoteFor = (o: Offer) =>
     packSwitchQuote({
-      paidMinor: s.status === "active" ? (s.amount_minor ?? 0) : 0,
+      paidMinor: s.status === "active" ? (s.amount_minor ?? 0) * (monthlyPlan ? months : 1) : 0,
       packAmountMinor: o.amount_minor,
       start: s.current_period_start,
       end: s.current_period_end,
@@ -158,14 +151,13 @@ export function SubscriptionSettings({
             <span className="text-muted-foreground">· {formatMoney(s.amount_minor, s.currency)} a month</span>
           )}
           {s.status === "past_due" && <Badge variant="destructive">Payment failed</Badge>}
-          {s.cancel_at_period_end && s.status === "active" && monthlyPlan && <Badge variant="secondary">Cancelled</Badge>}
         </p>
         <p className="text-sm text-muted-foreground">
           {s.status === "past_due"
             ? `Your last renewal didn't go through. ${s.provider === "paddle" ? "Update your payment method in billing" : "Razorpay will retry your payment"}; you keep ${NAME[s.plan_id]} for a few days meanwhile.`
-            : !monthlyPlan || s.cancel_at_period_end
-              ? `Ends on ${day(s.current_period_end)}, then you're back on Free. It won't renew.${packUpgrades.length > 0 ? " You can upgrade it for the days left." : ""}`
-              : `Renews on ${day(s.current_period_end)}.`}
+            : monthlyPlan
+              ? `Paid until ${day(s.current_period_end)}, then you're back on Free. There's no autopay: ${renewable ? "pay for another month now to keep it." : `you can pay for another month in its last ${RENEW_DAYS} days.`}`
+              : `Ends on ${day(s.current_period_end)}, then you're back on Free. It won't renew.${packUpgrades.length > 0 ? " You can upgrade it for the days left." : ""}`}
         </p>
         {s.scheduled_plan_id && s.scheduled_plan_id !== s.plan_id && !s.cancel_at_period_end && (
           <p className="text-sm text-muted-foreground" data-testid="scheduled-change">
@@ -191,20 +183,31 @@ export function SubscriptionSettings({
         </div>
       )}
 
-      {monthlyPlan && (
+      {monthlyPlan && s.status === "active" && (
         <div className="flex flex-wrap gap-2">
+          {renewable && (
+            <Link href={routes.upgrade} className={buttonVariants({ size: "sm" })} data-testid="renew-month">
+              Pay for another month
+            </Link>
+          )}
+          {monthUpgrades.map((o) => (
+            <Button
+              key={o.id}
+              size="sm"
+              variant="outline"
+              disabled={busy}
+              // The quote depends on today's date: taken when the button is pressed.
+              onClick={() => setConfirm({ kind: "month", offer: o, quote: monthQuoteFor(o) })}
+              data-testid={`change-to-${o.plan_id}`}
+            >
+              Upgrade to {NAME[o.plan_id!]}
+            </Button>
+          ))}
           {s.provider === "paddle" && (
-            <Button size="sm" variant="outline" disabled={busy} onClick={() => manage({ action: "portal" }, "")}>
+            <Button size="sm" variant="outline" disabled={busy} onClick={() => void portal()}>
               Billing &amp; invoices <ExternalLink aria-hidden />
             </Button>
           )}
-          {!s.cancel_at_period_end &&
-            !s.scheduled_plan_id &&
-            others.map((o) => (
-              <Button key={o.id} size="sm" variant="outline" disabled={busy} onClick={() => setConfirm({ kind: "change", offer: o })} data-testid={`change-to-${o.plan_id}`}>
-                {RANK[o.plan_id!] > RANK[s.plan_id] ? "Upgrade" : "Switch"} to {NAME[o.plan_id!]}
-              </Button>
-            ))}
         </div>
       )}
 
@@ -227,35 +230,23 @@ export function SubscriptionSettings({
 
       <Dialog open={confirm !== null} onOpenChange={(open) => !open && setConfirm(null)}>
         <DialogContent>
-          {confirm?.kind === "change" && (
+          {confirm?.kind === "month" && (
             <>
               <DialogHeader>
-                <DialogTitle>
-                  {RANK[confirm.offer.plan_id!] > RANK[s.plan_id] ? "Upgrade" : "Switch"} to {NAME[confirm.offer.plan_id!]}?
-                </DialogTitle>
+                <DialogTitle>Upgrade to {NAME[confirm.offer.plan_id!]}?</DialogTitle>
                 <DialogDescription>
-                  {RANK[confirm.offer.plan_id!] > RANK[s.plan_id]
-                    ? `It starts now. You pay the difference for the rest of this month, and get extra credits for those days straight away. From ${day(s.current_period_end)} it's ${formatMoney(confirm.offer.amount_minor, confirm.offer.currency)} a month.`
-                    : `You keep ${NAME[s.plan_id]} until ${day(s.current_period_end)}. Then it's ${NAME[confirm.offer.plan_id!]} at ${formatMoney(confirm.offer.amount_minor, confirm.offer.currency)} a month.`}
-                  {s.provider === "razorpay" && " You'll approve the new plan in Razorpay (UPI or card); your current one is replaced."}
+                  {confirm.quote.amount_minor < MIN_UPGRADE_MINOR
+                    ? "Your plan ends too soon to upgrade it."
+                    : `${NAME[confirm.offer.plan_id!]} from now until ${day(s.current_period_end)}, the same end date. For the ${confirm.quote.days_left} days left you pay ${formatMoney(confirm.quote.amount_minor, confirm.offer.currency)} once.`}
                 </DialogDescription>
               </DialogHeader>
               <DialogFooter>
                 <DialogClose render={<Button type="button" variant="outline" />}>Not now</DialogClose>
-                <Button
-                  type="button"
-                  disabled={busy}
-                  onClick={() =>
-                    manage(
-                      { action: "change_plan", price_id: confirm.offer.id },
-                      RANK[confirm.offer.plan_id!] > RANK[s.plan_id]
-                        ? `Upgrading to ${NAME[confirm.offer.plan_id!]}: it shows here once the payment goes through.`
-                        : `Booked: ${NAME[confirm.offer.plan_id!]} from ${day(s.current_period_end)}.`,
-                    )
-                  }
-                >
-                  {busy ? "Working…" : "Confirm"}
-                </Button>
+                {confirm.quote.amount_minor >= MIN_UPGRADE_MINOR && (
+                  <Button type="button" disabled={busy} onClick={() => upgradePack(confirm.offer)} data-testid="confirm-month-upgrade">
+                    {busy ? "Opening checkout…" : `Pay ${formatMoney(confirm.quote.amount_minor, confirm.offer.currency)}`}
+                  </Button>
+                )}
               </DialogFooter>
             </>
           )}
@@ -264,7 +255,7 @@ export function SubscriptionSettings({
               <DialogHeader>
                 <DialogTitle>Get the {NAME[confirm.offer.plan_id!]} 3-month pack?</DialogTitle>
                 <DialogDescription>
-                  It starts now and runs for 3 months. Your monthly plan stops and won&apos;t renew. {formatMoney(confirm.quote.credit_minor, confirm.offer.currency)} for
+                  It starts now and runs for 3 months, and your monthly plan stops. {formatMoney(confirm.quote.credit_minor, confirm.offer.currency)} for
                   the unused part of this month comes off the price: you pay {formatMoney(confirm.quote.amount_minor, confirm.offer.currency)} once
                   {confirm.offer.credits ? ` and get ${confirm.offer.credits} AI credits` : ""}.
                 </DialogDescription>

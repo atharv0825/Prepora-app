@@ -10,9 +10,10 @@
 //      A Razorpay plan change (subscription_replaced): the old subscription is cancelled at its
 //      cycle end first, so the student is never billed by both; if that fails, nothing is applied
 //      and the provider retries.
-//      A monthly plan → exam pack (switch_from): the monthly subscription is cancelled at once the
-//      same way (its unused days were taken off the pack's price), and billing_apply_pack_switch
-//      adds the pack and ends it in one transaction.
+//      A monthly plan → exam pack (switch_from): a monthly subscription from before (autopay) is
+//      cancelled at once the same way (its unused days were taken off the pack's price), and
+//      billing_apply_pack_switch adds the pack and ends it in one transaction. A month paid once
+//      has nothing at the provider to stop.
 //   5. If applying fails, the reason is kept on the event and we answer 500, so the provider
 //      retries; the retry applies it (it was never marked processed).
 
@@ -94,7 +95,8 @@ Deno.serve(createHandler({ name: "billing-webhook", auth: "none" }, async ({ req
     const { data: old, error: oldError } = await db.from("subscriptions").select("provider_subscription_id")
       .eq("id", event.switch_from!).eq("user_id", event.user_id!).eq("kind", "subscription").eq("provider", provider).maybeSingle();
     if (oldError) throw oldError;
-    if (old?.provider_subscription_id) {
+    // A month paid once (an order / transaction id) has nothing at the provider to stop.
+    if (old?.provider_subscription_id?.startsWith("sub_")) {
       try {
         if (provider === "razorpay") await razorpay().cancelNow(old.provider_subscription_id);
         else await paddle().cancelNow(old.provider_subscription_id);

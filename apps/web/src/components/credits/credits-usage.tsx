@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { type LiveVoiceUsage } from "@prepora/shared/api/examiner-live";
 import { Coins } from "lucide-react";
 import type { CreditBalance } from "@prepora/shared/api/credits";
 import { spendableToday } from "@prepora/shared/api/credits";
@@ -86,7 +87,11 @@ export function BucketList({ credits, timeZone }: { credits: CreditBalance; time
   );
 }
 
-export function AllowanceList({ credits }: { credits: CreditBalance }) {
+/**
+ * `live`: the Platinum voice examiner's minutes this month (get_my_live_voice), shown as one more
+ * meter; extra minutes paid with credits aren't in it (they're in the history).
+ */
+export function AllowanceList({ credits, live = null }: { credits: CreditBalance; live?: LiveVoiceUsage | null }) {
   const since = formatDate(new Date(`${credits.period_start}T00:00:00Z`), "UTC");
   return (
     <section aria-labelledby="allowances-heading" className={cardClass}>
@@ -109,6 +114,17 @@ export function AllowanceList({ credits }: { credits: CreditBalance }) {
             )}
           </li>
         ))}
+        {live && live.limit_minutes > 0 && (
+          <li data-testid="live-minutes-meter">
+            <Meter
+              label="Live voice examiner"
+              used={Math.ceil(live.used_seconds / 60)}
+              limit={live.limit_minutes}
+              caption={`${Math.min(live.limit_minutes, Math.ceil(live.used_seconds / 60))} of ${live.limit_minutes} minutes used`}
+              shown={`${Math.min(live.limit_minutes, Math.ceil(live.used_seconds / 60))} of ${live.limit_minutes} min`}
+            />
+          </li>
+        )}
       </ul>
     </section>
   );

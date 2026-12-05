@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { LiveVoiceUsage } from "@prepora/shared/api/examiner-live";
+import { MockWeek } from "@prepora/shared/api/mock-test";
 import { AllowanceList, BalanceCard, BucketList, CreditsUnavailable, HistoryList } from "@/components/credits/credits-usage";
 import { fetchLedger, historyRows, liveExtraMinutes, liveSessionMinutes } from "@/lib/credits";
 import { validTimeZone } from "@/lib/onboarding";
@@ -18,7 +19,7 @@ export default async function CreditsPage() {
   if (!account) return null; // the layout redirects first
   const timeZone = validTimeZone(account.profile?.timezone);
   const supabase = await createClient();
-  const [credits, costs, ledger, liveData, liveSessions] = await Promise.all([
+  const [credits, costs, ledger, liveData, liveSessions, mockData] = await Promise.all([
     getMyCredits(),
     getCreditCosts(),
     fetchLedger(supabase),
@@ -32,7 +33,10 @@ export default async function CreditsPage() {
       .order("live_started_at", { ascending: false })
       .limit(100)
       .then((r) => r.data ?? []),
+    // Full mock tests are counted per week.
+    supabase.rpc("get_my_mock_week").then((r) => r.data),
   ]);
+  const mockWeek = MockWeek.safeParse(mockData).data ?? null;
   const live = LiveVoiceUsage.safeParse(liveData).data ?? null;
 
   return (
@@ -46,7 +50,7 @@ export default async function CreditsPage() {
           <div className="cu-row">
             <BalanceCard credits={credits} />
             <BucketList credits={credits} timeZone={timeZone} />
-            <AllowanceList credits={credits} live={live} extraMinutes={liveExtraMinutes(liveSessions, credits.period_start)} />
+            <AllowanceList credits={credits} live={live} extraMinutes={liveExtraMinutes(liveSessions, credits.period_start)} mockWeek={mockWeek} />
           </div>
           <HistoryList rows={ledger ? historyRows(ledger, costs, liveSessionMinutes(liveSessions)) : []} timeZone={timeZone} />
         </>

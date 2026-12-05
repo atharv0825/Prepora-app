@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { type LiveVoiceUsage } from "@prepora/shared/api/examiner-live";
+import { type MockWeek } from "@prepora/shared/api/mock-test";
 import { Coins } from "lucide-react";
 import type { CreditBalance } from "@prepora/shared/api/credits";
 import { spendableToday } from "@prepora/shared/api/credits";
@@ -91,7 +92,18 @@ export function BucketList({ credits, timeZone }: { credits: CreditBalance; time
  * `live`: the Platinum voice examiner's minutes this month (get_my_live_voice), shown as one more
  * meter; `extraMinutes` (paid with credits once those are used) are shown under it.
  */
-export function AllowanceList({ credits, live = null, extraMinutes = 0 }: { credits: CreditBalance; live?: LiveVoiceUsage | null; extraMinutes?: number }) {
+export function AllowanceList({
+  credits,
+  live = null,
+  extraMinutes = 0,
+  mockWeek = null,
+}: {
+  credits: CreditBalance;
+  live?: LiveVoiceUsage | null;
+  extraMinutes?: number;
+  /** Full mock tests this week (they're limited per week, not per month). */
+  mockWeek?: MockWeek | null;
+}) {
   const since = formatDate(new Date(`${credits.period_start}T00:00:00Z`), "UTC");
   return (
     <section aria-labelledby="allowances-heading" className={cardClass}>
@@ -104,12 +116,9 @@ export function AllowanceList({ credits, live = null, extraMinutes = 0 }: { cred
       <ul className="cu-allowances flex flex-col gap-4">
         {allowanceMeters(credits).map((a) => (
           <li key={a.type}>
-            {a.included && a.type === "mock_tests" ? (
-              // Mock tests have no monthly limit on the plans that include them.
-              <div className="flex items-center justify-between gap-3">
-                <span className="text-sm font-medium">{a.title}</span>
-                <span className="text-sm text-muted-foreground">Unlimited</span>
-              </div>
+            {a.included && a.type === "mock_tests" && mockWeek ? (
+              // Mock tests are counted per week (get_my_mock_week), not per month.
+              <Meter label={a.title} used={mockWeek.used} limit={mockWeek.limit} caption={`${mockWeek.used} of ${mockWeek.limit} this week`} />
             ) : a.included ? (
               <Meter label={a.title} used={a.used} limit={a.limit} caption={`${a.used} of ${a.limit} used`} />
             ) : (

@@ -50,7 +50,7 @@ export function AbandonMockTest({ id }: { id: string }) {
   }
   return (
     <div className="flex flex-wrap items-center gap-2 text-sm">
-      <span>Give up? This mock test won&apos;t get an overall band.</span>
+      <span>Give up? It still counts as one of this week&apos;s mock tests.</span>
       <Button
         variant="destructive"
         size="sm"

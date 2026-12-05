@@ -30,7 +30,7 @@ const plans = [
     features: [
       "100 AI credits a month",
       "30+ tests in each section",
-      "Speaking scored by an AI examiner: 2 new tests a day",
+      "Speaking scored by an AI examiner",
       "Detailed feedback and model answers",
       "Photo upload for handwritten writing",
       "2 full mock tests a week",
@@ -45,7 +45,7 @@ const plans = [
     features: [
       "220 AI credits a month",
       "50+ tests in each section",
-      "Speaking scored by an AI examiner: 4 new tests a day",
+      "Speaking scored by an AI examiner",
       "Real AI voice examiner for Speaking",
       "4 full mock tests a week",
     ],

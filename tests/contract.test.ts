@@ -16,8 +16,8 @@ import {
 } from "../packages/shared/src/api/credits";
 import { DAILY_TESTS_CODE, DAILY_TESTS_STATUS } from "../packages/shared/src/api/daily-tests";
 import { LIVE_MIN_START_SECONDS, LIVE_MINUTES_CODE, LIVE_MINUTES_STATUS, LIVE_SESSION_MINUTES, LIVE_VOICE_BASE_CREDITS, LIVE_VOICE_BLOCK_MINUTES, LIVE_VOICE_CREDITS_PER_BLOCK, LIVE_VOICE_EXTRA_BASE_CREDITS, LIVE_VOICE_EXTRA_CREDITS_PER_BLOCK, LIVE_VOICE_EXTRA_MAX_CREDITS, LIVE_VOICE_MAX_CREDITS, MAX_LIVE_EVENTS } from "../packages/shared/src/api/examiner-live";
-import { MIN_UPGRADE_MINOR, billingErrorCodes, billingErrorStatus, billingEventActions, packSwitchQuote, packUpgradeQuote } from "../packages/shared/src/api/billing";
-import { BILLING_EVENT_ACTIONS, MIN_UPGRADE_MINOR as EDGE_MIN_UPGRADE, packSwitchQuote as edgeSwitchQuote, packUpgradeQuote as edgeQuote } from "../supabase/functions/_shared/billing_events";
+import { MIN_UPGRADE_MINOR, RENEW_DAYS, billingErrorCodes, billingErrorStatus, billingEventActions, packSwitchQuote, packUpgradeQuote } from "../packages/shared/src/api/billing";
+import { BILLING_EVENT_ACTIONS, MIN_UPGRADE_MINOR as EDGE_MIN_UPGRADE, RENEW_DAYS as EDGE_RENEW_DAYS, packSwitchQuote as edgeSwitchQuote, packUpgradeQuote as edgeQuote } from "../supabase/functions/_shared/billing_events";
 
 const read = (p: string) => readFileSync(new URL(`../${p}`, import.meta.url), "utf8");
 
@@ -115,6 +115,7 @@ describe("frontend ↔ Edge Function contract", () => {
 
   it("exam pack upgrade quotes match supabase/functions/_shared/billing_events.ts", () => {
     expect(EDGE_MIN_UPGRADE).toBe(MIN_UPGRADE_MINOR);
+    expect(EDGE_RENEW_DAYS).toBe(RENEW_DAYS);
     const start = "2027-01-01T00:00:00Z";
     const end = "2027-04-01T00:00:00Z";
     for (const days of [0, 1, 17.5, 45, 89, 90, 120]) {

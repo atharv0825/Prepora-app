@@ -53,7 +53,7 @@ export function ManualPlanDialog({ userId, userName }: { userId: string; userNam
             <DialogTitle>Change plan by hand</DialogTitle>
             <DialogDescription>
               For {userName}. A manual plan ends on its date and never charges them. Free ends everything: a manual plan, an exam pack, and a monthly
-              subscription, which is cancelled at Razorpay or Paddle straight away (no refund; refund in their dashboard if needed).
+              plan; one from before that renewed by itself is cancelled at Razorpay or Paddle straight away (no refund; refund in their dashboard if needed).
             </DialogDescription>
           </DialogHeader>
           <input type="hidden" name="user_id" value={userId} />

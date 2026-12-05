@@ -30,8 +30,9 @@ async function webhook(provider: "razorpay" | "paddle", event: Record<string, st
   if (applyError) throw applyError;
 }
 
+/** A month of Gold, paid once (an order: no autopay). */
 const goldMonthly = (u: TestUser, n: number) =>
-  webhook("razorpay", { action: "payment_completed", user_id: u.id, price_id: "in_gold_month", subscription_id: `sub_e2e${n}${stamp.replace(/\W/g, "")}`, payment_id: `pay_e2e${n}${stamp.replace(/\W/g, "")}` });
+  webhook("razorpay", { action: "payment_completed", user_id: u.id, price_id: "in_gold_month", order_id: `order_m${n}${stamp.replace(/\W/g, "")}`, payment_id: `pay_e2e${n}${stamp.replace(/\W/g, "")}` });
 
 test.afterAll(async () => {
   for (const u of users) await deleteTestUser(u);
@@ -96,7 +97,7 @@ test("the success page waits for the webhook: a top-up, then a plan", async ({ p
   await expect(page.getByTestId("checkout-done")).toContainText("You're on Gold");
 });
 
-test("Settings: a running monthly plan can be changed, not cancelled; Plans points there", async ({ page, context, baseURL }) => {
+test("Settings: a month paid once shows when it ends, upgrades for the time left; Plans points there", async ({ page, context, baseURL }) => {
   const u = await student("Mohan Manage", "IN", context, baseURL!);
   await page.goto("/app/profile");
   await expect(page.getByTestId("see-plans")).toBeVisible();
@@ -106,14 +107,36 @@ test("Settings: a running monthly plan can be changed, not cancelled; Plans poin
   const status = page.getByTestId("subscription-status");
   await expect(status).toContainText("Gold");
   await expect(status).toContainText("₹299 a month");
-  await expect(status).toContainText("Renews on");
-  await expect(page.getByTestId("change-to-platinum")).toHaveText("Upgrade to Platinum");
-  await expect(page.getByTestId("cancel-subscription")).toHaveCount(0); // students can't cancel
+  await expect(status).toContainText("Paid until");
+  await expect(status).toContainText("There's no autopay");
+  await expect(page.getByTestId("renew-month")).toHaveCount(0); // not until its last 7 days
+  await expect(page.getByTestId("cancel-subscription")).toHaveCount(0); // nothing renews, nothing to cancel
+  // Upgrade: Platinum now, paying the difference for the time left (almost all of ₹300).
+  await page.getByTestId("change-to-platinum").click();
+  await expect(page.getByRole("dialog")).toContainText("the same end date");
+  await expect(page.getByTestId("confirm-month-upgrade")).toHaveText(/Pay ₹(29[0-9]|300)/);
+  await page.getByRole("dialog").getByRole("button", { name: "Not now" }).click();
 
   await page.goto("/app/plans");
-  await expect(page.getByTestId("current-subscription")).toContainText("then it renews");
+  await expect(page.getByTestId("current-subscription")).toContainText("There's no autopay");
   await expect(page.getByTestId("plan-gold")).toContainText("Your plan");
-  await expect(page.getByTestId("plan-platinum").getByRole("link", { name: "Change plan in Settings" })).toHaveAttribute("href", "/app/profile#subscription");
+  await expect(page.getByTestId("plan-gold")).toContainText("Paid once, no autopay");
+  await expect(page.getByTestId("plan-platinum").getByRole("link", { name: "Upgrade in Settings" })).toHaveAttribute("href", "/app/profile#subscription");
+});
+
+test("a month in its last 7 days can be paid for again (renewed)", async ({ page, context, baseURL }) => {
+  const u = await student("Rina Renew", "IN", context, baseURL!);
+  await goldMonthly(u, 4);
+  // Five days left.
+  const { error } = await adminClient().from("subscriptions")
+    .update({ current_period_start: new Date(Date.now() - 25 * 86_400_000).toISOString(), current_period_end: new Date(Date.now() + 5 * 86_400_000).toISOString() })
+    .eq("user_id", u.id);
+  if (error) throw error;
+  await page.goto("/app/profile");
+  await expect(page.getByTestId("subscription-status")).toContainText("pay for another month now to keep it");
+  await page.getByTestId("renew-month").click();
+  await expect(page).toHaveURL(/\/app\/plans/);
+  await expect(page.getByTestId("buy-in_gold_month")).toHaveText("Renew Gold for a month");
 });
 
 test("Settings: an exam pack just shows when it ends", async ({ page, context, baseURL }) => {

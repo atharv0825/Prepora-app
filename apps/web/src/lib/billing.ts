@@ -1,5 +1,5 @@
 import "server-only";
-import { GetPricesResult } from "@prepora/shared/api/billing";
+import { GetPricesResult, RENEW_DAYS } from "@prepora/shared/api/billing";
 import { PlanLimits } from "@prepora/shared/api/credits";
 import { createClient } from "@/lib/supabase/server";
 
@@ -48,6 +48,8 @@ export type MySubscription = {
   /** The price bought (prices.id) and its credits: exam pack upgrades are quoted from them. */
   price_id: string | null;
   price_credits: number | null;
+  /** A monthly plan in its last RENEW_DAYS: it can be paid for again (no autopay). */
+  renewable: boolean;
 };
 
 /** The student's running plan (active, or past_due in its grace period), newest end first. */
@@ -88,6 +90,9 @@ export async function fetchMySubscription(): Promise<MySubscription | null> {
     scheduled_plan_id: scheduled,
     currency: s.currency,
     amount_minor: s.amount_minor,
+    renewable:
+      s.kind === "subscription" && (s.provider === "razorpay" || s.provider === "paddle") && s.status === "active" &&
+      Date.parse(s.current_period_end) - Date.now() <= RENEW_DAYS * 86_400_000,
     price_id: s.price_id,
     price_credits: priceCredits,
   };

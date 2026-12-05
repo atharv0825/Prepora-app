@@ -141,6 +141,26 @@ test("Razorpay monthly: buy, duplicate webhook, renew, failed payment, cancel", 
   expect(await plan(u)).toBe("free");
 });
 
+test("Razorpay monthly, paid once (no autopay): an order gives a month that doesn't renew; paying again adds a month", async () => {
+  const u = await student("Mina Month");
+  const order = (name: string) => ({
+    order: { id: ref("order", name), amount_paid: 29900, currency: "INR", notes: { user_id: u.id, price_id: "in_gold_month" } },
+    payment: { id: ref("pay", name), order_id: ref("order", name), amount: 29900, currency: "INR" },
+  });
+
+  await razorpay("order.paid", order("M1"));
+  expect(await plan(u)).toBe("gold");
+  expect(await credits(u, "monthly")).toBe(100);
+  const first = await sub(ref("order", "M1"));
+  expect(first?.status).toBe("active");
+  expect(first?.cancel_at_period_end).toBe(true);
+
+  await razorpay("order.paid", order("M2"));
+  const longer = await sub(ref("order", "M1"));
+  expect(Date.parse(longer!.current_period_end) - Date.parse(first!.current_period_end)).toBeGreaterThan(27 * DAY * 1000);
+  expect(await credits(u, "monthly")).toBe(200);
+});
+
 test("Razorpay: retries exhausted (halted) ends the plan", async () => {
   const u = await student("Hari Halted");
   const subscription = { id: ref("sub", "H"), status: "active", current_start: now() - 60, current_end: now() + 30 * DAY, notes: { user_id: u.id, price_id: "in_platinum_month" } };

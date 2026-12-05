@@ -30,10 +30,9 @@ export default function TermsPage() {
       </Section>
       <Section title="Plans, credits and payments">
         <ul>
-          <li>Monthly plans renew automatically each month until they are cancelled.</li>
-          <li>3-month exam packs and credit top-ups are paid once and don&apos;t renew.</li>
+          <li>Everything is paid once, with no autopay: a month of a plan, a 3-month exam pack or a credit top-up. Nothing renews automatically.</li>
           <li>AI credits pay for AI scoring and features. Unused monthly credits don&apos;t roll over. Credits have no cash value.</li>
-          <li>Prices are shown in your currency before you pay. We announce price changes before they apply to a renewal.</li>
+          <li>Prices are shown in your currency before you pay. A price change never affects what you&apos;ve already paid for.</li>
           <li>
             Payments in India are processed by Razorpay. Elsewhere, Paddle is the merchant of record and its buyer terms also apply.
           </li>

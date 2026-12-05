@@ -75,6 +75,9 @@ export function packUpgradeQuote(q: {
 /** Below this (in minor units) an upgrade isn't worth charging: Razorpay's minimum is ₹1. */
 export const MIN_UPGRADE_MINOR = 100;
 
+/** A month paid once can be paid for again this many days before it ends (copy of packages/shared RENEW_DAYS). */
+export const RENEW_DAYS = 7;
+
 // ── Monthly plan → 3-month exam pack (copy of packages/shared/src/api/billing.ts) ─────────────────────────────────────────────
 /**
  * A monthly subscriber moving to an exam pack: the pack starts now and the monthly plan stops, so

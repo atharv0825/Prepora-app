@@ -65,7 +65,7 @@ export default async function PricingPage() {
                     <li>Real AI voice examiner for Speaking ({p.limits.live_voice_minutes} min a month)</li>
                   )}
                 </ul>
-                {p.id !== "free" && <p className="text-sm text-muted-foreground">Renews every month until cancelled.</p>}
+                {p.id !== "free" && <p className="text-sm text-muted-foreground">Paid once for a month. No autopay: pay again when you want another month.</p>}
               </li>
             );
           })}

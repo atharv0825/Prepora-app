@@ -34,7 +34,7 @@ export default async function PlansPage() {
           <h1 className="text-h1">Plans &amp; top-ups</h1>
           <p className="text-muted-foreground">
             {pricing?.provider === "razorpay"
-              ? "Prices in rupees. Pay with UPI (AutoPay for monthly plans), cards or netbanking through Razorpay."
+              ? "Prices in rupees. Pay once with UPI, cards or netbanking through Razorpay: no autopay."
               : pricing?.provider === "paddle"
                 ? "Paddle handles the payment: you see the price in your currency, with any tax, before you pay."
                 : "Here's what each plan includes."}
@@ -58,7 +58,7 @@ export default async function PlansPage() {
           You&apos;re on <strong>{subscription.plan_id === "gold" ? "Gold" : "Platinum"}</strong>
           {subscription.kind === "exam_pack" ? " (exam pack)" : ""} until{" "}
           {new Date(subscription.current_period_end).toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric" })}
-          {subscription.kind === "subscription" && !subscription.cancel_at_period_end ? ", then it renews." : "."}{" "}
+          {subscription.kind === "subscription" ? ". There's no autopay: pay again to keep it." : "."}{" "}
           <Link href={routes.subscription} className="font-medium underline underline-offset-4">
             Manage subscription
           </Link>

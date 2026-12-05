@@ -17,7 +17,7 @@ export function Hero() {
         <LoopVideo src="/videos/hero.mp4" className="absolute inset-0 size-full" />
         <div className="absolute inset-0 bg-background/50" />
       </div>
-      <section className="relative col-start-1 row-start-1 flex min-h-svh flex-col justify-center py-32 sm:py-36">
+      <section data-header-glass className="relative col-start-1 row-start-1 flex min-h-svh flex-col justify-center py-32 sm:py-36">
         <div className="container-page flex animate-fade-up flex-col items-center gap-6 text-center">
           <h1 className="max-w-4xl text-display">
             Everything you need to reach <IeltsWord />{" "}

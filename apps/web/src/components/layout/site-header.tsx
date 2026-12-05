@@ -15,7 +15,8 @@ type Tone = "dark" | "light";
 /**
  * Navbar (design doc §1). It overlays the page (sticky with -mb-16, so the first section runs
  * underneath it) and adapts to what's behind it:
- *   - top of the page: fully transparent, no border, no blur;
+ *   - floating bar with rounded ends; top of the page: fully transparent, no border, no blur, unless it is over a background
+ *     video (an ancestor with `data-header-glass`), which gets the light glass at once;
  *   - scrolled over a dark section: very light black glass + blur;
  *   - scrolled over a light section: light white glass + blur, with dark text (tokens flip
  *     because the `dark` class is removed).
@@ -24,6 +25,7 @@ type Tone = "dark" | "light";
 export function SiteHeader() {
   const ref = useRef<HTMLElement>(null);
   const [scrolled, setScrolled] = useState(false);
+  const [overMedia, setOverMedia] = useState(false);
   const [tone, setTone] = useState<Tone>("light");
   const signedIn = useSignedIn();
 
@@ -40,6 +42,7 @@ export function SiteHeader() {
         .elementsFromPoint(window.innerWidth / 2, y)
         .find((el) => !header.contains(el));
       setTone(under?.closest(".dark") ? "dark" : "light");
+      setOverMedia(Boolean(under?.closest("[data-header-glass]")));
     };
     const schedule = () => {
       if (!frame) frame = requestAnimationFrame(update);
@@ -61,13 +64,14 @@ export function SiteHeader() {
       className={cn(
         "sticky top-0 z-40 -mb-16 border-b text-foreground transition-[background-color,border-color,backdrop-filter] duration-300",
         tone === "dark" && "dark",
-        !scrolled && "border-transparent bg-transparent",
+        // Glass as soon as the bar is over a video, scrolled or not.
+        (scrolled || overMedia) &&
+          tone === "light" &&
+          "border-black/5 bg-white/65 backdrop-blur-xl backdrop-saturate-150",
+        !scrolled && !overMedia && "border-transparent bg-transparent",
         scrolled &&
           tone === "dark" &&
           "border-white/10 bg-[rgb(10_10_10/0.35)] backdrop-blur-xl backdrop-saturate-150",
-        scrolled &&
-          tone === "light" &&
-          "border-black/5 bg-white/65 backdrop-blur-xl backdrop-saturate-150",
       )}
     >
       <div className="container-page flex h-16 items-center justify-between gap-6">

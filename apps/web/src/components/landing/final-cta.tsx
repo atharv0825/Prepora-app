@@ -5,7 +5,7 @@ import { LoopVideo } from "./loop-video";
 /** Full-width light-green band with the closing "Start free" (design doc §4). Also the "Contact" and "#waitlist" anchors. */
 export function FinalCta() {
   return (
-    <section id="waitlist" className="mint relative scroll-mt-16 overflow-hidden">
+    <section id="waitlist" data-header-glass className="mint relative scroll-mt-16 overflow-hidden">
       <span id="contact" className="absolute -top-16" aria-hidden />
       {/* Background video under a light-green wash so the headline stays readable. */}
       <div aria-hidden className="pointer-events-none absolute inset-0">

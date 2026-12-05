@@ -8,6 +8,7 @@ import {
   creditsText,
   expiryText,
   historyRows,
+  liveSessionMinutes,
   meterPercent,
   nextExpiry,
   signedCredits,
@@ -200,5 +201,26 @@ describe("historyRows", () => {
       costs,
     );
     expect(rows.map((r) => r.label)).toEqual(["Credits added", "retired_action"]);
+  });
+
+  it("says how many minutes a live voice examiner session ran, on its charge", () => {
+    const live = liveSessionMinutes([
+      { live_reservation_id: "v1", live_started_at: at, live_ended_at: "2026-11-24T10:12:30Z", live_max_seconds: 1200 },
+      // Ran on past its allowed 10 minutes: counts 10.
+      { live_reservation_id: "v2", live_started_at: at, live_ended_at: "2026-11-24T10:30:00Z", live_max_seconds: 600 },
+      // Still running: no minutes yet.
+      { live_reservation_id: "v3", live_started_at: at, live_ended_at: null, live_max_seconds: 1200 },
+    ]);
+    expect([...live]).toEqual([["v1", 13], ["v2", 10]]);
+    const rows = historyRows(
+      [
+        e(1, { delta: -16, reason: "spend", action_key: "premium_voice", reservation_id: "v1" }),
+        e(2, { delta: 6, reason: "refund", action_key: "premium_voice", reservation_id: "v1" }),
+        e(3, { delta: -16, reason: "spend", action_key: "premium_voice", reservation_id: "v3" }),
+      ],
+      { premium_voice: { label: "Live AI voice examiner, by time", credits: 16 } },
+      live,
+    );
+    expect(rows.map((r) => r.label)).toEqual(["Live AI voice examiner, by time", "Refund: Live AI voice examiner, by time", "Live AI voice examiner, by time · 13 min"]);
   });
 });

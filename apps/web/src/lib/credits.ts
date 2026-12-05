@@ -150,7 +150,7 @@ export type HistoryRow = { key: string; reason: LedgerReason; label: string; del
  * One row per event, newest first. A spend can take credits from several buckets (one ledger
  * entry each), and its refund puts them back the same way: those are merged by reservation.
  */
-export function historyRows(entries: readonly LedgerEntry[], costs: CreditCosts): HistoryRow[] {
+export function historyRows(entries: readonly LedgerEntry[], costs: CreditCosts, liveMinutes?: ReadonlyMap<string, number>): HistoryRow[] {
   const sorted = [...entries].sort((a, b) => b.id - a.id);
   const rows: HistoryRow[] = [];
   const byReservation = new Map<string, HistoryRow>();
@@ -161,11 +161,26 @@ export function historyRows(entries: readonly LedgerEntry[], costs: CreditCosts)
       existing.delta += e.delta;
       continue;
     }
-    const row: HistoryRow = { key: groupKey ?? `entry:${e.id}`, reason: e.reason, label: historyLabel(e, costs), delta: e.delta, createdAt: e.created_at };
+    // A live voice examiner session: how many minutes it ran (liveSessionMinutes), on its charge.
+    const minutes = e.reason === "spend" && e.reservation_id ? liveMinutes?.get(e.reservation_id) : undefined;
+    const label = historyLabel(e, costs) + (minutes !== undefined ? ` · ${minutes} min` : "");
+    const row: HistoryRow = { key: groupKey ?? `entry:${e.id}`, reason: e.reason, label, delta: e.delta, createdAt: e.created_at };
     rows.push(row);
     if (groupKey) byReservation.set(groupKey, row);
   }
   return rows;
+}
+
+/** Live voice examiner sessions that have stopped, by reservation: the minutes each ran (rounded up, at most its allowed length). */
+export type LiveSessionRow = { live_reservation_id: string | null; live_started_at: string | null; live_ended_at: string | null; live_max_seconds: number | null };
+export function liveSessionMinutes(sessions: readonly LiveSessionRow[]): Map<string, number> {
+  const out = new Map<string, number>();
+  for (const s of sessions) {
+    if (!s.live_reservation_id || !s.live_started_at || !s.live_ended_at) continue;
+    const seconds = Math.min(s.live_max_seconds ?? 1200, Math.max(0, (Date.parse(s.live_ended_at) - Date.parse(s.live_started_at)) / 1000));
+    out.set(s.live_reservation_id, Math.ceil(seconds / 60));
+  }
+  return out;
 }
 
 function historyLabel(e: LedgerEntry, costs: CreditCosts): string {

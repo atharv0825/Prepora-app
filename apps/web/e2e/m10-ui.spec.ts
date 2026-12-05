@@ -82,6 +82,7 @@ test("F4: plans say tests in each section, no daily limits, and the real AI voic
   await expect(page.getByText("30+ tests in each section").first()).toBeVisible();
   await expect(page.getByText("50+ tests in each section").first()).toBeVisible();
   await expect(page.getByText("Speaking scored by an AI examiner").first()).toBeVisible();
+  await expect(page.getByText("IELTS-style tests on many different topics, just like the real exam").first()).toBeVisible();
   await expect(page.getByText(/a day/)).toHaveCount(0);
   await expect(page.getByText("Real AI voice examiner for Speaking").first()).toBeVisible();
   await expect(page.getByText(/AI-made|AI-generated/)).toHaveCount(0);

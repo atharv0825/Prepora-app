@@ -8,7 +8,7 @@ import type { PlanLimits } from "@prepora/shared/api/credits";
 import { Badge } from "@prepora/ui/components/badge";
 import { buttonVariants } from "@prepora/ui/components/button";
 import { cn } from "@prepora/ui/lib/utils";
-import { SECTION_TESTS } from "@/lib/credits";
+import { SECTION_TESTS, TEST_STYLE } from "@/lib/credits";
 import { routes } from "@/lib/routes";
 import { BuyButton } from "./buy-button";
 
@@ -140,6 +140,7 @@ export function PlanPicker({
                     {p.limits.reading_tests} Reading and {p.limits.listening_tests} Listening tests a month
                   </Feature>
                 )}
+                {SECTION_TESTS[p.id] && <Feature>{TEST_STYLE}</Feature>}
                 {p.limits.daily_full_tests > 0 && <Feature>Speaking scored by an AI examiner</Feature>}
                 <Feature>{p.limits.mock_tests > 0 ? `${p.limits.mock_tests} full mock tests a week` : "No full mock tests"}</Feature>
                 {p.limits.ocr && <Feature>Handwritten essays from a photo</Feature>}

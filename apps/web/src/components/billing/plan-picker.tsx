@@ -140,7 +140,7 @@ export function PlanPicker({
                     {p.limits.reading_tests} Reading and {p.limits.listening_tests} Listening tests a month
                   </Feature>
                 )}
-                <Feature>{p.limits.mock_tests > 0 ? `${p.limits.mock_tests} full mock tests a month` : "No full mock tests"}</Feature>
+                <Feature>{p.limits.mock_tests > 0 ? "Unlimited full mock tests" : "No full mock tests"}</Feature>
                 {p.limits.ocr && <Feature>Handwritten essays from a photo</Feature>}
                 {p.limits.premium_voice && (
                   <Feature>Real AI voice examiner for Speaking ({p.limits.live_voice_minutes} min a month)</Feature>

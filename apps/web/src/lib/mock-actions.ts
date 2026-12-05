@@ -18,7 +18,7 @@ export async function startMockTest(testType: "academic" | "general"): Promise<{
     if (result.code === "allowance_exceeded") {
       return {
         ok: false,
-        message: result.limit ? `You've used this month's ${result.limit} mock tests.` : "Full mock tests are part of Gold and Platinum.",
+        message: "Full mock tests are part of Gold and Platinum.",
       };
     }
     if (result.code === "conflict") return { ok: true, message: "You already have a mock test in progress." };

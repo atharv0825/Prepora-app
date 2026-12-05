@@ -104,7 +104,13 @@ export function AllowanceList({ credits, live = null, extraMinutes = 0 }: { cred
       <ul className="cu-allowances flex flex-col gap-4">
         {allowanceMeters(credits).map((a) => (
           <li key={a.type}>
-            {a.included ? (
+            {a.included && a.type === "mock_tests" ? (
+              // Mock tests have no monthly limit on the plans that include them.
+              <div className="flex items-center justify-between gap-3">
+                <span className="text-sm font-medium">{a.title}</span>
+                <span className="text-sm text-muted-foreground">Unlimited</span>
+              </div>
+            ) : a.included ? (
               <Meter label={a.title} used={a.used} limit={a.limit} caption={`${a.used} of ${a.limit} used`} />
             ) : (
               <div className="flex items-center justify-between gap-3">

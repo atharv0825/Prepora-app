@@ -57,7 +57,7 @@ export default async function PricingPage() {
                       {p.limits.reading_tests} Reading and {p.limits.listening_tests} Listening tests a month
                     </li>
                   )}
-                  <li>{p.limits.mock_tests > 0 ? `${p.limits.mock_tests} full mock tests a month` : "No full mock tests"}</li>
+                  <li>{p.limits.mock_tests > 0 ? "Unlimited full mock tests" : "No full mock tests"}</li>
                   {p.limits.ocr && <li>Handwritten essays from a photo</li>}
                   {p.limits.premium_voice && (
                     <li>Real AI voice examiner for Speaking ({p.limits.live_voice_minutes} min a month)</li>

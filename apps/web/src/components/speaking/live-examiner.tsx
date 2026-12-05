@@ -39,6 +39,7 @@ import {
   audioMessage,
   bytesToBase64,
   controlMessage,
+  isClosingLine,
   LIVE_ANSWERS,
   LIVE_CONTROL,
   type LiveAnswer,
@@ -159,6 +160,8 @@ function LiveExaminerScreens({ userId, wsHost, credits, usage, stage, setStage }
   const [answering, setAnswering] = useState(false);
   const answerWait = useRef<ReturnType<typeof setInterval> | null>(null);
   const [confirmEnd, setConfirmEnd] = useState(false);
+  /** The test is closing (the examiner's goodbye): no more buttons. */
+  const [closing, setClosing] = useState(false);
   const outLevel = useRef<AnalyserNode | null>(null);
   /** When the examiner's current turn started playing (for the word highlight); `closed` once the turn is complete. */
   const turnAudio = useRef<{ start: number; closed: boolean } | null>(null);
@@ -300,6 +303,7 @@ function LiveExaminerScreens({ userId, wsHost, credits, usage, stage, setStage }
       partStage.current += 1;
       if (next === "end") {
         ending.current = true;
+        setClosing(true);
         streaming.current = false;
         setFloorBoth("examiner");
         send(controlMessage(LIVE_CONTROL.end));
@@ -491,16 +495,24 @@ function LiveExaminerScreens({ userId, wsHost, credits, usage, stage, setStage }
         { part: 2 as const, topic_id: start.topics.part2.topic_id, audio_path: p2.audioPath!, duration_sec: Math.min(1800, Math.max(1, Math.round(p2.seconds))) },
         { part: 3 as const, topic_id: start.topics.part3_topic_id, answers: p3 },
       ];
-      for (const p of parts) {
-        setProgress(`Scoring Part ${p.part}…`);
-        const scored = await run(() => scoreSpeaking(createClient(), { session_id: sessionId.current, ...p } as Parameters<typeof scoreSpeaking>[1]));
-        if (!scored.data) {
-          setStage("stopped");
-          setMessage(`Part ${p.part} couldn't be scored: ${scored.error.message}. Your earlier parts are saved.`);
-          return;
+      // The three parts are scored together: one that fails (tried twice on a server error) doesn't
+      // hold up the others, and the results show what was scored.
+      setProgress("Scoring your test…");
+      const scoreOne = async (p: (typeof parts)[number]) => {
+        for (let attempt = 0; attempt < 2; attempt++) {
+          const scored = await run(() => scoreSpeaking(createClient(), { session_id: sessionId.current, ...p } as Parameters<typeof scoreSpeaking>[1]));
+          if (scored.data) return null;
+          if (scored.error.code !== "internal" || attempt === 1) return scored.error.message;
         }
+        return null;
+      };
+      const failed = (await Promise.all(parts.map(scoreOne))).flatMap((error, i) => (error ? [{ part: parts[i]!.part, error }] : []));
+      if (failed.length === parts.length) {
+        setStage("stopped");
+        setMessage(`Your test couldn't be scored: ${failed[0]!.error}`);
+        return;
       }
-      router.push(speakingSessionPath(sessionId.current));
+      router.push(speakingSessionPath(sessionId.current) + (failed.length ? `?unscored=${failed.map((f) => f.part).join(",")}` : ""));
     },
     [endAnswer, teardown, userId, run, router, setStage, stopLive],
   );
@@ -716,6 +728,12 @@ function LiveExaminerScreens({ userId, wsHost, credits, usage, stage, setStage }
         if (stale) return;
         if (said) lastQuestion.current = said;
         if (ending.current) return void finish("completed");
+        // The examiner closed the test by itself (after Part 3's last question): no more answers.
+        if (partRef.current === 3 && isClosingLine(said)) {
+          ending.current = true;
+          setClosing(true);
+          return void finish("completed");
+        }
         const p = partRef.current;
         if (p === 2) {
           if (part2Step.current === "intro") {
@@ -887,17 +905,101 @@ function LiveExaminerScreens({ userId, wsHost, credits, usage, stage, setStage }
     );
   }
 
-  const canMoveOn = (part === 1 || part === 3) && answered[part] >= LIVE_ANSWERS.min && floor !== "examiner";
+  const canMoveOn = (part === 1 || part === 3) && answered[part] >= LIVE_ANSWERS.min && floor !== "examiner" && !closing;
+  const side = part === 2 && !!card;
   const timeLeft = Math.max(0, endAt.current - elapsed);
   const status =
     floor === "prep" ? "Prepare your talk" : floor === "long_turn" ? "Your turn: talk about the topic" : talking ? "The examiner is speaking" : floor === "student" ? "Your turn to answer" : "Listening…";
-  return (
-    <section className="mx-auto -mt-4 flex w-full max-w-2xl flex-1 sm:-mt-8 flex-col items-center gap-4 text-center" data-testid="live-test" data-part={part} data-floor={floor}>
-      <div className="flex w-full items-center justify-between gap-3 text-sm">
-        <p className="font-medium">
-          Part {part}
-          {part !== 2 && <span className="font-normal text-muted-foreground"> · {answered[part]} answered</span>}
+  const panel = (
+    <>
+      <div className={cn("flex flex-col gap-1", side ? "items-center sm:items-start" : "items-center")} aria-live="polite">
+        <p className="text-sm text-muted-foreground" data-testid="live-floor">
+          {status}
         </p>
+        {(floor === "prep" || floor === "long_turn") && <span className="text-2xl font-semibold tabular-nums">{mmss(clock)}</span>}
+        {floor === "student" && waitLeft != null && !closing && (
+          <span className="text-sm font-medium tabular-nums text-foreground" data-testid="live-answer-wait">
+            Start answering · {waitLeft}s
+          </span>
+        )}
+        {floor === "student" && answering && !closing && (
+          <span className="text-sm text-muted-foreground" data-testid="live-answering">
+            Take your time. Press Next question when you&apos;ve finished.
+          </span>
+        )}
+      </div>
+
+      {part === 2 && card && (
+        <div className="w-full max-w-md rounded-2xl bg-secondary/50 p-4 text-left" data-testid="live-card">
+          <p className="font-medium">{card.title}</p>
+          <p className="mt-2 text-sm text-muted-foreground">You should say:</p>
+          <ul className="list-disc pl-5 text-sm">
+            {card.points.map((p) => (
+              <li key={p}>{p}</li>
+            ))}
+          </ul>
+        </div>
+      )}
+
+      {!closing && (
+        <div className={cn("flex flex-wrap gap-2", side ? "justify-center sm:justify-start" : "justify-center")}>
+          {floor === "prep" && (
+            <Button variant="outline" onClick={endClock}>
+              I&apos;m ready
+            </Button>
+          )}
+          {floor === "long_turn" && <Button onClick={() => void endLongTurn()}>I&apos;ve finished</Button>}
+          {floor === "student" && (
+            <>
+              <Button variant="outline" onClick={() => answerDone("skipped")}>
+                Skip question
+              </Button>
+              <Button onClick={() => answerDone("answered")}>Next question</Button>
+            </>
+          )}
+          {canMoveOn && (
+            <Button variant="outline" onClick={() => void goToPart(part === 1 ? 2 : "end")}>
+              {part === 1 ? "Move on to Part 2" : "Finish the test"}
+            </Button>
+          )}
+        </div>
+      )}
+
+      <div className="flex min-h-16 w-full flex-col gap-2" data-testid="live-captions">
+        {caption.examiner && <SpokenCaption text={caption.examiner} progress={spokenFraction} />}
+        {caption.student && <p className="text-sm text-muted-foreground">You: {caption.student}</p>}
+      </div>
+    </>
+  );
+  return (
+    <section
+      className={cn(
+        "mx-auto -mt-4 flex w-full flex-1 flex-col items-center gap-4 text-center transition-[max-width] duration-700 sm:-mt-8",
+        side ? "max-w-4xl" : "max-w-2xl",
+      )}
+      data-testid="live-test"
+      data-part={part}
+      data-floor={floor}
+    >
+      <div className="flex w-full items-center justify-between gap-3 text-sm">
+        <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+          {/* The three parts in a row: the current one dark, the others light. */}
+          <ol className="flex items-center gap-1.5" aria-label="Parts of the test" data-testid="live-parts">
+            {([1, 2, 3] as const).map((n) => (
+              <li
+                key={n}
+                aria-current={n === part ? "step" : undefined}
+                className={cn(
+                  "rounded-full px-3 py-1 font-medium transition-colors duration-500",
+                  n === part ? "bg-foreground text-background" : "bg-secondary text-muted-foreground",
+                )}
+              >
+                Part {n}
+              </li>
+            ))}
+          </ol>
+          {part !== 2 && <span className="text-muted-foreground">{answered[part]} answered</span>}
+        </div>
         <div className="flex items-center gap-3">
           <span
             className={cn("rounded-full px-3 py-1 text-base font-semibold tabular-nums", timeLeft <= 60 ? "bg-destructive/15 text-destructive" : "bg-secondary")}
@@ -937,65 +1039,19 @@ function LiveExaminerScreens({ userId, wsHost, credits, usage, stage, setStage }
         </DialogContent>
       </Dialog>
 
-      <div className="-mt-2">
-        <LiveOrb level={voiceLevel} speaking={talking} />
-      </div>
-
-      <div className="flex flex-col items-center gap-1" aria-live="polite">
-        <p className="text-sm text-muted-foreground" data-testid="live-floor">
-          {status}
-        </p>
-        {(floor === "prep" || floor === "long_turn") && <span className="text-2xl font-semibold tabular-nums">{mmss(clock)}</span>}
-        {floor === "student" && waitLeft != null && (
-          <span className="text-sm font-medium tabular-nums text-foreground" data-testid="live-answer-wait">
-            Start answering · {waitLeft}s
-          </span>
+      {/* Part 2: the orb slides to the left and the cue card, clock and "I've finished" sit beside it. */}
+      <div
+        className={cn(
+          "grid w-full grid-cols-1 items-start gap-4 transition-[grid-template-columns,gap] duration-700 ease-out",
+          side ? "sm:grid-cols-[0.55fr_1fr] sm:gap-8" : "sm:grid-cols-[1fr_0fr] sm:gap-0",
         )}
-        {floor === "student" && answering && (
-          <span className="text-sm text-muted-foreground" data-testid="live-answering">
-            Take your time. Press Next question when you&apos;ve finished.
-          </span>
-        )}
-      </div>
-
-      {part === 2 && card && (
-        <div className="w-full max-w-md rounded-2xl bg-secondary/50 p-4 text-left" data-testid="live-card">
-          <p className="font-medium">{card.title}</p>
-          <p className="mt-2 text-sm text-muted-foreground">You should say:</p>
-          <ul className="list-disc pl-5 text-sm">
-            {card.points.map((p) => (
-              <li key={p}>{p}</li>
-            ))}
-          </ul>
+      >
+        <div className={cn("flex justify-center", side ? "-my-2 sm:mt-10" : "-mt-2")}>
+          <LiveOrb level={voiceLevel} speaking={talking} className={side ? "size-24 sm:size-48" : undefined} />
         </div>
-      )}
-
-      <div className="flex min-h-16 w-full flex-col gap-2" data-testid="live-captions">
-        {caption.examiner && <SpokenCaption text={caption.examiner} progress={spokenFraction} />}
-        {caption.student && <p className="text-sm text-muted-foreground">You: {caption.student}</p>}
+        <div className="min-w-0 overflow-hidden">{side && <div className="flex flex-col items-center gap-4 sm:items-start sm:text-left">{panel}</div>}</div>
       </div>
-
-      <div className="flex flex-wrap justify-center gap-2">
-        {floor === "prep" && (
-          <Button variant="outline" onClick={endClock}>
-            I&apos;m ready
-          </Button>
-        )}
-        {floor === "long_turn" && <Button onClick={() => void endLongTurn()}>I&apos;ve finished</Button>}
-        {floor === "student" && (
-          <>
-            <Button variant="outline" onClick={() => answerDone("skipped")}>
-              Skip question
-            </Button>
-            <Button onClick={() => answerDone("answered")}>Next question</Button>
-          </>
-        )}
-        {canMoveOn && (
-          <Button variant="outline" onClick={() => void goToPart(part === 1 ? 2 : "end")}>
-            {part === 1 ? "Move on to Part 2" : "Finish the test"}
-          </Button>
-        )}
-      </div>
+      {!side && panel}
     </section>
   );
 }

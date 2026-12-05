@@ -16,6 +16,7 @@ import {
   partAnswers,
   pcm16ToFloat32,
   questionText,
+  isClosingLine,
   setupMessage,
   toPcm16,
   TranscriptLog,
@@ -212,5 +213,17 @@ describe("the microphone goes to the examiner only during the answer", () => {
   it("the app opens and closes the answer (Gemini's own voice detection is off)", () => {
     expect(JSON.parse(activityStartMessage())).toEqual({ realtimeInput: { activityStart: {} } });
     expect(JSON.parse(activityEndMessage())).toEqual({ realtimeInput: { activityEnd: {} } });
+  });
+});
+
+describe("the examiner's closing line ends the test", () => {
+  it("recognises it however it's phrased", () => {
+    expect(isClosingLine("Thank you. That is the end of the Speaking test.")).toBe(true);
+    expect(isClosingLine("Thank you very much. That's the end of the test.")).toBe(true);
+    expect(isClosingLine("OK, this is the end of the speaking\ntest.")).toBe(true);
+  });
+  it("isn't fooled by a question", () => {
+    expect(isClosingLine("What do you think will happen at the end of the decade?")).toBe(false);
+    expect(isClosingLine("Thank you. Now, let's talk about the test of time.")).toBe(false);
   });
 });

@@ -98,8 +98,14 @@ Deno.serve(
       const db = admin();
       const userId = user!.id;
 
-      // 1. The session must be AT this part (the state machine, M8-C1), the topic published.
-      const { data: session, error: sError } = await db.from("speaking_sessions").select("id, user_id, mode, status").eq("id", input.session_id).maybeSingle();
+      // 1. The session must be AT this part (the state machine, M8-C1), the topic published. A live
+      //    examiner test has every recording before scoring starts: its parts are scored together,
+      //    in any order, so one part failing doesn't hold up the others.
+      const { data: session, error: sError } = await db
+        .from("speaking_sessions")
+        .select("id, user_id, mode, status, live_started_at")
+        .eq("id", input.session_id)
+        .maybeSingle();
       if (sError) throw new Error(`speaking_sessions: ${sError.code} ${sError.message}`);
       if (!session || session.user_id !== userId) throw errors.notFound("Session not found");
       const mode = session.mode as SessionMode;
@@ -108,7 +114,8 @@ Deno.serve(
       }
       const { data: scored } = await db.from("speaking_responses").select("part, topic_id, band").eq("session_id", session.id);
       const stage = sessionStage(mode, (scored ?? []).map((r) => r.part));
-      if (session.status !== "in_progress" || stage !== `part${input.part}`) {
+      const anyOrder = session.live_started_at !== null && stage !== "finished" && !(scored ?? []).some((r) => r.part === input.part);
+      if (session.status !== "in_progress" || (stage !== `part${input.part}` && !anyOrder)) {
         throw errors.conflict(
           stage === "finished" || session.status !== "in_progress"
             ? "This session is finished. Start a new one."
@@ -231,9 +238,12 @@ Deno.serve(
 
           // M8-B3: the session's part band, and once every part is scored, the overall band
           // (a single part's own band, or the IELTS-rounded mean of Parts 1–3).
+          // Read again after the insert: parts scored at the same time (a live test) each see the
+          // others that were saved first, so the last one saved completes the session.
+          const { data: now } = await db.from("speaking_responses").select("part, band").eq("session_id", session.id);
           const bands: Partial<Record<1 | 2 | 3, number>> = { [input.part]: band };
-          for (const r of scored ?? []) bands[r.part as 1 | 2 | 3] = Number(r.band);
-          const finished = sessionStage(mode, [...(scored ?? []).map((r) => r.part), input.part]) === "finished";
+          for (const r of now ?? scored ?? []) bands[r.part as 1 | 2 | 3] = Number(r.band);
+          const finished = sessionStage(mode, [...Object.keys(bands).map(Number), input.part]) === "finished";
           const { error: uError } = await db
             .from("speaking_sessions")
             .update({

@@ -199,6 +199,15 @@ export type LivePart = 1 | 2 | 3;
 /** One recorded answer, before and after upload. */
 export type LiveAnswer = { part: LivePart; question: string; text: string; seconds: number; blob: Blob; recorderType: string | null; audioPath?: string };
 
+/**
+ * The examiner's closing line ("Thank you. That is the end of the Speaking test."): said when the
+ * app ends the test, and sometimes by the examiner on its own after Part 3's last question. Either
+ * way the test is over: no more answers.
+ */
+export function isClosingLine(examinerTurn: string): boolean {
+  return /\b(that is|that's|this is) the end of the (speaking )?test\b/i.test(examinerTurn.replace(/\s+/g, " "));
+}
+
 /** score-speaking keeps a question to 300 characters; the examiner's turn may hold more (a thank-you first). */
 export function questionText(examinerTurn: string): string {
   const t = examinerTurn.replace(/\s+/g, " ").trim();

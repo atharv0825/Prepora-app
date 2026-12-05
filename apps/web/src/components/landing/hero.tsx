@@ -3,13 +3,14 @@ import { StartFreeCta } from "./start-free-cta";
 import { IeltsWord } from "./ielts-word";
 
 /**
- * Hero: centred headline over the background video. It is taller than the screen by exactly the
- * feature cards' overlap (8rem / 10rem), so the cards straddle its bottom edge just below the fold;
- * the extra bottom padding equals that overlap, keeping the text centred on the first screen.
+ * Hero: centred headline over the background video. It is taller than the screen by the feature
+ * cards' overlap (8rem / 12rem, about half the cards' height on desktop), so the cards straddle its
+ * bottom edge just below the fold. The extra bottom padding equals that overlap, which keeps the
+ * text centred on the first screen.
  */
 export function Hero() {
   return (
-    <section className="relative flex min-h-[calc(100svh+8rem)] flex-col justify-center overflow-hidden pt-32 pb-64 sm:min-h-[calc(100svh+10rem)] sm:pt-36 sm:pb-76">
+    <section className="relative flex min-h-[calc(100svh+8rem)] flex-col justify-center overflow-hidden pt-32 pb-64 sm:min-h-[calc(100svh+12rem)] sm:pt-36 sm:pb-84">
       {/* Background video; the white wash keeps the headline readable over it. */}
       <div aria-hidden className="pointer-events-none absolute inset-0">
         <LoopVideo src="/videos/hero.mp4" className="size-full" />

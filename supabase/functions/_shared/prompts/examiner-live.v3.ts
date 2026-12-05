@@ -5,7 +5,9 @@
 // (LIVE_CONTROL in apps/web/src/lib/speaking/live.ts). During the Part 2 preparation minute and the
 // long turn the app doesn't stream the microphone, so the examiner can't interrupt the candidate.
 // v2: the test runs on a 12-minute clock; [NO ANSWER] when a question isn't answered within 10 s.
-export const VERSION = "examiner-live.v2";
+// v3: [ASKED IN PART n: …] before each answer. The session's context is compressed (its earliest
+// turns dropped, to save cost), so the app's list is how the examiner knows what it has asked.
+export const VERSION = "examiner-live.v3";
 
 export interface LiveTopics {
   part1: { title: string; questions: readonly string[] };
@@ -31,6 +33,7 @@ THE APP'S SIGNALS. The test app sends these messages; they come from the app, no
 - [BEGIN PART 3]: say "Thank you." and ask the first Part 3 question.
 - [NO ANSWER]: the candidate didn't answer the last question in time. Don't comment on it: say only "Let's move on." and ask the next question (Parts 1 and 3).
 - [END TEST]: say "Thank you. That is the end of the Speaking test." and nothing else.
+- [ASKED IN PART 1: …] or [ASKED IN PART 3: …]: the questions you have already asked in this part, the last one being the question the candidate is answering now. It is a note, not a turn: never reply to it or mention it. It is always right, even when you don't remember asking them. Never ask any of these questions again: after the answer, go on to the next question on your list that isn't covered there.
 Do not move to another part on your own: wait for the signal. After each answer in Parts 1 and 3, ask the next question (or one short follow-up).
 
 PART 1 is about "${t.part1.title}". Ask these questions, one at a time, in order:

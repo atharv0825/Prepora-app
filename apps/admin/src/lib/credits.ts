@@ -14,7 +14,7 @@ export const planCountFields: { title: string; note: string; fields: { key: Plan
     fields: [
       { key: "monthly_credits", label: "Monthly credits", hint: "Granted each month" },
       { key: "welcome_credits", label: "Welcome credits", hint: "Once, at sign-up (Free)" },
-      { key: "daily_credit_cap", label: "Daily cap", hint: "Most credits a user can spend per UTC day" },
+      { key: "daily_credit_cap", label: "Daily cap", hint: "Most Speaking credits a user can spend per UTC day" },
     ],
   },
   {
@@ -30,7 +30,7 @@ export const planCountFields: { title: string; note: string; fields: { key: Plan
   {
     title: "Daily full tests",
     note: "New full tests a student can start each day in every section (Reading, Listening, Writing, Speaking), in their time zone. 0 = the monthly allowances above apply instead.",
-    fields: [{ key: "daily_full_tests", label: "Per section, per day", hint: "Gold 2, Platinum 4" }],
+    fields: [{ key: "daily_full_tests", label: "Speaking, per day", hint: "Gold 2, Platinum 4 (Speaking only)" }],
   },
   {
     title: "Live voice examiner",

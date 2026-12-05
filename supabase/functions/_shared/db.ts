@@ -2269,6 +2269,7 @@ export type Database = {
       credit_day_start: { Args: never; Returns: string }
       credits_spent_today: { Args: { p_user_id: string }; Returns: number }
       credits_summary: { Args: { p_user_id: string }; Returns: Json }
+      daily_capped_action: { Args: { p_action_key: string }; Returns: boolean }
       daily_item_done: {
         Args: {
           p_item_id: string

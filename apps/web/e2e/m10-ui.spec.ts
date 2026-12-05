@@ -49,33 +49,41 @@ async function student(context: BrowserContext, baseURL: string, name: string, p
 
 const today = () => new Date().toISOString().slice(0, 10);
 
-test("F1: tests left today, the limit message with Platinum for Gold; nothing on Free", async ({ page, context, baseURL }) => {
+test("F1: Speaking tests left today, the limit message with Platinum for Gold; nothing elsewhere or on Free", async ({ page, context, baseURL }) => {
   const gold = await student(context, baseURL!, "E2E Daily Gold", "gold");
   await adminClient().from("daily_test_usage").insert({ user_id: gold.id, day: today(), module: "reading", part: 0, used: 2 });
-  await adminClient().from("daily_test_usage").insert({ user_id: gold.id, day: today(), module: "writing", part: 2, used: 1 });
 
-  await page.goto("/app/reading");
-  const note = page.getByTestId("daily-tests");
-  await expect(note).toHaveAttribute("data-left", "0");
-  await expect(note).toContainText("That's today's new Reading tests");
-  await expect(note.getByRole("link", { name: "Platinum gets 4 a day" })).toHaveAttribute("href", "/app/plans");
-
-  await page.goto("/app/listening");
-  await expect(page.getByTestId("daily-tests")).toContainText("2 of 2 new full tests left today");
-  await page.goto("/app/writing");
-  await expect(page.getByTestId("daily-tests")).toContainText("1 of 2 new full tests left today");
-
-  await context.clearCookies();
-  await student(context, baseURL!, "E2E Daily Free", "free");
+  // Reading, Listening and Writing have no daily limit.
   await page.goto("/app/reading");
   await expect(page.getByRole("heading", { name: "Reading", level: 1 })).toBeVisible();
   await expect(page.getByTestId("daily-tests")).toHaveCount(0);
+  await page.goto("/app/writing");
+  await expect(page.getByRole("heading", { name: "Writing", level: 1 })).toBeVisible();
+  await expect(page.getByTestId("daily-tests")).toHaveCount(0);
+
+  await page.goto("/app/speaking");
+  await expect(page.getByTestId("daily-tests")).toContainText("2 of 2 new full tests left today");
+  await adminClient().from("daily_test_usage").insert({ user_id: gold.id, day: today(), module: "speaking", part: 2, used: 2 });
+  await page.goto("/app/speaking");
+  const note = page.getByTestId("daily-tests");
+  await expect(note).toHaveAttribute("data-left", "0");
+  await expect(note).toContainText("That's today's new Speaking tests");
+  await expect(note.getByRole("link", { name: "Platinum gets 4 a day" })).toHaveAttribute("href", "/app/plans");
+
+  await context.clearCookies();
+  await student(context, baseURL!, "E2E Daily Free", "free");
+  await page.goto("/app/speaking");
+  await expect(page.getByRole("heading", { name: "Speaking", level: 1 })).toBeVisible();
+  await expect(page.getByTestId("daily-tests")).toHaveCount(0);
 });
 
-test("F4: plans say new full tests a day and the real AI voice examiner", async ({ page }) => {
+test("F4: plans say tests in each section, no daily limits, and the real AI voice examiner", async ({ page }) => {
   await page.goto("/pricing");
-  await expect(page.getByText("2 new full tests a day in every section").first()).toBeVisible();
-  await expect(page.getByText("4 new full tests a day in every section").first()).toBeVisible();
+  await expect(page.getByText("30+ tests in each section").first()).toBeVisible();
+  await expect(page.getByText("50+ tests in each section").first()).toBeVisible();
+  await expect(page.getByText("Band scores and feedback for Reading, Listening, Writing & Speaking").first()).toBeVisible();
+  await expect(page.getByText("IELTS-style tests on many different topics").first()).toBeVisible();
+  await expect(page.getByText(/a day/)).toHaveCount(0);
   await expect(page.getByText("Real AI voice examiner for Speaking").first()).toBeVisible();
   await expect(page.getByText(/AI-made|AI-generated/)).toHaveCount(0);
 });

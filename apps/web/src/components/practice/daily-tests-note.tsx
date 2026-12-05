@@ -21,6 +21,8 @@ export async function DailyTestsNote({ module }: { module: PracticeModule }) {
   if (!parsed.success || !parsed.data.applies) return null;
   const today = parsed.data;
   const usage = today.modules.find((m) => m.module === module)!;
+  // No daily limit outside Speaking (limit 0).
+  if (usage.limit === 0) return null;
   const left = dailyTestsLeft(usage);
   const resets = resetTimeText(today.resets_at, today.timezone);
   const gold = usage.limit < PLATINUM_DAILY_TESTS;

@@ -234,12 +234,21 @@ export type CreditCheck =
   | { ok: true; balanceAfter: number }
   | { ok: false; code: "insufficient_credits" | "daily_cap_reached"; details: CreditErrorDetails };
 
-/** Same order as spend_credits: balance first, then the daily cap. A hint only; the server decides. */
+/** Pricing text: how many tests each paid plan has in every section (Reading, Listening, Writing, Speaking). */
+export const SECTION_TESTS: Record<string, string> = { gold: "30+ tests in each section", platinum: "50+ tests in each section" };
+
+/** Pricing text for paid plans: what the tests are like. */
+export const TEST_STYLE = "IELTS-style tests on many different topics";
+
+/** The actions the daily credit cap covers: Speaking only (public.daily_capped_action). */
+export const DAILY_CAPPED_ACTIONS: readonly string[] = ["speaking_p1", "speaking_p2", "speaking_p3", "premium_voice", "premium_voice_extra"];
+
+/** Same order as spend_credits: balance first, then the daily cap (Speaking only). A hint only; the server decides. */
 export function checkCost(balance: CreditBalance, credits: number, actionKey?: string): CreditCheck {
   if (credits > balance.balance) {
     return { ok: false, code: "insufficient_credits", details: { action_key: actionKey, credits, balance: balance.balance } };
   }
-  if (balance.spent_today + credits > balance.daily_cap) {
+  if (actionKey && DAILY_CAPPED_ACTIONS.includes(actionKey) && balance.spent_today + credits > balance.daily_cap) {
     return {
       ok: false,
       code: "daily_cap_reached",

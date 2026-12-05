@@ -3,6 +3,7 @@ import Link from "next/link";
 import { formatMoney } from "@prepora/shared/api/billing";
 import { buttonVariants } from "@prepora/ui/components/button";
 import { fetchPlans, fetchPricing } from "@/lib/billing";
+import { SECTION_TESTS, TEST_STYLE } from "@/lib/credits";
 import { routes } from "@/lib/routes";
 
 export const metadata: Metadata = {
@@ -49,14 +50,15 @@ export default async function PricingPage() {
                     {p.limits.monthly_credits} AI credits a month
                     {p.limits.welcome_credits > 0 && ` (+${p.limits.welcome_credits} welcome)`}
                   </li>
-                  <li>Up to {p.limits.daily_credit_cap} credits a day</li>
-                  {p.limits.daily_full_tests > 0 ? (
-                    <li>{p.limits.daily_full_tests} new full tests a day in every section</li>
+                  {SECTION_TESTS[p.id] ? (
+                    <li>{SECTION_TESTS[p.id]}</li>
                   ) : (
                     <li>
                       {p.limits.reading_tests} Reading and {p.limits.listening_tests} Listening tests a month
                     </li>
                   )}
+                  {SECTION_TESTS[p.id] && <li>{TEST_STYLE}</li>}
+                  {p.limits.daily_full_tests > 0 && <li>Band scores and feedback for Reading, Listening, Writing & Speaking</li>}
                   <li>{p.limits.mock_tests > 0 ? `${p.limits.mock_tests} full mock tests a week` : "No full mock tests"}</li>
                   {p.limits.ocr && <li>Handwritten essays from a photo</li>}
                   {p.limits.premium_voice && (

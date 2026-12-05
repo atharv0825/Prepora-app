@@ -31,6 +31,7 @@ import { useCredits } from "@/components/credits/credits-provider";
 import { speakingSessionPath } from "@/lib/routes";
 import { scoreSpeaking } from "@/lib/speaking/api";
 import {
+  ANSWER_WAIT_SECONDS,
   audioMessage,
   bytesToBase64,
   controlMessage,
@@ -38,7 +39,9 @@ import {
   LIVE_CONTROL,
   type LiveAnswer,
   liveAnswerPath,
+  LIVE_PLAN,
   type LivePart,
+  livePlanStep,
   liveSocketUrl,
   LONG_TURN_SECONDS,
   parseServerMessage,
@@ -66,7 +69,7 @@ type EndReason = "completed" | "student_ended" | "connection_lost" | "expired";
 /**
  * M10-F2: a full Speaking test with the live AI voice examiner (Platinum). The examiner speaks and
  * listens through Gemini Live (token from examiner-live, M10-B3); the app runs the parts and the
- * clock (LIVE_CONTROL): Part 1 → Part 2 (a minute to prepare, up to two minutes to talk; the
+ * clock (LIVE_CONTROL) on a 12-minute plan (LIVE_PLAN, the timer counts down): Part 1 → Part 2 (a minute to prepare, up to two minutes to talk; the
  * microphone isn't streamed then, so the examiner can't interrupt) → Part 3 → end. Each answer is
  * also recorded here; at the end the recordings are uploaded, the transcript is saved, and the
  * three parts are scored by score-speaking as usual, then the session's results open.
@@ -129,6 +132,13 @@ function LiveExaminerScreens({ userId, wsHost, credits, usage, stage, setStage }
   const accessToken = useRef("");
   const stopped = useRef<Promise<ExaminerLiveStopResponse | null> | null>(null);
   const [elapsed, setElapsed] = useState(0);
+  /** When the test stops, in seconds from the start: 12 minutes, or less when the token runs out sooner. */
+  const endAt = useRef<number>(LIVE_PLAN.end);
+  /** The plan's steps already taken (each happens once). */
+  const planDone = useRef(new Set<string>());
+  /** Parts 1 and 3: seconds left to start answering (null: not waiting). */
+  const [waitLeft, setWaitLeft] = useState<number | null>(null);
+  const answerWait = useRef<ReturnType<typeof setInterval> | null>(null);
   const [confirmEnd, setConfirmEnd] = useState(false);
   const outLevel = useRef<AnalyserNode | null>(null);
   /** When the examiner's current turn started playing (for the word highlight); `closed` once the turn is complete. */
@@ -148,6 +158,8 @@ function LiveExaminerScreens({ userId, wsHost, credits, usage, stage, setStage }
     streaming.current = false;
     if (timer.current) clearInterval(timer.current);
     if (expiry.current) clearTimeout(expiry.current);
+    if (answerWait.current) clearInterval(answerWait.current);
+    answerWait.current = null;
     if (ws.current && ws.current.readyState <= WebSocket.OPEN) {
       ws.current.onclose = null;
       ws.current.close();
@@ -203,15 +215,15 @@ function LiveExaminerScreens({ userId, wsHost, credits, usage, stage, setStage }
     recorder.current = { rec, chunks, started: Date.now(), part: p, question };
   }, []);
 
-  /** Stops the answer being recorded and keeps it (if it's more than a breath). */
-  const endAnswer = useCallback((): Promise<void> => {
+  /** Stops the answer being recorded and keeps it (if it's more than a breath and not `discard`ed). */
+  const endAnswer = useCallback((discard = false): Promise<void> => {
     const r = recorder.current;
     if (!r) return Promise.resolve();
     recorder.current = null;
     return new Promise((resolve) => {
       r.rec.onstop = () => {
         const seconds = (Date.now() - r.started) / 1000;
-        if (seconds >= 1.5 && r.chunks.length) {
+        if (!discard && seconds >= 1.5 && r.chunks.length) {
           const recorderType = r.rec.mimeType || null;
           const event = log.current!.student(r.part, studentTurn.current);
           answers.current.push({
@@ -237,9 +249,37 @@ function LiveExaminerScreens({ userId, wsHost, credits, usage, stage, setStage }
     if (ws.current?.readyState === WebSocket.OPEN) ws.current.send(text);
   };
 
+  // ── Answering in time (Parts 1 and 3) ─────────────────────────────────────────────────────
+  const stopWaiting = useCallback(() => {
+    if (answerWait.current) clearInterval(answerWait.current);
+    answerWait.current = null;
+    setWaitLeft(null);
+  }, []);
+  /**
+   * After each question: ANSWER_WAIT_SECONDS to start answering (the examiner's transcription of the
+   * student's words, not the microphone's loudness: background noise isn't an answer). No answer:
+   * the silent recording is dropped and the examiner moves on.
+   */
+  const waitForAnswer = useCallback(() => {
+    stopWaiting();
+    const until = Date.now() + ANSWER_WAIT_SECONDS * 1000;
+    setWaitLeft(ANSWER_WAIT_SECONDS);
+    answerWait.current = setInterval(() => {
+      const left = Math.max(0, Math.ceil((until - Date.now()) / 1000));
+      setWaitLeft(left);
+      if (left > 0) return;
+      stopWaiting();
+      if (floorRef.current !== "student") return;
+      setFloorBoth("examiner");
+      void endAnswer(true);
+      send(controlMessage(LIVE_CONTROL.noAnswer));
+    }, 250);
+  }, [endAnswer, stopWaiting]);
+
   // ── Parts ─────────────────────────────────────────────────────────────────────────────────
   const goToPart = useCallback(
     async (next: 2 | 3 | "end") => {
+      stopWaiting();
       await endAnswer();
       if (next === "end") {
         ending.current = true;
@@ -261,7 +301,7 @@ function LiveExaminerScreens({ userId, wsHost, credits, usage, stage, setStage }
         send(controlMessage(LIVE_CONTROL.part3));
       }
     },
-    [endAnswer],
+    [endAnswer, stopWaiting],
   );
 
   const clockDone = useRef<(() => void) | null>(null);
@@ -378,12 +418,28 @@ function LiveExaminerScreens({ userId, wsHost, credits, usage, stage, setStage }
     [endAnswer, teardown, userId, run, router, setStage, stopLive],
   );
 
-  // The timer (and credits so far) while the conversation runs.
+  // The timer while the conversation runs.
   useEffect(() => {
     if (stage !== "live") return;
     const t = setInterval(() => setElapsed(Math.floor((Date.now() - (liveSince.current ?? Date.now())) / 1000)), 1000);
     return () => clearInterval(t);
   }, [stage]);
+
+  // The 12-minute plan: Part 1 → Part 2 at 4 minutes, Part 3 closes 30 s before the end, then the
+  // test stops. A part moves on once the examiner has finished speaking (not over a question).
+  useEffect(() => {
+    if (stage !== "live" || ending.current) return;
+    const step = livePlanStep(elapsed, part, endAt.current);
+    if (step === "none" || planDone.current.has(step)) return;
+    if (step === "stop") {
+      planDone.current.add(step);
+      void finish("completed");
+      return;
+    }
+    if (floorRef.current !== "student") return; // wait for the examiner's turn to end
+    planDone.current.add(step);
+    void goToPart(step === "part2" ? 2 : "end");
+  }, [elapsed, part, floor, stage, finish, goToPart]);
 
   // Closing or reloading the tab mid-test: the browser asks first; if they leave anyway, the stop
   // goes out with keepalive so they pay only for the time used.
@@ -513,6 +569,9 @@ function LiveExaminerScreens({ userId, wsHost, credits, usage, stage, setStage }
         log.current!.part(1);
         streaming.current = true;
         liveSince.current = Date.now();
+        // Stop a few seconds before the token expires (an expired session counts as broken off).
+        const tokenLeft = Math.floor((Date.parse(live.current?.expires_at ?? "") - Date.now()) / 1000) - 3;
+        endAt.current = Number.isFinite(tokenLeft) ? Math.max(0, Math.min(LIVE_PLAN.end, tokenLeft)) : LIVE_PLAN.end;
         setStage("live");
         send(controlMessage(LIVE_CONTROL.part1));
         return;
@@ -542,6 +601,7 @@ function LiveExaminerScreens({ userId, wsHost, credits, usage, stage, setStage }
         setCaption((c) => ({ ...c, examiner: said }));
       }
       if (m.studentText) {
+        if (answerWait.current) stopWaiting();
         studentTurn.current += m.studentText;
         const heard = studentTurn.current;
         setCaption((c) => ({ ...c, student: heard }));
@@ -573,9 +633,10 @@ function LiveExaminerScreens({ userId, wsHost, credits, usage, stage, setStage }
         setFloorBoth("student");
         setCaption((c) => ({ ...c, student: "" }));
         startAnswer(p, lastQuestion.current);
+        waitForAnswer();
       }
     },
-    [countdown, endAnswer, endLongTurn, finish, goToPart, play, setStage, startAnswer],
+    [countdown, endAnswer, endLongTurn, finish, goToPart, play, setStage, startAnswer, stopWaiting, waitForAnswer],
   );
 
   // Who's speaking: the examiner while its audio is queued.
@@ -672,6 +733,9 @@ function LiveExaminerScreens({ userId, wsHost, credits, usage, stage, setStage }
           <div className="flex flex-col gap-2">
             <h1 className="text-h2 sm:whitespace-nowrap">{LIVE_TITLE}</h1>
             <p className="text-muted-foreground">{LIVE_SUBTITLE}</p>
+            <p className="text-sm text-muted-foreground" data-testid="live-rules">
+              The test takes {LIVE_SESSION_MINUTES} minutes. Answer each question within {ANSWER_WAIT_SECONDS} seconds, or the examiner moves on.
+            </p>
           </div>
           <div className="flex flex-col items-center gap-2">
             <Button size="lg" onClick={() => void startTest()} disabled={asking || (outOfMinutes && !extraMode)}>
@@ -721,6 +785,7 @@ function LiveExaminerScreens({ userId, wsHost, credits, usage, stage, setStage }
   }
 
   const canMoveOn = (part === 1 || part === 3) && answered[part] >= LIVE_ANSWERS.min && floor !== "examiner";
+  const timeLeft = Math.max(0, endAt.current - elapsed);
   const status =
     floor === "prep" ? "Prepare your talk" : floor === "long_turn" ? "Your turn: talk about the topic" : talking ? "The examiner is speaking" : floor === "student" ? "Your turn to answer" : "Listening…";
   return (
@@ -731,8 +796,13 @@ function LiveExaminerScreens({ userId, wsHost, credits, usage, stage, setStage }
           {part !== 2 && <span className="font-normal text-muted-foreground"> · {answered[part]} answered</span>}
         </p>
         <div className="flex items-center gap-3">
-          <span className="tabular-nums text-muted-foreground" data-testid="live-timer" title="Time and voice examiner credits so far">
-            {mmss(elapsed)} · {liveVoiceCredits(elapsed, extra)} credits
+          <span
+            className={cn("rounded-full px-3 py-1 text-base font-semibold tabular-nums", timeLeft <= 60 ? "bg-destructive/15 text-destructive" : "bg-secondary")}
+            data-testid="live-timer"
+            data-left={timeLeft}
+            aria-label={`${mmss(timeLeft)} left in the test`}
+          >
+            {mmss(timeLeft)} left
           </span>
           <Button variant="ghost" size="sm" onClick={() => setConfirmEnd(true)}>
             <PhoneOff /> End test
@@ -773,6 +843,11 @@ function LiveExaminerScreens({ userId, wsHost, credits, usage, stage, setStage }
           {status}
         </p>
         {(floor === "prep" || floor === "long_turn") && <span className="text-2xl font-semibold tabular-nums">{mmss(clock)}</span>}
+        {floor === "student" && waitLeft != null && (
+          <span className="text-sm font-medium tabular-nums text-foreground" data-testid="live-answer-wait">
+            Start answering · {waitLeft}s
+          </span>
+        )}
       </div>
 
       {part === 2 && card && (

@@ -43,7 +43,7 @@ select ok((select bool_and(is_active) from public.credit_costs), 'all actions ac
 
 select results_eq(
   $$ select action_key, credits from public.credit_costs order by action_key $$,
-  $$ values ('ocr', 1), ('premium_voice', 32), ('premium_voice_extra', 64), ('speaking_p1', 5), ('speaking_p2', 4), ('speaking_p3', 6),
+  $$ values ('ocr', 1), ('premium_voice', 20), ('premium_voice_extra', 40), ('speaking_p1', 5), ('speaking_p2', 4), ('speaking_p3', 6),
             ('writing_t1', 1), ('writing_t2', 1) $$,
   'credits per action (§2.5)');
 

@@ -34,8 +34,11 @@
 import { z } from "zod";
 import { SpeakingAudioPath } from "./score-speaking";
 
-/** Longest live session: the token expires after this (a full test takes about 11–14 minutes). */
-export const LIVE_SESSION_MINUTES = 20;
+/**
+ * Longest live session: the token expires after this. The app runs the test on a 12-minute plan
+ * (LIVE_PLAN in apps/web/src/lib/speaking/live.ts) with a visible timer, so it always fits.
+ */
+export const LIVE_SESSION_MINUTES = 12;
 /** Most transcript events one test can send back. */
 export const MAX_LIVE_EVENTS = 400;
 

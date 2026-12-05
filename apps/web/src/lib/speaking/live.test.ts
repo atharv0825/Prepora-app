@@ -1,5 +1,8 @@
 import { describe, expect, it } from "vitest";
 import {
+  LIVE_CONTROL,
+  LIVE_PLAN,
+  livePlanStep,
   audioMessage,
   bytesToBase64,
   controlMessage,
@@ -91,6 +94,28 @@ describe("answers for scoring", () => {
     expect(events.map((e) => e.at_ms)).toEqual([0, 1000, 1000, 8000]);
     expect(events[2]).toMatchObject({ type: "student", audio_path: "u/a.webm" });
     expect(events.at(-1)).toEqual({ type: "ended", reason: "completed", at_ms: 8000 });
+  });
+});
+
+describe("the 12-minute plan", () => {
+  it("moves Part 1 on at 4 minutes, closes Part 3 30 s before the end, stops at 12 minutes", () => {
+    expect(LIVE_PLAN).toEqual({ part1End: 240, part3End: 690, end: 720 });
+    expect(livePlanStep(239, 1)).toBe("none");
+    expect(livePlanStep(240, 1)).toBe("part2");
+    expect(livePlanStep(400, 2)).toBe("none");
+    expect(livePlanStep(689, 3)).toBe("none");
+    expect(livePlanStep(690, 3)).toBe("close");
+    expect(livePlanStep(720, 3)).toBe("stop");
+    expect(livePlanStep(720, 2)).toBe("stop");
+  });
+
+  it("a shorter session (few live minutes left) closes and stops earlier", () => {
+    expect(livePlanStep(270, 3, 300)).toBe("close");
+    expect(livePlanStep(300, 1, 300)).toBe("stop");
+  });
+
+  it("has a signal for an unanswered question", () => {
+    expect(LIVE_CONTROL.noAnswer).toBe("[NO ANSWER]");
   });
 });
 

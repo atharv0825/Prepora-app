@@ -7,18 +7,18 @@ select plan(10);
 -- ── credit_costs ────────────────────────────────────────────────────────────────────────────
 select results_eq(
   $$ select credits, required_feature, is_active from public.credit_costs where action_key = 'premium_voice_extra' $$,
-  $$ values (64, 'premium_voice'::text, true) $$,
-  'premium_voice_extra holds a whole 20-minute session at twice the rate, Platinum only');
+  $$ values (40, 'premium_voice'::text, true) $$,
+  'premium_voice_extra holds a whole 12-minute session at twice the rate, Platinum only');
 
 -- ── live_voice_credits_for(seconds, extra) ──────────────────────────────────────────────────────
 select results_eq(
   $$ select public.live_voice_credits_for(s, false) from unnest(array[0, 180, 181, 720, 1200, 5000]) as s $$,
-  $$ values (8), (8), (12), (20), (32), (32) $$,
+  $$ values (8), (8), (12), (20), (20), (20) $$,
   'included minutes: the usual 4 + 4 per started 3 minutes');
 select results_eq(
   $$ select public.live_voice_credits_for(s, true) from unnest(array[0, 180, 181, 720, 1200, 5000]) as s $$,
-  $$ values (16), (16), (24), (40), (64), (64) $$,
-  'extra minutes: twice that (8 + 8 per started 3 minutes, 64 max)');
+  $$ values (16), (16), (24), (40), (40), (40) $$,
+  'extra minutes: twice that (8 + 8 per started 3 minutes, 40 max)');
 select is(public.live_voice_credits_for(720, null), 20, 'null extra counts as included');
 select function_privs_are('public', 'live_voice_credits_for', array['integer', 'boolean'], 'anon', array[]::text[],
   'signed-out visitors can''t call live_voice_credits_for(seconds, extra)');

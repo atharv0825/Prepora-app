@@ -1,7 +1,7 @@
 // Unit tests for the live examiner helpers (M10-B3) and daily test errors (M10-B1).
 // Run (Deno 2, from supabase/functions): deno test --frozen _shared/
 import { createLiveToken, ExaminerLiveInput, liveSessionRefunds, liveTokenBody, liveVoiceCredits } from "./live.ts";
-import { buildLiveInstructions } from "./prompts/examiner-live.v1.ts";
+import { buildLiveInstructions } from "./prompts/examiner-live.v2.ts";
 import { dailyTestsErrorFrom, dailyTestsRefusal } from "./daily_tests.ts";
 
 const cfg = { apiKey: "test-key", model: "gemini-3.8-live", voice: "Kore" };
@@ -40,9 +40,9 @@ Deno.test("the token fixes model, voice, instructions and transcription", () => 
   assertEquals(body.bidiGenerateContentSetup.inputAudioTranscription, {});
 });
 
-Deno.test("the token expires with the live minutes left (at most 20 minutes)", () => {
+Deno.test("the token expires with the live minutes left (at most 12 minutes)", () => {
   assertEquals(liveTokenBody(cfg, "x", now, 600).expireTime, "2026-12-01T10:10:00.000Z");
-  assertEquals(liveTokenBody(cfg, "x", now, 5000).expireTime, "2026-12-01T10:20:00.000Z");
+  assertEquals(liveTokenBody(cfg, "x", now, 5000).expireTime, "2026-12-01T10:12:00.000Z");
 });
 
 Deno.test("createLiveToken sends the key as a header and returns name", async () => {
@@ -86,12 +86,12 @@ Deno.test("finish needs ended last; refunds only when it broke off", () => {
   assert(!liveSessionRefunds("completed") && !liveSessionRefunds("student_ended"));
 });
 
-Deno.test("voice examiner by time: 4 credits + 4 per started 3 minutes, 20 minutes max", () => {
-  assertEquals([0, 1, 180, 181, 360, 720, 721, 840, 1200, 5000].map((s) => liveVoiceCredits(s)), [8, 8, 8, 12, 12, 20, 24, 24, 32, 32]);
+Deno.test("voice examiner by time: 4 credits + 4 per started 3 minutes, 12 minutes max", () => {
+  assertEquals([0, 1, 180, 181, 360, 720, 721, 840, 1200, 5000].map((s) => liveVoiceCredits(s)), [8, 8, 8, 12, 12, 20, 20, 20, 20, 20]);
 });
 
-Deno.test("extra minutes cost twice as much: 8 + 8 per started 3 minutes, 64 max", () => {
-  assertEquals([0, 180, 181, 720, 1200, 5000].map((s) => liveVoiceCredits(s, true)), [16, 16, 24, 40, 64, 64]);
+Deno.test("extra minutes cost twice as much: 8 + 8 per started 3 minutes, 40 max", () => {
+  assertEquals([0, 180, 181, 720, 1200, 5000].map((s) => liveVoiceCredits(s, true)), [16, 16, 24, 40, 40, 40]);
 });
 
 Deno.test("stop takes a reason; finish no longer carries money", () => {

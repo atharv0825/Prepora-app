@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
+import { useCallback, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { cn } from "@prepora/ui/lib/utils";
 import { IeltsWord } from "./ielts-word";
 
@@ -78,16 +78,40 @@ export function HeroVideos({ index, onEnd }: { index: number; onEnd: () => void 
   ));
 }
 
-/** The rotating headline: all lines share one grid cell (so the height never jumps). */
+/**
+ * The rotating headline. All lines share one grid cell; the heading's height follows the visible
+ * line (measured, and re-measured on resize) and animates, so the subtitle and button glide up or
+ * down instead of leaving the gap of the tallest line. Before measuring (server render) it is the
+ * natural height of the tallest line.
+ */
 export function HeroLines({ index }: { index: number }) {
+  const lines = useRef<(HTMLSpanElement | null)[]>([]);
+  const [height, setHeight] = useState<number | null>(null);
+
+  useLayoutEffect(() => {
+    const el = lines.current[index];
+    if (!el) return;
+    const measure = () => setHeight(el.offsetHeight);
+    measure();
+    const ro = new ResizeObserver(measure);
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, [index]);
+
   return (
-    <h1 className="motion-up grid max-w-4xl text-display">
+    <h1
+      className="motion-up grid max-w-4xl overflow-hidden text-display transition-[height] duration-700 ease-out"
+      style={height ? { height } : undefined}
+    >
       {slides.map((s, i) => (
         <span
           key={i}
+          ref={(el) => {
+            lines.current[i] = el;
+          }}
           aria-hidden={i !== index}
           className={cn(
-            "col-start-1 row-start-1 transition-[opacity,transform] duration-700 ease-out",
+            "col-start-1 row-start-1 self-start transition-[opacity,transform] duration-700 ease-out",
             i === index ? "translate-y-0 opacity-100" : "pointer-events-none translate-y-4 opacity-0",
           )}
         >

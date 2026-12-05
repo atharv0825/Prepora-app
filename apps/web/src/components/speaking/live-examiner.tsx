@@ -43,6 +43,7 @@ import {
   type LivePart,
   livePlanStep,
   liveSocketUrl,
+  SpeechStart,
   LONG_TURN_SECONDS,
   parseServerMessage,
   partAnswers,
@@ -256,16 +257,33 @@ function LiveExaminerScreens({ userId, wsHost, credits, usage, stage, setStage }
     setWaitLeft(null);
   }, []);
   /**
-   * After each question: ANSWER_WAIT_SECONDS to start answering (the examiner's transcription of the
-   * student's words, not the microphone's loudness: background noise isn't an answer). No answer:
-   * the silent recording is dropped and the examiner moves on.
+   * After each question: ANSWER_WAIT_SECONDS to start answering, counted from when the examiner
+   * has finished speaking (not from when its turn arrived: the question may still be playing).
+   * Answering is a voice on the microphone (SpeechStart, above the room's steady noise) or the
+   * examiner's transcription of the student's words, whichever comes first. No answer: the silent
+   * recording is dropped and the examiner moves on.
    */
   const waitForAnswer = useCallback(() => {
     stopWaiting();
-    const until = Date.now() + ANSWER_WAIT_SECONDS * 1000;
+    const speech = new SpeechStart();
+    let until = Date.now() + ANSWER_WAIT_SECONDS * 1000;
     setWaitLeft(ANSWER_WAIT_SECONDS);
     answerWait.current = setInterval(() => {
-      const left = Math.max(0, Math.ceil((until - Date.now()) / 1000));
+      const now = Date.now();
+      const ctx = playCtx.current;
+      if (ctx && playAt.current > ctx.currentTime) {
+        // The question is still being read out: the clock hasn't started (and its echo isn't an answer).
+        until = now + ANSWER_WAIT_SECONDS * 1000;
+        setWaitLeft(ANSWER_WAIT_SECONDS);
+        return;
+      }
+      const a = micLevel.current;
+      if (a) {
+        const buf = new Float32Array(a.fftSize);
+        a.getFloatTimeDomainData(buf);
+        if (speech.feed(levelFromSamples(buf), now)) return stopWaiting();
+      }
+      const left = Math.max(0, Math.ceil((until - now) / 1000));
       setWaitLeft(left);
       if (left > 0) return;
       stopWaiting();
@@ -273,7 +291,7 @@ function LiveExaminerScreens({ userId, wsHost, credits, usage, stage, setStage }
       setFloorBoth("examiner");
       void endAnswer(true);
       send(controlMessage(LIVE_CONTROL.noAnswer));
-    }, 250);
+    }, 100);
   }, [endAnswer, stopWaiting]);
 
   // ── Parts ─────────────────────────────────────────────────────────────────────────────────

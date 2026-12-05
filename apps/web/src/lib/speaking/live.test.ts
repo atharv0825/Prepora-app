@@ -3,6 +3,7 @@ import {
   LIVE_CONTROL,
   LIVE_PLAN,
   livePlanStep,
+  SpeechStart,
   audioMessage,
   bytesToBase64,
   controlMessage,
@@ -94,6 +95,35 @@ describe("answers for scoring", () => {
     expect(events.map((e) => e.at_ms)).toEqual([0, 1000, 1000, 8000]);
     expect(events[2]).toMatchObject({ type: "student", audio_path: "u/a.webm" });
     expect(events.at(-1)).toEqual({ type: "ended", reason: "completed", at_ms: 8000 });
+  });
+});
+
+describe("SpeechStart: has the student started to answer?", () => {
+  const run = (levels: number[], step = 100) => {
+    const d = new SpeechStart();
+    return levels.map((l, i) => d.feed(l, i * step));
+  };
+
+  it("a voice in a quiet room: yes, after about 300 ms", () => {
+    const out = run([0.01, 0.01, 0.01, 0.3, 0.4, 0.35, 0.3, 0.4]);
+    expect(out.slice(0, 5)).toEqual([false, false, false, false, false]);
+    expect(out.at(-1)).toBe(true);
+  });
+
+  it("a steady noise (a fan, a test tone) is never an answer", () => {
+    expect(run(Array(100).fill(0.25)).some(Boolean)).toBe(false);
+  });
+
+  it("a voice over a steady noise: yes", () => {
+    expect(run([...Array(20).fill(0.1), 0.5, 0.6, 0.5, 0.55, 0.6]).at(-1)).toBe(true);
+  });
+
+  it("a single click: no", () => {
+    expect(run([0.01, 0.01, 0.8, 0.01, 0.01, 0.01, 0.01]).some(Boolean)).toBe(false);
+  });
+
+  it("once heard, stays heard through pauses", () => {
+    expect(run([0.01, 0.4, 0.4, 0.4, 0.4, 0.4, 0.01, 0.01, 0.01]).at(-1)).toBe(true);
   });
 });
 

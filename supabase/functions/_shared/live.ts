@@ -129,6 +129,9 @@ export function liveTokenBody(cfg: Pick<LiveConfig, "model" | "voice">, instruct
       systemInstruction: { parts: [{ text: instructions }] },
       inputAudioTranscription: {},
       outputAudioTranscription: {},
+      // The app says when an answer starts and ends (activityStart / activityEnd): Gemini's own
+      // voice detection took the student's first pause as the end and cut the answer short.
+      realtimeInputConfig: { automaticActivityDetection: { disabled: true } },
       // A full test can pass the audio-only session limit; compression lifts it.
       contextWindowCompression: { slidingWindow: {} },
     },

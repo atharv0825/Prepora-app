@@ -1,7 +1,7 @@
 // Unit tests for the Gemini speech-to-text client (stt.ts), with a fake fetch: no network, no key.
 // Run (Deno 2, from supabase/functions): deno test --frozen _shared/
 import { AiCallError } from "./credits.ts";
-import { AUDIO_TOKENS_PER_SECOND, MAX_INLINE_BYTES, STT_MODEL, STT_SYSTEM, sttCost, SttReply, transcribe, type SttDeps } from "./stt.ts";
+import { AUDIO_TOKENS_PER_SECOND, looksCut, MAX_INLINE_BYTES, STT_FALLBACK_MODEL, STT_MODEL, STT_SYSTEM, sttCost, SttReply, transcribe, type SttDeps } from "./stt.ts";
 
 function assert(cond: unknown, msg = "assertion failed"): asserts cond {
   if (!cond) throw new Error(msg);
@@ -199,4 +199,45 @@ Deno.test("sniffAudioType: the container from the first bytes (M7-B4)", () => {
   assertEquals(sniffAudioType(b(0xff, 0xfb, 0x90, 0x00)), "audio/mpeg");
   assertEquals(sniffAudioType(b("%PDF-1.4")), null);
   assertEquals(sniffAudioType(b(1, 2)), null);
+});
+
+const words = (n: number) => Array.from({ length: n }, (_, i) => `word${i}`).join(" ");
+
+Deno.test("looksCut: far too few words for the speaking time; reported silences don't count as speaking", () => {
+  // The real case: 61 words in a 93 s long turn, no pauses reported.
+  assertEquals(looksCut({ text: words(61), duration_sec: 93, silences: [] }), true);
+  assertEquals(looksCut({ text: words(150), duration_sec: 93, silences: [] }), false);
+  // A slow answer with long pauses Gemini reported: not cut.
+  assertEquals(looksCut({ text: words(40), duration_sec: 60, silences: [10, 12, 8] }), false);
+  // Short recordings and silence: never.
+  assertEquals(looksCut({ text: words(3), duration_sec: 15, silences: [] }), false);
+  assertEquals(looksCut({ text: "", duration_sec: 90, silences: [] }), false);
+});
+
+Deno.test("fallback: a cut transcript is redone with the fallback model; the longer one is kept, both paid", async () => {
+  const f = fake([ok(words(61), [], 93), ok(words(200), [], 93)]);
+  const t = await transcribe({ audio: audio(), mimeType: "audio/webm", fallbackModel: STT_FALLBACK_MODEL }, f.deps);
+  assertEquals(f.calls.length, 2);
+  assert(f.calls[1]!.url.includes(STT_FALLBACK_MODEL), f.calls[1]!.url);
+  assertEquals(t.text.split(" ").length, 200);
+  assertEquals(t.usage.cost_usd, sttCost(STT_MODEL, 93 * AUDIO_TOKENS_PER_SECOND, 300, 120) + sttCost(STT_FALLBACK_MODEL, 93 * AUDIO_TOKENS_PER_SECOND, 300, 120));
+});
+
+Deno.test("fallback: not for a full transcript, not without the option, and a failed second try keeps the first", async () => {
+  const full = fake([ok(words(180), [], 93)]);
+  assertEquals((await transcribe({ audio: audio(), mimeType: "audio/webm", fallbackModel: STT_FALLBACK_MODEL }, full.deps)).text.split(" ").length, 180);
+  assertEquals(full.calls.length, 1);
+
+  const off = fake([ok(words(61), [], 93)]);
+  await transcribe({ audio: audio(), mimeType: "audio/webm" }, off.deps);
+  assertEquals(off.calls.length, 1);
+
+  const failed = fake([ok(words(61), [], 93), { status: 400 }]);
+  const t = await transcribe({ audio: audio(), mimeType: "audio/webm", fallbackModel: STT_FALLBACK_MODEL }, failed.deps);
+  assertEquals(t.text.split(" ").length, 61);
+  assertEquals(failed.calls.length, 2);
+});
+
+Deno.test("the instructions say to transcribe to the end, through pauses", () => {
+  assert(STT_SYSTEM.includes("WHOLE recording") && STT_SYSTEM.includes("never stop at a pause"));
 });

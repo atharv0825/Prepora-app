@@ -32,8 +32,11 @@ import { speakingSessionPath } from "@/lib/routes";
 import { scoreSpeaking } from "@/lib/speaking/api";
 import {
   ANSWER_WAIT_SECONDS,
+  activityEndMessage,
+  activityStartMessage,
+  ANSWER_MAX_SECONDS,
+  ANSWER_SILENCE_END_SECONDS,
   audioMessage,
-  audioStreamEndMessage,
   bytesToBase64,
   controlMessage,
   LIVE_ANSWERS,
@@ -44,7 +47,8 @@ import {
   type LivePart,
   livePlanStep,
   liveSocketUrl,
-  micGoesToExaminer,
+  MIC_HOLD_SECONDS,
+  micChunk,
   SpeechStart,
   LONG_TURN_SECONDS,
   parseServerMessage,
@@ -113,8 +117,11 @@ function LiveExaminerScreens({ userId, wsHost, credits, usage, stage, setStage }
   const sessionId = useRef<string>("");
   const partRef = useRef<LivePart>(1);
   const floorRef = useRef<Floor>("examiner");
-  /** Is the microphone being sent to the examiner (an audioStreamEnd is due when it stops)? */
-  const micOpen = useRef(false);
+  /** The answer is open (activityStart sent): the microphone goes to the examiner. */
+  const answerOpen = useRef(false);
+  /** The microphone on the student's turn before they start (sent when they do). */
+  const heldMic = useRef<string[]>([]);
+  const speechRef = useRef<SpeechStart | null>(null);
   const part2Step = useRef<"intro" | "prep_over" | null>(null);
   /**
    * Which stage each examiner turn belongs to: goToPart moves `partStage` on, and a turn begun before
@@ -149,6 +156,7 @@ function LiveExaminerScreens({ userId, wsHost, credits, usage, stage, setStage }
   const planDone = useRef(new Set<string>());
   /** Parts 1 and 3: seconds left to start answering (null: not waiting). */
   const [waitLeft, setWaitLeft] = useState<number | null>(null);
+  const [answering, setAnswering] = useState(false);
   const answerWait = useRef<ReturnType<typeof setInterval> | null>(null);
   const [confirmEnd, setConfirmEnd] = useState(false);
   const outLevel = useRef<AnalyserNode | null>(null);
@@ -260,54 +268,34 @@ function LiveExaminerScreens({ userId, wsHost, credits, usage, stage, setStage }
     if (ws.current?.readyState === WebSocket.OPEN) ws.current.send(text);
   };
 
-  // ── Answering in time (Parts 1 and 3) ─────────────────────────────────────────────────────
+  // ── Answering (Parts 1 and 3) ─────────────────────────────────────────────────────────────
   const stopWaiting = useCallback(() => {
     if (answerWait.current) clearInterval(answerWait.current);
     answerWait.current = null;
     setWaitLeft(null);
+    setAnswering(false);
   }, []);
-  /**
-   * After each question: ANSWER_WAIT_SECONDS to start answering, counted from when the examiner
-   * has finished speaking (not from when its turn arrived: the question may still be playing).
-   * Answering is a voice on the microphone (SpeechStart, above the room's steady noise) or the
-   * examiner's transcription of the student's words, whichever comes first. No answer: the silent
-   * recording is dropped and the examiner moves on.
-   */
-  const waitForAnswer = useCallback(() => {
-    stopWaiting();
-    const speech = new SpeechStart();
-    let until = Date.now() + ANSWER_WAIT_SECONDS * 1000;
-    setWaitLeft(ANSWER_WAIT_SECONDS);
-    answerWait.current = setInterval(() => {
-      const now = Date.now();
-      const ctx = playCtx.current;
-      if (ctx && playAt.current > ctx.currentTime) {
-        // The question is still being read out: the clock hasn't started (and its echo isn't an answer).
-        until = now + ANSWER_WAIT_SECONDS * 1000;
-        setWaitLeft(ANSWER_WAIT_SECONDS);
-        return;
-      }
-      const a = micLevel.current;
-      if (a) {
-        const buf = new Float32Array(a.fftSize);
-        a.getFloatTimeDomainData(buf);
-        if (speech.feed(levelFromSamples(buf), now)) return stopWaiting();
-      }
-      const left = Math.max(0, Math.ceil((until - now) / 1000));
-      setWaitLeft(left);
-      if (left > 0) return;
-      stopWaiting();
-      if (floorRef.current !== "student") return;
-      setFloorBoth("examiner");
-      void endAnswer(true);
-      send(controlMessage(LIVE_CONTROL.noAnswer));
-    }, 100);
-  }, [endAnswer, stopWaiting]);
+  /** The answer starts: the examiner hears it from here, the held start included. */
+  const openAnswer = useCallback(() => {
+    if (answerOpen.current) return;
+    answerOpen.current = true;
+    send(activityStartMessage());
+    for (const c of heldMic.current) send(audioMessage(c));
+    heldMic.current = [];
+  }, []);
+  /** The answer ends: the examiner replies to it. */
+  const closeAnswer = useCallback(() => {
+    heldMic.current = [];
+    if (!answerOpen.current) return;
+    answerOpen.current = false;
+    send(activityEndMessage());
+  }, []);
 
   // ── Parts ─────────────────────────────────────────────────────────────────────────────────
   const goToPart = useCallback(
     async (next: 2 | 3 | "end") => {
       stopWaiting();
+      closeAnswer();
       await endAnswer();
       partStage.current += 1;
       if (next === "end") {
@@ -330,8 +318,78 @@ function LiveExaminerScreens({ userId, wsHost, credits, usage, stage, setStage }
         send(controlMessage(LIVE_CONTROL.part3));
       }
     },
-    [endAnswer, stopWaiting],
+    [closeAnswer, endAnswer, stopWaiting],
   );
+
+  /**
+   * The student's turn is over: "answered" (a long pause, "Next question", the time limit) keeps
+   * the recording and the examiner replies to the answer; "skipped" (no answer in time, "Skip
+   * question") drops it and the examiner moves on. After the last answer of a part, the next part.
+   */
+  const answerDone = useCallback(
+    (how: "answered" | "skipped") => {
+      if (floorRef.current !== "student") return;
+      stopWaiting();
+      setFloorBoth("examiner");
+      // "Next question" before the voice was picked up (a quiet voice): the examiner still gets it.
+      if (how === "answered" && heldMic.current.length) openAnswer();
+      if (answerOpen.current) closeAnswer();
+      else {
+        heldMic.current = [];
+        send(controlMessage(LIVE_CONTROL.noAnswer));
+      }
+      void endAnswer(how === "skipped").then(() => {
+        const p = partRef.current;
+        if ((p === 1 || p === 3) && answers.current.filter((a) => a.part === p).length >= LIVE_ANSWERS.max) void goToPart(p === 1 ? 2 : "end");
+      });
+    },
+    [closeAnswer, endAnswer, goToPart, openAnswer, stopWaiting],
+  );
+
+  /**
+   * After each question: ANSWER_WAIT_SECONDS to start answering, counted from when the examiner
+   * has finished speaking. Answering is a voice on the microphone (SpeechStart, above the room's
+   * steady noise). Then the answer runs until ANSWER_SILENCE_END_SECONDS of silence, "Next
+   * question" or ANSWER_MAX_SECONDS. No answer in time: skipped.
+   */
+  const waitForAnswer = useCallback(() => {
+    stopWaiting();
+    closeAnswer();
+    const speech = new SpeechStart();
+    speechRef.current = speech;
+    let until = Date.now() + ANSWER_WAIT_SECONDS * 1000;
+    let startedAt: number | null = null;
+    setWaitLeft(ANSWER_WAIT_SECONDS);
+    answerWait.current = setInterval(() => {
+      const now = Date.now();
+      const ctx = playCtx.current;
+      if (startedAt == null && ctx && playAt.current > ctx.currentTime) {
+        // The question is still being read out: the clock hasn't started (and its echo isn't an answer).
+        until = now + ANSWER_WAIT_SECONDS * 1000;
+        setWaitLeft(ANSWER_WAIT_SECONDS);
+        return;
+      }
+      const a = micLevel.current;
+      if (a) {
+        const buf = new Float32Array(a.fftSize);
+        a.getFloatTimeDomainData(buf);
+        speech.feed(levelFromSamples(buf), now);
+      }
+      if (speech.heard) {
+        if (startedAt == null) {
+          startedAt = now;
+          openAnswer();
+          setWaitLeft(null);
+          setAnswering(true);
+        }
+        if (speech.silentFor(now) >= ANSWER_SILENCE_END_SECONDS * 1000 || now - startedAt >= ANSWER_MAX_SECONDS * 1000) answerDone("answered");
+        return;
+      }
+      const left = Math.max(0, Math.ceil((until - now) / 1000));
+      setWaitLeft(left);
+      if (left === 0) answerDone("skipped");
+    }, 100);
+  }, [answerDone, closeAnswer, openAnswer, stopWaiting]);
 
   const clockDone = useRef<(() => void) | null>(null);
   /** Ends the running clock now, as if it had reached zero ("I'm ready"). */
@@ -560,14 +618,14 @@ function LiveExaminerScreens({ userId, wsHost, credits, usage, stage, setStage }
     node.onaudioprocess = (e) => {
       if (!streaming.current || ws.current?.readyState !== WebSocket.OPEN) return;
       const out = playCtx.current;
-      if (!micGoesToExaminer(floorRef.current, !!out && playAt.current > out.currentTime)) {
-        if (micOpen.current) ws.current.send(audioStreamEndMessage());
-        micOpen.current = false;
-        return;
-      }
-      micOpen.current = true;
+      const what = micChunk(floorRef.current, !!out && playAt.current > out.currentTime, answerOpen.current);
+      if (what === "drop") return;
       const pcm = toPcm16(e.inputBuffer.getChannelData(0), ctx.sampleRate);
-      ws.current.send(audioMessage(bytesToBase64(new Uint8Array(pcm.buffer))));
+      const chunk = bytesToBase64(new Uint8Array(pcm.buffer));
+      if (what === "send") return void ws.current.send(audioMessage(chunk));
+      heldMic.current.push(chunk);
+      const most = Math.ceil((MIC_HOLD_SECONDS * ctx.sampleRate) / e.inputBuffer.length);
+      if (heldMic.current.length > most) heldMic.current.splice(0, heldMic.current.length - most);
     };
     source.connect(node);
     node.connect(ctx.destination);
@@ -616,6 +674,9 @@ function LiveExaminerScreens({ userId, wsHost, credits, usage, stage, setStage }
       if (m.audio.length) {
         // The examiner starts talking: the student's answer (Parts 1 and 3) is over.
         if (floorRef.current === "student") {
+          stopWaiting();
+          answerOpen.current = false;
+          heldMic.current = [];
           void endAnswer().then(() => {
             const p = partRef.current;
             if ((p === 1 || p === 3) && answers.current.filter((a) => a.part === p).length >= LIVE_ANSWERS.max) void goToPart(p === 1 ? 2 : "end");
@@ -638,7 +699,8 @@ function LiveExaminerScreens({ userId, wsHost, credits, usage, stage, setStage }
         setCaption((c) => ({ ...c, examiner: said }));
       }
       if (m.studentText) {
-        if (answerWait.current) stopWaiting();
+        // Their words were transcribed: they're answering, whatever the level said.
+        if (floorRef.current === "student") speechRef.current?.hear(Date.now());
         studentTurn.current += m.studentText;
         const heard = studentTurn.current;
         setCaption((c) => ({ ...c, student: heard }));
@@ -889,6 +951,11 @@ function LiveExaminerScreens({ userId, wsHost, credits, usage, stage, setStage }
             Start answering · {waitLeft}s
           </span>
         )}
+        {floor === "student" && answering && (
+          <span className="text-sm text-muted-foreground" data-testid="live-answering">
+            Take your time. Press Next question when you&apos;ve finished.
+          </span>
+        )}
       </div>
 
       {part === 2 && card && (
@@ -915,6 +982,14 @@ function LiveExaminerScreens({ userId, wsHost, credits, usage, stage, setStage }
           </Button>
         )}
         {floor === "long_turn" && <Button onClick={() => void endLongTurn()}>I&apos;ve finished</Button>}
+        {floor === "student" && (
+          <>
+            <Button variant="outline" onClick={() => answerDone("skipped")}>
+              Skip question
+            </Button>
+            <Button onClick={() => answerDone("answered")}>Next question</Button>
+          </>
+        )}
         {canMoveOn && (
           <Button variant="outline" onClick={() => void goToPart(part === 1 ? 2 : "end")}>
             {part === 1 ? "Move on to Part 2" : "Finish the test"}

@@ -1,6 +1,5 @@
 import type { Metadata } from "next";
 import { OPEN_GRAPH } from "@/lib/site";
-import { FeatureStrip } from "@/components/landing/feature-strip";
 import { FinalCta } from "@/components/landing/final-cta";
 import { Hero } from "@/components/landing/hero";
 import { HowItWorks } from "@/components/landing/how-it-works";
@@ -26,7 +25,6 @@ export default function HomePage() {
   return (
     <>
       <Hero />
-      <FeatureStrip />
       <ModulesGrid />
       <HowItWorks />
       <SampleFeedback />

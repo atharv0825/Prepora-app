@@ -25,10 +25,10 @@ const features = [
   },
 ];
 
-/** White panel overlapping the bottom of the hero (design doc §3). One column is light green. */
+/** White panel straddling the bottom of the hero (rendered inside Hero). One column is light green. */
 export function FeatureStrip() {
   return (
-    <section aria-labelledby="features-heading" className="container-page relative z-10 -mt-32 sm:-mt-48">
+    <section aria-labelledby="features-heading" className="container-page relative z-10">
       {/* M11-F4: a heading for the section, so the card titles below (h3) don't skip a level after the h1. */}
       <h2 id="features-heading" className="sr-only">
         Features

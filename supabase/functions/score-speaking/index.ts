@@ -31,7 +31,7 @@ import { RATE_LIMITS } from "../_shared/rate_limit.ts";
 import { checkDailyTest, dailyTestsErrorFrom } from "../_shared/daily_tests.ts";
 import { AiCallError, type AiUsage, withCredits } from "../_shared/credits.ts";
 import { aiConfigured, aiModel, generateJson } from "../_shared/ai.ts";
-import { sniffAudioType, STT_MODEL, sttConfigured, transcribe } from "../_shared/stt.ts";
+import { sniffAudioType, STT_FALLBACK_MODEL, STT_MODEL, sttConfigured, transcribe } from "../_shared/stt.ts";
 import { buildConversationRequest, buildPart2Request, SPEAKING_SETTINGS } from "../_shared/prompts/speaking.ts";
 import { ScoredSpeaking, ScoreSpeakingInput } from "../_shared/speaking_schemas.ts";
 import { isOwnPhotoPath as isOwnPath } from "../_shared/writing.ts";
@@ -167,7 +167,7 @@ Deno.serve(
         { user, admin },
         ACTION[input.part],
         async () => {
-          const heardAll = await Promise.allSettled(audio.map((a) => transcribe({ audio: new Blob([a.bytes], { type: a.type }), mimeType: a.type })));
+          const heardAll = await Promise.allSettled(audio.map((a) => transcribe({ audio: new Blob([a.bytes], { type: a.type }), mimeType: a.type, fallbackModel: STT_FALLBACK_MODEL })));
           const ok = heardAll.flatMap((h) => (h.status === "fulfilled" ? [h.value] : []));
           const sttSec = ok.reduce((n, h) => n + h.usage.audio_seconds, 0);
           const sttCost = ok.reduce((n, h) => n + h.usage.cost_usd, 0);

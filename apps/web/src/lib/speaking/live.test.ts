@@ -5,8 +5,9 @@ import {
   livePlanStep,
   SpeechStart,
   audioMessage,
-  audioStreamEndMessage,
-  micGoesToExaminer,
+  activityEndMessage,
+  activityStartMessage,
+  micChunk,
   bytesToBase64,
   controlMessage,
   liveAnswerPath,
@@ -127,6 +128,37 @@ describe("SpeechStart: has the student started to answer?", () => {
   it("once heard, stays heard through pauses", () => {
     expect(run([0.01, 0.4, 0.4, 0.4, 0.4, 0.4, 0.01, 0.01, 0.01]).at(-1)).toBe(true);
   });
+
+  it("counts the silence since the voice was last heard (a pause between words isn't the end)", () => {
+    const d = new SpeechStart();
+    let t = 0;
+    const feed = (level: number, n: number) => {
+      for (let i = 0; i < n; i++) d.feed(level, (t += 100));
+    };
+    feed(0.01, 5);
+    expect(d.silentFor(t)).toBe(0); // not started
+    feed(0.4, 10);
+    feed(0.01, 15); // a 1.5 s pause
+    expect(d.silentFor(t)).toBe(1500);
+    feed(0.4, 5);
+    expect(d.silentFor(t)).toBe(0);
+  });
+
+  it("a long answer stays a voice (the quiet level doesn't rise to it)", () => {
+    const d = new SpeechStart();
+    let t = 0;
+    for (let i = 0; i < 5; i++) d.feed(0.01, (t += 100));
+    // A minute of talking: words, with short dips between them.
+    for (let i = 0; i < 600; i++) d.feed(i % 5 === 4 ? 0.02 : 0.3, (t += 100));
+    expect(d.silentFor(t)).toBeLessThanOrEqual(100);
+  });
+
+  it("transcribed words count as speaking", () => {
+    const d = new SpeechStart();
+    d.hear(1000);
+    expect(d.heard).toBe(true);
+    expect(d.silentFor(3000)).toBe(2000);
+  });
 });
 
 describe("the 12-minute plan", () => {
@@ -168,15 +200,17 @@ describe("daily tests dialog (M10-F1)", () => {
   });
 });
 
-describe("the microphone goes to the examiner only on the student's turn", () => {
-  it("sends it while the student has the floor and the question has finished playing", () => {
-    expect(micGoesToExaminer("student", false)).toBe(true);
-    expect(micGoesToExaminer("student", true)).toBe(false);
-    expect(micGoesToExaminer("examiner", false)).toBe(false);
-    expect(micGoesToExaminer("prep", false)).toBe(false);
-    expect(micGoesToExaminer("long_turn", false)).toBe(false);
+describe("the microphone goes to the examiner only during the answer", () => {
+  it("sends it while the answer is open, holds it on the student's turn before that, drops it otherwise", () => {
+    expect(micChunk("student", false, true)).toBe("send");
+    expect(micChunk("student", false, false)).toBe("hold");
+    expect(micChunk("student", true, false)).toBe("drop");
+    expect(micChunk("examiner", false, true)).toBe("drop");
+    expect(micChunk("prep", false, false)).toBe("drop");
+    expect(micChunk("long_turn", false, false)).toBe("drop");
   });
-  it("tells Gemini when the microphone pauses", () => {
-    expect(JSON.parse(audioStreamEndMessage())).toEqual({ realtimeInput: { audioStreamEnd: true } });
+  it("the app opens and closes the answer (Gemini's own voice detection is off)", () => {
+    expect(JSON.parse(activityStartMessage())).toEqual({ realtimeInput: { activityStart: {} } });
+    expect(JSON.parse(activityEndMessage())).toEqual({ realtimeInput: { activityEnd: {} } });
   });
 });

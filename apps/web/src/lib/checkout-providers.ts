@@ -2,7 +2,7 @@
 
 // M9-F2: open the provider's checkout in the page. Their scripts load only when a student
 // presses Buy, from the providers' own CDNs (they must not be bundled or self-hosted).
-//   Razorpay Checkout: UPI (AutoPay for subscriptions), cards, netbanking. India.
+//   Razorpay Checkout: UPI, cards, netbanking, paid once (no autopay). India.
 //   Paddle overlay checkout (Paddle.js v2): cards and local methods, local currency, tax. Others.
 import type { PaddleCheckout, RazorpayCheckout } from "@prepora/shared/api/billing";
 

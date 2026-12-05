@@ -6,9 +6,12 @@
 //      422 price_not_available. The country must be open (launched).
 //   2. A monthly plan or exam pack can't be bought on top of a running one (409
 //      already_subscribed: changing plan is manage-subscription). Top-ups can always be bought.
-//   3. India (Razorpay): a subscription for monthly plans, an order for exam packs and top-ups.
-//      Everyone else (Paddle): a transaction, opened in Paddle's overlay checkout.
-//      The provider's price (Razorpay plan, Paddle price) is created on first use
+//      The one exception: the same monthly plan again in the last RENEW_DAYS of its month
+//      (renewing: the month is added to its end).
+//   3. Everything is paid once, no autopay: a month of a plan, an exam pack or a top-up.
+//      India (Razorpay): an order. Everyone else (Paddle): a transaction, opened in Paddle's
+//      overlay checkout; a monthly plan as a one-time item at its price (never a recurring price).
+//      The provider's price (Paddle price for packs and top-ups) is created on first use
 //      (ensureProviderPrice) and saved in prices.provider_price_id.
 //   4. { user_id, price_id } travels with the checkout (notes / custom_data), so billing-webhook
 //      knows whose purchase it is. Nothing is granted here: only verified webhooks grant.
@@ -17,7 +20,7 @@ import { z } from "../_shared/deps.ts";
 import { errors } from "../_shared/errors.ts";
 import { createHandler } from "../_shared/handler.ts";
 import { RATE_LIMITS } from "../_shared/rate_limit.ts";
-import { ensureProviderPrice, paddle, ProviderError, razorpay } from "../_shared/billing.ts";
+import { ensureProviderPrice, paddle, ProviderError, razorpay, RENEW_DAYS } from "../_shared/billing.ts";
 import { noteCheckout, refuseIfUnconfirmed } from "../_shared/billing_pending.ts";
 
 // Same as CreateCheckoutRequest (packages/shared/src/api/billing.ts).
@@ -56,11 +59,21 @@ Deno.serve(createHandler({ name: "create-checkout", rateLimit: RATE_LIMITS.check
 
   if (price.kind !== "topup") {
     // Running = still giving access (active, or past_due within its grace period).
-    const { data: live, error: sError } = await db.from("subscriptions").select("id")
+    const { data: live, error: sError } = await db.from("subscriptions").select("id, kind, plan_id, provider_subscription_id, current_period_end")
       .eq("user_id", me.id).in("status", ["active", "past_due"])
-      .gt("current_period_end", new Date(Date.now() - 7 * 86_400_000).toISOString()).limit(1);
+      .gt("current_period_end", new Date(Date.now() - 7 * 86_400_000).toISOString())
+      .order("current_period_end", { ascending: false }).limit(1);
     if (sError) throw sError;
-    if (live.length > 0) throw errors.alreadySubscribed("You already have a plan. Change or cancel it in Settings.");
+    const running = live[0];
+    if (running) {
+      const renewing = price.kind === "subscription" && running.kind === "subscription" && running.plan_id === price.plan_id &&
+        !running.provider_subscription_id?.startsWith("sub_");
+      if (!renewing) throw errors.alreadySubscribed("You already have a plan. Upgrade it in Settings.");
+      const daysLeft = (Date.parse(running.current_period_end) - Date.now()) / 86_400_000;
+      if (daysLeft > RENEW_DAYS) {
+        throw errors.alreadySubscribed(`You can renew in the last ${RENEW_DAYS} days of your month.`);
+      }
+    }
   }
 
   // A plan already paid for but not yet confirmed must not be paid for again. Top-ups may repeat.
@@ -69,7 +82,7 @@ Deno.serve(createHandler({ name: "create-checkout", rateLimit: RATE_LIMITS.check
   const metadata: Record<string, string> = { user_id: me.id, price_id: price.id };
   let description = price.kind === "topup"
     ? `${price.credits} credits`
-    : `${PLAN_NAME[price.plan_id!]}, ${price.kind === "exam_pack" ? "3-month exam pack" : "monthly"}`;
+    : `${PLAN_NAME[price.plan_id!]}, ${price.kind === "exam_pack" ? "3-month exam pack" : "1 month"}`;
 
   // M11.5-B3: a discount code. Checked again under a lock and one use held; the order is made for
   // the final amount. Below the provider minimum, the purchase is granted now instead (no checkout).
@@ -109,13 +122,6 @@ Deno.serve(createHandler({ name: "create-checkout", rateLimit: RATE_LIMITS.check
         description,
         prefill: { ...(profile.full_name ? { name: profile.full_name } : {}), ...(me.email ? { email: me.email } : {}) },
       };
-      if (price.kind === "subscription") {
-        const planId = await ensureProviderPrice(db, price, { razorpay: () => rp });
-        if (!planId) throw notSetUp(price.id);
-        const sub = await rp.createSubscription(planId, metadata);
-        await noteCheckout(db, me.id, "razorpay", sub.id);
-        return { ...base, mode: "subscription", subscription_id: sub.id };
-      }
       const order = await rp.createOrder(amountMinor, price.currency, `${price.id}:${me.id.slice(0, 8)}`, metadata);
       if (held) await db.rpc("promo_set_order", { p_redemption_id: held, p_order_ref: order.id });
       if (price.kind !== "topup") await noteCheckout(db, me.id, "razorpay", order.id);
@@ -124,10 +130,11 @@ Deno.serve(createHandler({ name: "create-checkout", rateLimit: RATE_LIMITS.check
 
     const pd = paddle();
     let txn: { id: string };
-    if (held) {
-      // The discounted amount as a one-time item at our own price (Paddle shows and charges exactly it).
+    if (held || price.kind === "subscription") {
+      // A one-time item at our own price: a discounted amount (Paddle shows and charges exactly
+      // it), or a month of a plan (paid once: Paddle's catalog price for it would recur).
       txn = await pd.createCustomTransaction(description, amountMinor, price.currency, metadata);
-      await db.rpc("promo_set_order", { p_redemption_id: held, p_order_ref: txn.id });
+      if (held) await db.rpc("promo_set_order", { p_redemption_id: held, p_order_ref: txn.id });
     } else {
       const paddlePriceId = await ensureProviderPrice(db, price, { paddle: () => pd });
       if (!paddlePriceId) throw notSetUp(price.id);

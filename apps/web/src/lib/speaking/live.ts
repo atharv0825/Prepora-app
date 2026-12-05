@@ -20,6 +20,13 @@ export const PREP_SECONDS = 60;
 export const LONG_TURN_SECONDS = 120;
 /** Parts 1 and 3: seconds to start answering a question before the examiner moves on ([NO ANSWER]). */
 export const ANSWER_WAIT_SECONDS = 10;
+/**
+ * Parts 1 and 3: the app, not Gemini, says when an answer is over (Gemini's own voice detection
+ * took the first pause as the end). Once the student has spoken, this much silence ends the
+ * answer; so does "Next question", or ANSWER_MAX_SECONDS of answering.
+ */
+export const ANSWER_SILENCE_END_SECONDS = 5;
+export const ANSWER_MAX_SECONDS = 90;
 
 /**
  * The 12-minute test (LIVE_SESSION_MINUTES), in seconds from the start of the conversation: Part 1
@@ -39,6 +46,7 @@ export class SpeechStart {
   private floor: number | null = null;
   private loudMs = 0;
   private last: number | null = null;
+  private lastVoice: number | null = null;
   constructor(private readonly holdMs = 300, private readonly minLevel = 0.06) {}
   /** True once the student is speaking (and from then on). */
   heard = false;
@@ -46,12 +54,23 @@ export class SpeechStart {
     const dt = this.last == null ? 0 : Math.min(500, Math.max(0, now - this.last));
     this.last = now;
     if (this.floor == null) this.floor = level;
-    // The floor drops at once to a quieter level and rises only slowly (speech doesn't lift it).
-    this.floor = level < this.floor ? level : this.floor + (level - this.floor) * 0.02;
     const loud = level > Math.max(this.minLevel, this.floor * 2 + 0.03);
+    // The floor drops at once to a quieter level and rises slowly; hardly at all while it's loud,
+    // so a long answer doesn't become the new "quiet" (a noise that stays on is learned in time).
+    this.floor = level < this.floor ? level : this.floor + (level - this.floor) * (loud ? 0.002 : 0.02);
     this.loudMs = loud ? this.loudMs + dt : Math.max(0, this.loudMs - dt / 2);
     if (this.loudMs >= this.holdMs) this.heard = true;
+    if (loud && this.heard) this.lastVoice = now;
     return this.heard;
+  }
+  /** Counts the student as speaking from `now` (their words were transcribed, say). */
+  hear(now: number) {
+    this.heard = true;
+    this.lastVoice ??= now;
+  }
+  /** Milliseconds since the student's voice was last heard (0 before they start). */
+  silentFor(now: number): number {
+    return this.heard && this.lastVoice != null ? Math.max(0, now - this.lastVoice) : 0;
   }
 }
 
@@ -80,17 +99,22 @@ export function liveSocketUrl(token: string, host: string = LIVE_HOST): string {
 export const setupMessage = (model: string) => JSON.stringify({ setup: { model: `models/${model}` } });
 export const controlMessage = (text: string) => JSON.stringify({ clientContent: { turns: [{ role: "user", parts: [{ text }] }], turnComplete: true } });
 export const audioMessage = (base64: string) => JSON.stringify({ realtimeInput: { audio: { data: base64, mimeType: `audio/pcm;rate=${MIC_RATE}` } } });
-/** The microphone pauses (Gemini flushes what it has); the next audioMessage reopens it. */
-export const audioStreamEndMessage = () => JSON.stringify({ realtimeInput: { audioStreamEnd: true } });
+/** The student's answer starts / ends (the session's own voice detection is off: liveTokenBody). */
+export const activityStartMessage = () => JSON.stringify({ realtimeInput: { activityStart: {} } });
+export const activityEndMessage = () => JSON.stringify({ realtimeInput: { activityEnd: {} } });
 
 /**
- * Is the microphone sent to the examiner now? Only while the student has the floor in Parts 1
- * and 3 and the question has finished playing. Gemini bills every second of audio it hears, so
- * nothing is sent while the examiner speaks (or its voice echoes back) or waits for its next turn.
+ * What happens to a microphone chunk. Gemini bills every second of audio it hears, so it gets
+ * only the answer itself: "send" while the answer is open; "hold" on the student's turn before
+ * they start (sent when they do, so the first words aren't lost); otherwise "drop" (the examiner
+ * speaking, its voice echoing back, the gap before its next question).
  */
-export function micGoesToExaminer(floor: "examiner" | "student" | "prep" | "long_turn", examinerPlaying: boolean): boolean {
-  return floor === "student" && !examinerPlaying;
+export function micChunk(floor: "examiner" | "student" | "prep" | "long_turn", examinerPlaying: boolean, answerOpen: boolean): "send" | "hold" | "drop" {
+  if (floor !== "student" || examinerPlaying) return "drop";
+  return answerOpen ? "send" : "hold";
 }
+/** Chunks held before the answer starts: at most this many seconds of audio. */
+export const MIC_HOLD_SECONDS = 15;
 
 export type ServerEvent = {
   setupComplete: boolean;

@@ -7,15 +7,11 @@ export const metadata: Metadata = { title: "Refunds and cancellation · Prepora"
 export default function RefundsPage() {
   return (
     <LegalPage title="Refunds and cancellation">
-      <Section title="Cancelling a monthly plan">
+      <Section title="No autopay">
         <ul>
-          <li>
-            Email {business.supportEmail} from your account&apos;s email address and ask us to cancel. We act within 2 working days.
-          </li>
-          <li>Outside India you can also cancel from the billing portal: Settings, then Billing &amp; invoices.</li>
-          <li>In India you can also revoke the AutoPay mandate in your UPI app or with your bank.</li>
-          <li>You won&apos;t be charged again. Ask us at least 2 working days before your renewal date.</li>
-          <li>You can change between Gold and Platinum yourself in Settings at any time.</li>
+          <li>Every purchase is paid once: a month of a plan, a 3-month exam pack or a credit top-up. Nothing renews by itself, so there is nothing to cancel.</li>
+          <li>When a month ends you&apos;re back on Free, unless you pay for another month. You can do that in the last 7 days of your month.</li>
+          <li>You can upgrade from Gold to Platinum in Settings at any time, paying the difference for the time left.</li>
         </ul>
       </Section>
       <Section title="Refunds">

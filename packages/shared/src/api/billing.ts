@@ -44,8 +44,9 @@ const currency = z.string().regex(/^[A-Z]{3}$/);
 const amountMinor = z.number().int().positive();
 
 /**
- * Razorpay (India). Opens Razorpay Checkout with `key_id` and either a subscription (monthly plans,
- * UPI AutoPay or card mandate) or an order (exam packs and top-ups, paid once).
+ * Razorpay (India). Opens Razorpay Checkout with `key_id` and an order: everything is paid once
+ * (a month of a plan, an exam pack, a top-up, an upgrade). "subscription" mode is kept only for
+ * plans from before, which renewed by itself (create-checkout no longer makes them).
  */
 const RazorpayBase = z.object({
   provider: z.literal("razorpay"),
@@ -333,6 +334,12 @@ export function packUpgradeQuote(q: {
 
 /** Below this (in minor units) an upgrade isn't charged: too close to the pack's end. */
 export const MIN_UPGRADE_MINOR = 100;
+
+/**
+ * Everything is paid once (no autopay). A month of a plan can be paid for again (renewed: the
+ * month is added to its end) this many days before it ends. Copy: create-checkout RENEW_DAYS.
+ */
+export const RENEW_DAYS = 7;
 
 // ── Monthly plan → 3-month exam pack (Settings) ─────────────────────────────────────────────
 /**

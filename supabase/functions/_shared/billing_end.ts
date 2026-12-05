@@ -3,9 +3,11 @@
 //
 //   1. Razorpay plan changes not started yet: the booked replacement (replaced_by_provider_id) and
 //      any subscription from the student's plan checkouts, so none of them can charge later.
-//   2. Every running monthly subscription paid through Razorpay or Paddle is cancelled at the
-//      provider NOW (no refund; refunds are done in the provider's dashboard), then marked
-//      cancelled here. The provider's later "cancelled" webhook finds it already ended.
+//   2. Every running monthly plan paid through Razorpay or Paddle is ended here; one from before
+//      that renewed by itself (a provider subscription, "sub_…") is first cancelled at the
+//      provider NOW (no refund; refunds are done in the provider's dashboard). A month paid once
+//      (an order / transaction id) has nothing at the provider to stop. The provider's later
+//      "cancelled" webhook finds it already ended.
 // If a provider refuses a cancellation, the error is returned as a 409 and nothing more is changed.
 
 import { errors } from "./errors.ts";
@@ -52,9 +54,11 @@ export async function cancelProviderPlans(db: DbClient, userId: string, tag: str
 
   for (const s of subs) {
     if (!s.provider_subscription_id) continue;
+    // A month paid once (not "sub_…"): nothing at the provider can charge again.
+    const autopay = s.provider_subscription_id.startsWith("sub_");
     try {
-      if (s.provider === "razorpay") await cancelRazorpayIfLive(razorpay(), s.provider_subscription_id);
-      else await paddle().cancelNow(s.provider_subscription_id);
+      if (autopay && s.provider === "razorpay") await cancelRazorpayIfLive(razorpay(), s.provider_subscription_id);
+      else if (autopay) await paddle().cancelNow(s.provider_subscription_id);
     } catch (err) {
       if (err instanceof ProviderError) {
         console.error(`[${tag}] ${err.provider} ${err.status} cancelling ${s.id}: ${err.reason}`);

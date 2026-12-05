@@ -133,7 +133,7 @@ export default async function SubscriptionsPage({ searchParams }: PageProps<"/su
                 <dd className="tabular-nums">{summary.active.gold}</dd>
                 <dt>Platinum</dt>
                 <dd className="tabular-nums">{summary.active.platinum}</dd>
-                <dt>Cancelling at period end</dt>
+                <dt>Ending at period end (no autopay)</dt>
                 <dd className="tabular-nums">{summary.active.cancelling}</dd>
                 <dt>Past due (grace period)</dt>
                 <dd className="tabular-nums">{summary.active.past_due}</dd>
@@ -220,7 +220,7 @@ export default async function SubscriptionsPage({ searchParams }: PageProps<"/su
                       <td className="px-4 py-3">
                         <span className="flex flex-wrap gap-1.5">
                           <Badge variant={s.status === "active" ? "default" : s.status === "past_due" ? "destructive" : "outline"}>{titleCase(s.status.replace("_", " "))}</Badge>
-                          {s.cancel_at_period_end && s.status === "active" && <Badge variant="secondary">Cancelling</Badge>}
+                          {s.cancel_at_period_end && s.status === "active" && <Badge variant="secondary">Ends at period end</Badge>}
                         </span>
                       </td>
                       <td className="px-4 py-3 whitespace-nowrap">

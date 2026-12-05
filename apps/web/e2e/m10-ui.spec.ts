@@ -188,7 +188,7 @@ function fakeGemini(ws: WebSocketRoute, seen: string[]) {
   });
 }
 
-test("F2: a 12-minute timer, and a question not answered within 10 s moves on", async ({ page, context, baseURL }) => {
+test("F2: a 12-minute timer; a question not answered within 10 s moves on; Skip and Next question", async ({ page, context, baseURL }) => {
   test.skip(!stubAi, "needs the ai-stub (E2E_AI=1) for the token");
   test.setTimeout(90_000);
   const db = adminClient();
@@ -207,6 +207,7 @@ test("F2: a 12-minute timer, and a question not answered within 10 s moves on", 
 
   // The examiner asks; the "student" never answers (no transcription).
   const seen: string[] = [];
+  const answer: string[] = []; // activityStart / activityEnd: the app opens and closes each answer
   await page.routeWebSocket(/generativelanguage\.googleapis\.com/, (ws) => {
     const silence = Buffer.alloc(2400).toString("base64");
     let q = 0;
@@ -217,6 +218,11 @@ test("F2: a 12-minute timer, and a question not answered within 10 s moves on", 
     ws.onMessage((raw) => {
       const m = JSON.parse(String(raw));
       if (m.setup) return void ws.send(JSON.stringify({ setupComplete: {} }));
+      if (m.realtimeInput?.activityStart) answer.push("start");
+      if (m.realtimeInput?.activityEnd) {
+        answer.push("end");
+        return void turn(`Thank you. Question ${++q}?`);
+      }
       const text: string | undefined = m.clientContent?.turns?.[0]?.parts?.[0]?.text;
       if (!text) return;
       seen.push(text);
@@ -237,6 +243,18 @@ test("F2: a 12-minute timer, and a question not answered within 10 s moves on", 
   await expect.poll(() => seen, { timeout: 20_000 }).toContain("[NO ANSWER]");
   await expect(page.getByTestId("live-captions")).toContainText("Question 2", { timeout: 10_000 });
   await expect(page.getByTestId("live-answer-wait")).toBeVisible();
+
+  // "Skip question": the examiner moves on at once.
+  await page.getByRole("button", { name: "Skip question" }).click();
+  await expect.poll(() => seen.filter((t) => t === "[NO ANSWER]").length).toBe(2);
+  await expect(page.getByTestId("live-captions")).toContainText("Question 3", { timeout: 10_000 });
+
+  // "Next question": the answer so far goes to the examiner, which closes it and replies.
+  await expect(page.getByTestId("live-answer-wait")).toBeVisible();
+  await page.waitForTimeout(1000);
+  await page.getByRole("button", { name: "Next question" }).click();
+  await expect.poll(() => answer).toEqual(["start", "end"]);
+  await expect(page.getByTestId("live-captions")).toContainText("Question 4", { timeout: 10_000 });
 
   await page.getByRole("button", { name: "End test" }).click();
   await page.getByRole("dialog").getByRole("button", { name: "End test" }).click();

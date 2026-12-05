@@ -7,7 +7,7 @@
 //   PADDLE_API_KEY, PADDLE_WEBHOOK_SECRET, PADDLE_CLIENT_TOKEN, PADDLE_ENV (sandbox | production)
 
 import { type BillingAction, billingAction, type CheckoutProvider } from "./billing_events.ts";
-export { MIN_UPGRADE_MINOR, packSwitchQuote, packUpgradeQuote } from "./billing_events.ts";
+export { MIN_UPGRADE_MINOR, packSwitchQuote, packUpgradeQuote, RENEW_DAYS } from "./billing_events.ts";
 
 export type { BillingAction, CheckoutProvider };
 

@@ -53,7 +53,10 @@ export default async function MockTestPage() {
   const testType = account.profile?.test_type === "general" ? "general" : "academic";
   const supabase = await createClient();
 
-  const [{ data: advanced, error }, credits, { data: past }] = await Promise.all([
+  // This month's mock tests (the allowance month: from the 1st, UTC), for the numbered slots.
+  const now = new Date();
+  const monthStart = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), 1)).toISOString();
+  const [{ data: advanced, error }, credits, { data: past }, { data: month }] = await Promise.all([
     supabase.rpc("advance_my_mock_test"),
     getMyCredits(),
     supabase
@@ -62,6 +65,7 @@ export default async function MockTestPage() {
       .eq("status", "completed")
       .order("finished_at", { ascending: false })
       .limit(10),
+    supabase.from("mock_tests").select("id, status, overall_band").gte("started_at", monthStart).order("started_at", { ascending: true }),
   ]);
   if (error) console.error("advance_my_mock_test failed", error.code, error.message);
   const parsed = advanced ? MockTest.safeParse(advanced) : null;
@@ -76,16 +80,60 @@ export default async function MockTestPage() {
   // Gold and Platinum see the sections straight away; the first one's button starts the test.
   const canStart = !current && !!allowance && allowance.limit > 0;
   const shownType = current ? current.test_type : testType;
+  // Slot n = the n-th mock test started this month; the rest are still available.
+  const thisMonth = month ?? [];
+  const slots = allowance && allowance.limit > 0 ? Math.max(allowance.limit, thisMonth.length) : 0;
+  const currentNo = current ? thisMonth.findIndex((t) => t.id === current.id) + 1 : thisMonth.length + 1;
 
   return (
     // Centred in the window (like the voice examiner's start screen); longer content just grows.
     <div className="mx-auto flex min-h-[calc(100dvh-13rem)] w-full max-w-4xl flex-col justify-center gap-8 pb-16 sm:min-h-[calc(100dvh-15rem)]">
       <h1 className="sr-only">Full mock test</h1>
 
+      {slots > 0 && (
+        <section aria-labelledby="mock-slots-heading" className="flex flex-col gap-3">
+          <h2 id="mock-slots-heading" className="text-sm text-muted-foreground">
+            This month&apos;s mock tests
+          </h2>
+          <ol className="grid grid-cols-2 gap-3 sm:grid-cols-4" data-testid="mock-slots">
+            {Array.from({ length: slots }, (_, i) => {
+              const t = thisMonth[i];
+              const isNow = (current && t?.id === current.id) || (!current && canStart && i === thisMonth.length);
+              const state = t ? (t.status === "completed" ? "done" : t.status === "in_progress" ? "current" : "stopped") : isNow ? "next" : "available";
+              return (
+                <li
+                  key={i}
+                  data-state={state}
+                  className={cn(
+                    "flex flex-col gap-1 rounded-2xl border p-4",
+                    isNow ? "border-primary bg-secondary/40" : "border-foreground/5 bg-card/40 backdrop-blur-md",
+                    state === "stopped" && "opacity-60",
+                  )}
+                >
+                  <span className="text-sm font-medium">Mock test {i + 1}</span>
+                  {t?.status === "completed" && t.overall_band !== null ? (
+                    <span className="flex items-center gap-1.5 text-lg font-semibold tabular-nums">
+                      <Check className="size-4 text-primary" aria-hidden />
+                      {Number(t.overall_band).toFixed(1)}
+                    </span>
+                  ) : (
+                    <span className="text-sm text-muted-foreground">
+                      {t?.status === "in_progress" ? "In progress" : t ? "Stopped" : isNow ? "Up next" : "Available"}
+                    </span>
+                  )}
+                </li>
+              );
+            })}
+          </ol>
+        </section>
+      )}
+
       {current || canStart ? (
         <section aria-label="Your mock test" className="flex flex-col gap-4 rounded-3xl border border-foreground/5 bg-card/40 p-6 backdrop-blur-md sm:p-8" data-testid="mock-current">
           <div className="flex flex-wrap items-baseline justify-between gap-3">
-            <h2 className="text-h3">{testTypeLabel(shownType)} mock test</h2>
+            <h2 className="text-h3">
+              {testTypeLabel(shownType)} mock test {slots > 0 && currentNo <= slots ? `${currentNo} of ${slots}` : ""}
+            </h2>
             {current ? (
               <p className="text-sm text-muted-foreground">
                 Started {formatDate(new Date(current.started_at), timeZone)} · <MockElapsed since={current.started_at} />

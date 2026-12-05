@@ -97,7 +97,7 @@ export function liveSessionIsExtra(u: Pick<LiveVoiceUsage, "limit_minutes" | "us
 
 /**
  * Credits kept for a session of `seconds` (at least one block); extra minutes cost
- * LIVE_VOICE_EXTRA_MULTIPLIER times as much. Same rule as public.live_voice_credits(seconds, extra).
+ * LIVE_VOICE_EXTRA_MULTIPLIER times as much. Same rule as public.live_voice_credits_for(seconds, extra).
  */
 export function liveVoiceCredits(seconds: number, extra = false): number {
   const s = Math.min(Math.max(seconds, 0), LIVE_SESSION_MINUTES * 60);

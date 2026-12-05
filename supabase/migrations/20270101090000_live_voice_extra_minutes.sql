@@ -9,7 +9,7 @@
 --      An admin can turn it off (is_active = false) to make the monthly minutes a hard limit again.
 --   2. speaking_sessions.live_extra: the session was paid at the extra rate. Extra sessions don't
 --      count against the included minutes.
---   3. live_voice_credits(seconds, extra)
+--   3. live_voice_credits_for(seconds, extra)
 --   4. live_voice_seconds_used / get_my_live_voice: included sessions only; + extra_available
 
 -- ── 1. credit_costs ─────────────────────────────────────────────────────────────────────────
@@ -24,8 +24,8 @@ alter table public.speaking_sessions
 comment on column public.speaking_sessions.live_extra is
   'This live session ran on extra minutes (the month''s included live_voice_minutes were used), paid at twice the usual credits (premium_voice_extra).';
 
--- ── 3. live_voice_credits(seconds, extra) ───────────────────────────────────────────────────
-create function public.live_voice_credits(p_seconds integer, p_extra boolean)
+-- ── 3. live_voice_credits_for(seconds, extra) ───────────────────────────────────────────────────
+create function public.live_voice_credits_for(p_seconds integer, p_extra boolean)
 returns integer
 language sql
 immutable
@@ -34,7 +34,7 @@ as $$
   select public.live_voice_credits(p_seconds) * case when coalesce(p_extra, false) then 2 else 1 end;
 $$;
 
-comment on function public.live_voice_credits(integer, boolean) is
+comment on function public.live_voice_credits_for(integer, boolean) is
   'Credits kept for a live voice session of p_seconds: the usual rate (2 + 2 per started 3 minutes), twice that for extra minutes.';
 
 -- ── 4. Included minutes only ────────────────────────────────────────────────────────────────
@@ -84,4 +84,4 @@ $$;
 comment on function public.get_my_live_voice() is
   'The signed-in student''s live voice examiner minutes this month: limit_minutes, used_seconds, resets_at, extra_available (LiveVoiceUsage in packages/shared/src/api/examiner-live.ts).';
 
-revoke all on function public.live_voice_credits(integer, boolean) from public, anon;
+revoke all on function public.live_voice_credits_for(integer, boolean) from public, anon;

@@ -1,5 +1,5 @@
 -- Live voice extra minutes (20270101090000_live_voice_extra_minutes.sql): the premium_voice_extra
--- hold, live_voice_credits(seconds, extra), extra sessions not counting against the included
+-- hold, live_voice_credits_for(seconds, extra), extra sessions not counting against the included
 -- minutes, and extra_available in get_my_live_voice.
 begin;
 select plan(10);
@@ -10,18 +10,18 @@ select results_eq(
   $$ values (32, 'premium_voice'::text, true) $$,
   'premium_voice_extra holds a whole 20-minute session at twice the rate, Platinum only');
 
--- ── live_voice_credits(seconds, extra) ──────────────────────────────────────────────────────
+-- ── live_voice_credits_for(seconds, extra) ──────────────────────────────────────────────────────
 select results_eq(
-  $$ select public.live_voice_credits(s, false) from unnest(array[0, 180, 181, 720, 1200, 5000]) as s $$,
+  $$ select public.live_voice_credits_for(s, false) from unnest(array[0, 180, 181, 720, 1200, 5000]) as s $$,
   $$ values (4), (4), (6), (10), (16), (16) $$,
   'included minutes: the usual 2 + 2 per started 3 minutes');
 select results_eq(
-  $$ select public.live_voice_credits(s, true) from unnest(array[0, 180, 181, 720, 1200, 5000]) as s $$,
+  $$ select public.live_voice_credits_for(s, true) from unnest(array[0, 180, 181, 720, 1200, 5000]) as s $$,
   $$ values (8), (8), (12), (20), (32), (32) $$,
   'extra minutes: twice that (4 + 4 per started 3 minutes, 32 max)');
-select is(public.live_voice_credits(720, null), 10, 'null extra counts as included');
-select function_privs_are('public', 'live_voice_credits', array['integer', 'boolean'], 'anon', array[]::text[],
-  'signed-out visitors can''t call live_voice_credits(seconds, extra)');
+select is(public.live_voice_credits_for(720, null), 10, 'null extra counts as included');
+select function_privs_are('public', 'live_voice_credits_for', array['integer', 'boolean'], 'anon', array[]::text[],
+  'signed-out visitors can''t call live_voice_credits_for(seconds, extra)');
 
 -- ── Extra sessions don't use included minutes ───────────────────────────────────────────────
 insert into auth.users (id, email) values ('e2000000-0000-0000-0000-000000000001', 'extra@prepora.test');

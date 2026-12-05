@@ -10,6 +10,7 @@ import {
   type ExaminerLiveStopResponse,
   LIVE_VOICE_BASE_CREDITS,
   LIVE_VOICE_BLOCK_MINUTES,
+  LIVE_VOICE_CREDITS_PER_BLOCK,
   liveVoiceCredits,
 } from "@prepora/shared/api/examiner-live";
 import { PINNED_FUNCTION_REGION } from "@prepora/shared/api/regions";
@@ -664,7 +665,7 @@ function LiveExaminerScreens({ userId, wsHost, credits, stage, setStage }: Props
               <Mic /> {asking ? "Allow the microphone…" : "Start the test"}
             </Button>
             <span className="text-sm text-muted-foreground">
-              {LIVE_VOICE_BASE_CREDITS} credits + 1 per {LIVE_VOICE_BLOCK_MINUTES} minutes (about {liveVoiceCredits(12 * 60)} for a full test)
+              {LIVE_VOICE_BASE_CREDITS} credits + {LIVE_VOICE_CREDITS_PER_BLOCK} per {LIVE_VOICE_BLOCK_MINUTES} minutes (about {liveVoiceCredits(12 * 60)} for a full test)
               {credits ? `, plus ${credits} to score it` : ""}
             </span>
           </div>

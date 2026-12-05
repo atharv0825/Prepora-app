@@ -36,16 +36,22 @@ export const LIVE_SESSION_MINUTES = 20;
 /** Most transcript events one test can send back. */
 export const MAX_LIVE_EVENTS = 400;
 
-/** The voice examiner by time: LIVE_VOICE_BASE_CREDITS, plus 1 per started LIVE_VOICE_BLOCK_MINUTES. */
+/**
+ * The voice examiner by time: LIVE_VOICE_BASE_CREDITS, plus LIVE_VOICE_CREDITS_PER_BLOCK per started
+ * LIVE_VOICE_BLOCK_MINUTES (2 per 3 minutes since the 2026-12 margin review: Gemini Live's worst
+ * case cost more than 1 credit per 3 minutes earned).
+ */
 export const LIVE_VOICE_BASE_CREDITS = 2;
+export const LIVE_VOICE_CREDITS_PER_BLOCK = 2;
 export const LIVE_VOICE_BLOCK_MINUTES = 3;
 /** The most a session can cost (the whole LIVE_SESSION_MINUTES): what "start" holds. */
-export const LIVE_VOICE_MAX_CREDITS = LIVE_VOICE_BASE_CREDITS + Math.ceil(LIVE_SESSION_MINUTES / LIVE_VOICE_BLOCK_MINUTES);
+export const LIVE_VOICE_MAX_CREDITS =
+  LIVE_VOICE_BASE_CREDITS + LIVE_VOICE_CREDITS_PER_BLOCK * Math.ceil(LIVE_SESSION_MINUTES / LIVE_VOICE_BLOCK_MINUTES);
 
 /** Credits kept for a session of `seconds` (at least one block). Same rule as public.live_voice_credits. */
 export function liveVoiceCredits(seconds: number): number {
   const s = Math.min(Math.max(seconds, 0), LIVE_SESSION_MINUTES * 60);
-  return LIVE_VOICE_BASE_CREDITS + Math.max(1, Math.ceil(s / (LIVE_VOICE_BLOCK_MINUTES * 60)));
+  return LIVE_VOICE_BASE_CREDITS + LIVE_VOICE_CREDITS_PER_BLOCK * Math.max(1, Math.ceil(s / (LIVE_VOICE_BLOCK_MINUTES * 60)));
 }
 
 const part = z.union([z.literal(1), z.literal(2), z.literal(3)]);

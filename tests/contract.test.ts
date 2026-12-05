@@ -15,7 +15,7 @@ import {
   planLimitCounts,
 } from "../packages/shared/src/api/credits";
 import { DAILY_TESTS_CODE, DAILY_TESTS_STATUS } from "../packages/shared/src/api/daily-tests";
-import { LIVE_SESSION_MINUTES, LIVE_VOICE_BASE_CREDITS, LIVE_VOICE_BLOCK_MINUTES, LIVE_VOICE_MAX_CREDITS, MAX_LIVE_EVENTS } from "../packages/shared/src/api/examiner-live";
+import { LIVE_SESSION_MINUTES, LIVE_VOICE_BASE_CREDITS, LIVE_VOICE_BLOCK_MINUTES, LIVE_VOICE_CREDITS_PER_BLOCK, LIVE_VOICE_MAX_CREDITS, MAX_LIVE_EVENTS } from "../packages/shared/src/api/examiner-live";
 import { MIN_UPGRADE_MINOR, billingErrorCodes, billingErrorStatus, billingEventActions, packSwitchQuote, packUpgradeQuote } from "../packages/shared/src/api/billing";
 import { BILLING_EVENT_ACTIONS, MIN_UPGRADE_MINOR as EDGE_MIN_UPGRADE, packSwitchQuote as edgeSwitchQuote, packUpgradeQuote as edgeQuote } from "../supabase/functions/_shared/billing_events";
 
@@ -77,12 +77,15 @@ describe("frontend ↔ Edge Function contract", () => {
     expect(Number(edge.match(/MAX_LIVE_EVENTS = (\d+)/)?.[1])).toBe(MAX_LIVE_EVENTS);
     expect(Number(edge.match(/LIVE_VOICE_BASE_CREDITS = (\d+)/)?.[1])).toBe(LIVE_VOICE_BASE_CREDITS);
     expect(Number(edge.match(/LIVE_VOICE_BLOCK_MINUTES = (\d+)/)?.[1])).toBe(LIVE_VOICE_BLOCK_MINUTES);
+    expect(Number(edge.match(/LIVE_VOICE_CREDITS_PER_BLOCK = (\d+)/)?.[1])).toBe(LIVE_VOICE_CREDITS_PER_BLOCK);
     for (const reason of ["completed", "student_ended", "connection_lost", "expired"]) expect(edge).toContain(`"${reason}"`);
   });
 
   it("voice examiner by time (M10) matches the SQL: live_voice_credits and the premium_voice hold", () => {
-    const sql = read("supabase/migrations/20261221090000_live_voice_by_time.sql");
-    expect(sql).toContain(`select ${LIVE_VOICE_BASE_CREDITS} + least(${LIVE_VOICE_MAX_CREDITS - LIVE_VOICE_BASE_CREDITS}, greatest(1, ceil(least(greatest(coalesce(p_seconds, 0), 0), ${LIVE_SESSION_MINUTES * 60}) / ${LIVE_VOICE_BLOCK_MINUTES * 60}.0)`);
+    // The latest migration that defines it (2 credits per block since 2026-12).
+    const sql = read("supabase/migrations/20261230090000_live_voice_two_credits_per_block.sql");
+    const blocks = (LIVE_VOICE_MAX_CREDITS - LIVE_VOICE_BASE_CREDITS) / LIVE_VOICE_CREDITS_PER_BLOCK;
+    expect(sql).toContain(`select ${LIVE_VOICE_BASE_CREDITS} + ${LIVE_VOICE_CREDITS_PER_BLOCK} * least(${blocks}, greatest(1, ceil(least(greatest(coalesce(p_seconds, 0), 0), ${LIVE_SESSION_MINUTES * 60}) / ${LIVE_VOICE_BLOCK_MINUTES * 60}.0)`);
     expect(sql).toMatch(new RegExp(`set credits = ${LIVE_VOICE_MAX_CREDITS},`));
   });
 

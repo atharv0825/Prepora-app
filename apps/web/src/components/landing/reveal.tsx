@@ -1,14 +1,29 @@
 "use client";
 
 import { useEffect, useRef } from "react";
+import "./motion.css";
+
+type From = "up" | "left" | "right" | "scale";
 
 /**
- * Fades content up when it scrolls into view (design doc §5).
+ * Animates content in when it scrolls into view: up (default), from the left/right, or a small
+ * scale-up; `delay` (ms) staggers items in a row. Adds `motion-shown` once in view, which starts
+ * child animations such as `.motion-bar`.
  * Server-rendered content is visible by default; it's only hidden once JS is running and the
  * element is still below the fold, so nothing disappears if JS fails. Reduced motion: the global
  * CSS makes the animation instant.
  */
-export function Reveal({ children, className }: { children: React.ReactNode; className?: string }) {
+export function Reveal({
+  children,
+  className,
+  from = "up",
+  delay = 0,
+}: {
+  children: React.ReactNode;
+  className?: string;
+  from?: From;
+  delay?: number;
+}) {
   const ref = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -18,8 +33,9 @@ export function Reveal({ children, className }: { children: React.ReactNode; cla
     const io = new IntersectionObserver(
       ([entry]) => {
         if (entry?.isIntersecting) {
+          el.style.animationDelay = `${delay}ms`;
           el.classList.remove("opacity-0");
-          el.classList.add("animate-fade-up");
+          el.classList.add(`motion-${from}`, "motion-shown");
           io.disconnect();
         }
       },
@@ -27,7 +43,7 @@ export function Reveal({ children, className }: { children: React.ReactNode; cla
     );
     io.observe(el);
     return () => io.disconnect();
-  }, []);
+  }, [from, delay]);
 
   return (
     <div ref={ref} className={className}>

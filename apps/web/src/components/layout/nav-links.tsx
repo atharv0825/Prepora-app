@@ -22,7 +22,7 @@ export function NavLinks() {
               "relative rounded-full px-3 py-1.5 text-sm transition-colors outline-none hover:bg-brand-foam hover:text-foreground focus-visible:text-foreground",
               active
                 ? "bg-brand-foam font-medium text-foreground after:absolute after:bottom-0 after:left-1/2 after:h-0.5 after:w-4 after:-translate-x-1/2 after:rounded-full after:bg-brand-primary"
-                : "text-foreground/75",
+                : "text-foreground/85",
             )}
           >
             {item.label}

@@ -17,9 +17,9 @@ const corrections = [
 /** Realistic feedback card: overall band, criteria bars, corrections (design doc §4). */
 export function SampleFeedback() {
   return (
-    <section className="container-page py-20 sm:py-28">
+    <section className="container-page pt-12 pb-10 sm:pt-16 sm:pb-12">
       <div className="grid items-center gap-12 lg:grid-cols-[1fr_1.1fr]">
-        <Reveal className="max-w-lg">
+        <Reveal from="left" className="max-w-lg">
           <p className="text-eyebrow text-muted-foreground uppercase">Feedback</p>
           <h2 className="mt-3 text-h1">Know exactly what moves your band.</h2>
           <p className="mt-4 text-lead text-muted-foreground">
@@ -27,8 +27,8 @@ export function SampleFeedback() {
             marks and better ways to say it.
           </p>
         </Reveal>
-        <Reveal>
-          <div className="rounded-xl border border-border p-6 sm:p-8">
+        <Reveal from="right" delay={120}>
+          <div className="motion-lift rounded-xl border border-border bg-background p-6 sm:p-8">
             <div className="flex items-start justify-between gap-4">
               <div>
                 <p className="text-sm text-muted-foreground">Writing Task 2 · Sample feedback</p>
@@ -48,7 +48,7 @@ export function SampleFeedback() {
                   </div>
                   <div className="mt-2 h-2 rounded-full bg-muted">
                     <div
-                      className="h-full rounded-full bg-brand-primary"
+                      className="motion-bar h-full rounded-full bg-brand-primary"
                       style={{ width: `${(c.band / 9) * 100}%` }}
                     />
                   </div>

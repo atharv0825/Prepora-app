@@ -37,9 +37,9 @@ export function ModulesGrid() {
         <h2 className="mt-3 text-h1">All four <IeltsWord /> skills, one coach.</h2>
       </Reveal>
       <div className="mt-12 grid gap-4 md:grid-cols-2">
-        {modules.map(({ title, body, Preview }) => (
-          <Reveal key={title}>
-            <article className="flex h-full flex-col gap-6 rounded-xl bg-muted p-6 sm:p-8">
+        {modules.map(({ title, body, Preview }, i) => (
+          <Reveal key={title} from="scale" delay={(i % 2) * 120}>
+            <article className="motion-lift flex h-full flex-col gap-6 rounded-xl bg-muted p-6 sm:p-8">
               <div className="h-36 rounded-2xl border border-border bg-background/60 p-4">
                 <Preview />
               </div>

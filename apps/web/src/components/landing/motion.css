@@ -1,0 +1,53 @@
+/* Landing page motion. Entrances run once (on load for the hero, on scroll-in via <Reveal> for
+   the rest); prefers-reduced-motion makes them instant (globals base layer). */
+
+@keyframes motion-up {
+  from { opacity: 0; transform: translateY(28px); }
+  to { opacity: 1; transform: none; }
+}
+@keyframes motion-left {
+  from { opacity: 0; transform: translateX(-40px); }
+  to { opacity: 1; transform: none; }
+}
+@keyframes motion-right {
+  from { opacity: 0; transform: translateX(40px); }
+  to { opacity: 1; transform: none; }
+}
+@keyframes motion-scale {
+  from { opacity: 0; transform: translateY(16px) scale(0.94); }
+  to { opacity: 1; transform: none; }
+}
+@keyframes motion-bar {
+  from { transform: scaleX(0); }
+  to { transform: scaleX(1); }
+}
+
+.motion-up,
+.motion-left,
+.motion-right,
+.motion-scale {
+  animation-duration: 0.8s;
+  animation-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
+  animation-fill-mode: both;
+}
+.motion-up { animation-name: motion-up; }
+.motion-left { animation-name: motion-left; }
+.motion-right { animation-name: motion-right; }
+.motion-scale { animation-name: motion-scale; }
+
+/* Score bars grow from the left once their <Reveal> has come into view. */
+.motion-shown .motion-bar {
+  transform-origin: left;
+  animation: motion-bar 1.1s cubic-bezier(0.22, 1, 0.36, 1) 0.35s both;
+}
+
+/* Cards lift a little on hover. */
+.motion-lift {
+  transition:
+    transform 0.3s cubic-bezier(0.22, 1, 0.36, 1),
+    box-shadow 0.3s ease;
+}
+.motion-lift:hover {
+  transform: translateY(-6px);
+  box-shadow: 0 24px 48px -28px rgb(8 34 43 / 0.35);
+}

@@ -89,9 +89,9 @@ export function BucketList({ credits, timeZone }: { credits: CreditBalance; time
 
 /**
  * `live`: the Platinum voice examiner's minutes this month (get_my_live_voice), shown as one more
- * meter; extra minutes paid with credits aren't in it (they're in the history).
+ * meter; `extraMinutes` (paid with credits once those are used) are shown under it.
  */
-export function AllowanceList({ credits, live = null }: { credits: CreditBalance; live?: LiveVoiceUsage | null }) {
+export function AllowanceList({ credits, live = null, extraMinutes = 0 }: { credits: CreditBalance; live?: LiveVoiceUsage | null; extraMinutes?: number }) {
   const since = formatDate(new Date(`${credits.period_start}T00:00:00Z`), "UTC");
   return (
     <section aria-labelledby="allowances-heading" className={cardClass}>
@@ -123,6 +123,12 @@ export function AllowanceList({ credits, live = null }: { credits: CreditBalance
               caption={`${Math.min(live.limit_minutes, Math.ceil(live.used_seconds / 60))} of ${live.limit_minutes} minutes used`}
               shown={`${Math.min(live.limit_minutes, Math.ceil(live.used_seconds / 60))} of ${live.limit_minutes} min`}
             />
+          </li>
+        )}
+        {live && extraMinutes > 0 && (
+          <li className="flex items-center justify-between gap-3 text-sm" data-testid="live-extra-minutes">
+            <span className="font-medium">Extra live minutes</span>
+            <span className="text-muted-foreground tabular-nums">{extraMinutes} min</span>
           </li>
         )}
       </ul>

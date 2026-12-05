@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { ExaminerLiveRequest, ExaminerLiveStartResponse, liveSessionRefunds, type LiveTranscriptEvent } from "./examiner-live";
+import { ExaminerLiveRequest, ExaminerLiveStartResponse, liveSecondsLeft, liveSessionRefunds, type LiveTranscriptEvent } from "./examiner-live";
 
 const U = "00000000-0000-4000-8000-000000000001";
 const S = "00000000-0000-4000-8000-000000000002";
@@ -49,6 +49,7 @@ describe("examiner-live (M10-C2)", () => {
       credits: 4,
       token: "auth_tokens/abc",
       expires_at: "2026-12-01T10:20:00Z",
+      max_seconds: 1200,
       model: "gemini-live",
       voice: "Kore",
       topics: {
@@ -58,5 +59,12 @@ describe("examiner-live (M10-C2)", () => {
       },
     });
     expect(ok.success).toBe(true);
+  });
+
+  it("counts the live seconds left this month, never below 0", () => {
+    expect(liveSecondsLeft({ limit_minutes: 120, used_seconds: 0 })).toBe(7200);
+    expect(liveSecondsLeft({ limit_minutes: 120, used_seconds: 6600 })).toBe(600);
+    expect(liveSecondsLeft({ limit_minutes: 120, used_seconds: 9000 })).toBe(0);
+    expect(liveSecondsLeft({ limit_minutes: 0, used_seconds: 0 })).toBe(0);
   });
 });

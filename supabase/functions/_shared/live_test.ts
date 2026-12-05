@@ -40,6 +40,11 @@ Deno.test("the token fixes model, voice, instructions and transcription", () => 
   assertEquals(body.bidiGenerateContentSetup.inputAudioTranscription, {});
 });
 
+Deno.test("the token expires with the live minutes left (at most 20 minutes)", () => {
+  assertEquals(liveTokenBody(cfg, "x", now, 600).expireTime, "2026-12-01T10:10:00.000Z");
+  assertEquals(liveTokenBody(cfg, "x", now, 5000).expireTime, "2026-12-01T10:20:00.000Z");
+});
+
 Deno.test("createLiveToken sends the key as a header and returns name", async () => {
   let seen: { url: string; key: string | null } | null = null;
   const fake = ((url: string, init: RequestInit) => {

@@ -6,7 +6,9 @@
 //           Part 3 discussion, and that discussion. Charges premium_voice, then asks Gemini for a
 //           short-lived token whose whole configuration, including the instructions that keep the
 //           examiner on the IELTS test only (prompts/examiner-live.v1.ts), is fixed here. Any
-//           failure after charging refunds.
+//           failure after charging refunds. Monthly limit: plans.limits.live_voice_minutes; with
+//           fewer than LIVE_MIN_START_SECONDS left it refuses (429 live_minutes_used), otherwise the
+//           token expires when the minutes run out (live_max_seconds, at most 20 minutes).
 //   stop:   the moment the test ends (the page also sends it with keepalive when it closes).
 //           Stamps live_ended_at and charges the voice examiner by time: liveVoiceCredits(seconds
 //           from live_started_at, on this server's clock, never the browser's) are kept and the
@@ -21,7 +23,7 @@ import type { Json } from "../_shared/db.ts";
 import { createHandler } from "../_shared/handler.ts";
 import { RATE_LIMITS } from "../_shared/rate_limit.ts";
 import { refusalError } from "../_shared/credits.ts";
-import { createLiveToken, ExaminerLiveInput, LIVE_COST_USD_PER_MINUTE, liveConfig, liveSessionRefunds, liveVoiceCredits } from "../_shared/live.ts";
+import { createLiveToken, ExaminerLiveInput, LIVE_COST_USD_PER_MINUTE, LIVE_MIN_START_SECONDS, LIVE_SESSION_MINUTES, liveConfig, liveSessionRefunds, liveVoiceCredits } from "../_shared/live.ts";
 import { buildLiveInstructions, VERSION } from "../_shared/prompts/examiner-live.v1.ts";
 
 type Topic = { id: string; part: number; title: string; questions: string[] | null; cue_card_points: string[] | null; parent_topic_id: string | null };
@@ -61,7 +63,7 @@ Deno.serve(
 
       const { data: session, error: sError } = await db
         .from("speaking_sessions")
-        .select("id, user_id, mode, status, live_reservation_id, live_started_at, live_ended_at, live_transcript")
+        .select("id, user_id, mode, status, live_reservation_id, live_started_at, live_ended_at, live_max_seconds, live_transcript")
         .eq("id", input.session_id)
         .maybeSingle();
       if (sError) throw new Error(`speaking_sessions: ${sError.code} ${sError.message}`);
@@ -82,7 +84,9 @@ Deno.serve(
         if (cError) throw new Error(`speaking_sessions update: ${cError.code} ${cError.message}`);
         if (!claimed?.length) throw errors.conflict("This live session has already stopped");
 
-        const seconds = session.live_started_at ? Math.max(0, (endedAt.getTime() - Date.parse(session.live_started_at)) / 1000) : 0;
+        // Never more than the session was allowed to run (the token expired then).
+        const allowed = session.live_max_seconds ?? LIVE_SESSION_MINUTES * 60;
+        const seconds = session.live_started_at ? Math.min(allowed, Math.max(0, (endedAt.getTime() - Date.parse(session.live_started_at)) / 1000)) : 0;
         const brokeOff = liveSessionRefunds(input.reason);
         let refunded = 0;
         let kept = 0;
@@ -138,10 +142,27 @@ Deno.serve(
       // Platinum only: say so before anything else (spend_credits checks the flag again).
       const { data: profile } = await db.from("profiles").select("plan").eq("id", userId).maybeSingle();
       const { data: plan } = await db.from("plans").select("limits").eq("id", profile?.plan ?? "free").maybeSingle();
-      if ((plan?.limits as { premium_voice?: boolean } | null)?.premium_voice !== true) {
+      const limits = plan?.limits as { premium_voice?: boolean; live_voice_minutes?: number } | null;
+      if (limits?.premium_voice !== true) {
         const e = errors.featureNotInPlan("The voice examiner is part of Platinum");
         throw new HttpError(e.status, e.code, e.message, { feature: "premium_voice" });
       }
+
+      // This month's live minutes: refuse when too few are left, otherwise run only as long as they last.
+      const { data: usedData, error: usedError } = await db.rpc("live_voice_seconds_used", { p_user_id: userId });
+      if (usedError) throw new Error(`live_voice_seconds_used: ${usedError.code} ${usedError.message}`);
+      const limitMinutes = Math.max(0, Number(limits?.live_voice_minutes ?? 0));
+      const usedSeconds = Math.max(0, Number(usedData ?? 0));
+      const leftSeconds = Math.max(0, limitMinutes * 60 - usedSeconds);
+      if (leftSeconds < LIVE_MIN_START_SECONDS) {
+        const now = new Date();
+        const resetsAt = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth() + 1, 1)).toISOString();
+        throw errors.liveMinutesUsed(
+          `You've used this month's ${limitMinutes} minutes of the live voice examiner. They reset on the 1st.`,
+          { limit_minutes: limitMinutes, used_seconds: Math.round(usedSeconds), resets_at: resetsAt },
+        );
+      }
+      const maxSeconds = Math.min(LIVE_SESSION_MINUTES * 60, Math.floor(leftSeconds));
 
       const topics = await chooseTopics(db, userId);
 
@@ -162,10 +183,10 @@ Deno.serve(
           part2: { title: topics.part2.title, points: topics.part2.cue_card_points ?? [] },
           part3: { title: topics.part3.title, questions: topics.part3.questions ?? [] },
         });
-        const token = await createLiveToken(cfg, instructions);
+        const token = await createLiveToken(cfg, instructions, new Date(), fetch, maxSeconds);
         const { error: uError } = await db
           .from("speaking_sessions")
-          .update({ live_reservation_id: reservationId, live_started_at: new Date().toISOString() })
+          .update({ live_reservation_id: reservationId, live_started_at: new Date().toISOString(), live_max_seconds: maxSeconds })
           .eq("id", session.id)
           .is("live_reservation_id", null);
         if (uError) throw new Error(`speaking_sessions update: ${uError.code} ${uError.message}`);
@@ -186,6 +207,7 @@ Deno.serve(
           credits: spent.credits ?? 0,
           token: token.token,
           expires_at: token.expiresAt,
+          max_seconds: maxSeconds,
           model: cfg.model,
           voice: cfg.voice,
           topics: {

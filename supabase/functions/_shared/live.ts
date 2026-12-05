@@ -24,6 +24,9 @@ export const NEW_SESSION_SECONDS = 120;
  */
 export const LIVE_COST_USD_PER_MINUTE = 0.011;
 
+/** Least live time left this month to start a session (copy of packages/shared LIVE_MIN_START_SECONDS). */
+export const LIVE_MIN_START_SECONDS = 180;
+
 export const LIVE_VOICE_BASE_CREDITS = 2;
 export const LIVE_VOICE_CREDITS_PER_BLOCK = 2;
 export const LIVE_VOICE_BLOCK_MINUTES = 3;
@@ -98,11 +101,15 @@ export function liveConfig(): LiveConfig | null {
   };
 }
 
-/** The token request body: everything about the session is fixed here. */
-export function liveTokenBody(cfg: Pick<LiveConfig, "model" | "voice">, instructions: string, now: Date) {
+/**
+ * The token request body: everything about the session is fixed here. The token expires after
+ * `maxSeconds` (the student's live minutes left this month, at most LIVE_SESSION_MINUTES).
+ */
+export function liveTokenBody(cfg: Pick<LiveConfig, "model" | "voice">, instructions: string, now: Date, maxSeconds = LIVE_SESSION_MINUTES * 60) {
+  const seconds = Math.min(Math.max(1, Math.floor(maxSeconds)), LIVE_SESSION_MINUTES * 60);
   return {
     uses: 1,
-    expireTime: new Date(now.getTime() + LIVE_SESSION_MINUTES * 60_000).toISOString(),
+    expireTime: new Date(now.getTime() + seconds * 1000).toISOString(),
     newSessionExpireTime: new Date(now.getTime() + NEW_SESSION_SECONDS * 1000).toISOString(),
     bidiGenerateContentSetup: {
       model: `models/${cfg.model}`,
@@ -126,8 +133,9 @@ export async function createLiveToken(
   instructions: string,
   now: Date = new Date(),
   fetchFn: typeof fetch = fetch,
+  maxSeconds = LIVE_SESSION_MINUTES * 60,
 ): Promise<{ token: string; expiresAt: string }> {
-  const body = liveTokenBody(cfg, instructions, now);
+  const body = liveTokenBody(cfg, instructions, now, maxSeconds);
   const res = await fetchFn(`${geminiApiBase()}/auth_tokens`, {
     method: "POST",
     headers: { "content-type": "application/json", "x-goog-api-key": cfg.apiKey },

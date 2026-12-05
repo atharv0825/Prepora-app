@@ -27,6 +27,8 @@
 //   403 feature_not_in_plan    not Platinum (premium_voice off)
 //   404 not_found              no such Speaking session (of this student), or no published topics
 //   409 conflict               the session isn't a full test, is already finished, or already has a live examiner
+//   429 live_minutes_used      fewer than LIVE_MIN_START_SECONDS of this month's live minutes left
+//                              (details: LiveMinutesUsedDetails)
 //   500 internal               Gemini refused the token (credits refunded)
 import { z } from "zod";
 import { SpeakingAudioPath } from "./score-speaking";
@@ -47,6 +49,30 @@ export const LIVE_VOICE_BLOCK_MINUTES = 3;
 /** The most a session can cost (the whole LIVE_SESSION_MINUTES): what "start" holds. */
 export const LIVE_VOICE_MAX_CREDITS =
   LIVE_VOICE_BASE_CREDITS + LIVE_VOICE_CREDITS_PER_BLOCK * Math.ceil(LIVE_SESSION_MINUTES / LIVE_VOICE_BLOCK_MINUTES);
+
+/**
+ * Monthly limit (plans.limits.live_voice_minutes, Platinum 120; 2026-12 margin review). The month is
+ * the allowance period: the 1st, UTC. Every session counts, whatever its end. A session may run only
+ * as long as the minutes left (the token expires then), and needs at least LIVE_MIN_START_SECONDS.
+ */
+export const LIVE_MIN_START_SECONDS = 180;
+export const LIVE_MINUTES_CODE = "live_minutes_used";
+export const LIVE_MINUTES_STATUS = 429;
+export const LiveMinutesUsedDetails = z
+  .object({ limit_minutes: z.number().int().min(0), used_seconds: z.number().int().min(0), resets_at: z.iso.datetime({ offset: true }) })
+  .strict();
+export type LiveMinutesUsedDetails = z.infer<typeof LiveMinutesUsedDetails>;
+
+/** get_my_live_voice(): the signed-in student's live minutes this month (the start screen). */
+export const LiveVoiceUsage = z
+  .object({ limit_minutes: z.number().int().min(0), used_seconds: z.number().int().min(0), resets_at: z.string().min(1) })
+  .strict();
+export type LiveVoiceUsage = z.infer<typeof LiveVoiceUsage>;
+
+/** Seconds of live voice left this month (never below 0). */
+export function liveSecondsLeft(u: Pick<LiveVoiceUsage, "limit_minutes" | "used_seconds">): number {
+  return Math.max(0, u.limit_minutes * 60 - u.used_seconds);
+}
 
 /** Credits kept for a session of `seconds` (at least one block). Same rule as public.live_voice_credits. */
 export function liveVoiceCredits(seconds: number): number {
@@ -77,6 +103,8 @@ export const ExaminerLiveStartResponse = z
     /** Short-lived Gemini Live token; its configuration is fixed on the server. */
     token: z.string().min(1),
     expires_at: z.iso.datetime({ offset: true }),
+    /** How long this session may run: the minutes left this month, at most LIVE_SESSION_MINUTES. */
+    max_seconds: z.number().int().min(1).max(LIVE_SESSION_MINUTES * 60),
     model: z.string().min(1),
     voice: z.string().min(1),
     /** The topics the examiner uses, so the screen can show the cue card in Part 2. */

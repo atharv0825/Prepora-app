@@ -27,6 +27,8 @@ export const planLimitCounts = [
   "mock_tests",
   /** New full practice tests per day in each section (M10-C1); 0 = monthly allowances apply instead. */
   "daily_full_tests",
+  /** Minutes of the live AI voice examiner per month (UTC calendar month); 0 = none. */
+  "live_voice_minutes",
 ] as const;
 
 /** Feature flags in plans.limits. Must match public.plan_limits_valid(). */
@@ -50,6 +52,7 @@ export const PlanLimits = z
     practice_sessions: count,
     mock_tests: count,
     daily_full_tests: count,
+    live_voice_minutes: count,
     ocr: z.boolean(),
     premium_voice: z.boolean(),
     detailed_feedback: z.boolean(),

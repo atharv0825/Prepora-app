@@ -16,6 +16,8 @@ export type ApiErrorCode =
   | "feature_not_in_plan"
   // Daily full tests (M10-C1): see packages/shared/src/api/daily-tests.ts.
   | "daily_tests_reached"
+  // Live voice examiner monthly minutes: see packages/shared/src/api/examiner-live.ts.
+  | "live_minutes_used"
   // Billing (M9-C2): see packages/shared/src/api/billing.ts.
   | "price_not_available"
   | "already_subscribed"

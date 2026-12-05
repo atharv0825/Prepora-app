@@ -22,6 +22,7 @@ const freeLimits = {
   practice_sessions: 5,
   mock_tests: 0,
   daily_full_tests: 0,
+  live_voice_minutes: 0,
   ocr: false,
   premium_voice: false,
   detailed_feedback: false,

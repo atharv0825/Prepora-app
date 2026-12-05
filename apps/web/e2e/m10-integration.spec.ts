@@ -180,6 +180,66 @@ test.describe("M10-I1 daily full tests (API)", () => {
     for (const t of [...topicIds].reverse()) await db.from("speaking_topics").delete().eq("id", t);
   });
 
+  test("Platinum: the voice examiner stops at the monthly live minutes (120)", async () => {
+    test.skip(!stubAi, "needs the ai-stub (E2E_AI=1) for the Gemini token");
+    const plat = await student("E2E Voice Minutes", "platinum");
+    const db = adminClient();
+    const topicIds: string[] = [];
+    const one = async (row: Record<string, unknown>) => {
+      const { data, error } = await db.from("speaking_topics").insert(row as never).select("id").single();
+      if (error) throw error;
+      topicIds.push(data.id);
+      return data.id as string;
+    };
+    await one({ part: 1, title: `E2E minutes hometown ${stamp}`, questions: ["Where is your hometown?"], status: "published" });
+    const card = await one({ part: 2, title: `E2E minutes a teacher ${stamp}`, cue_card_points: ["who", "what they taught", "why you remember them"], status: "published" });
+    await one({ part: 3, title: `E2E minutes education ${stamp}`, parent_topic_id: card, questions: ["What makes a good teacher?"], status: "published" });
+
+    // Earlier live sessions this month (from the 1st, UTC): 118 minutes used.
+    const now = new Date();
+    const month = Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), 1);
+    const past = (seconds: number) => ({
+      user_id: plat.id,
+      mode: "full_test",
+      live_started_at: new Date(month).toISOString(),
+      live_ended_at: new Date(month + seconds * 1000).toISOString(),
+      live_max_seconds: 1200,
+    });
+    const { data: used, error: uError } = await db
+      .from("speaking_sessions")
+      .insert([...Array(5)].map(() => past(1200)).concat(past(1080)) as never)
+      .select("id");
+    if (uError) throw uError;
+
+    const newSession = async () => {
+      const id = crypto.randomUUID();
+      await db.from("speaking_sessions").insert({ id, user_id: plat.id, mode: "full_test" });
+      return id;
+    };
+    const before = await balance(plat);
+    // 2 minutes left: refused before anything is charged.
+    const refused = await call("examiner-live", plat, { action: "start", session_id: await newSession() });
+    expect([refused.status, refused.body.error?.code]).toEqual([429, "live_minutes_used"]);
+    expect(refused.body.error?.details).toMatchObject({ limit_minutes: 120, used_seconds: 7080 });
+    expect(await balance(plat)).toBe(before);
+
+    // 10 minutes left (one 18-minute session less): the session may run 10 minutes, no more.
+    await db.from("speaking_sessions").update({ live_ended_at: new Date(month + 600 * 1000).toISOString() }).eq("id", used![5]!.id);
+    const id = await newSession();
+    const start = await call("examiner-live", plat, { action: "start", session_id: id });
+    expect(start.status, JSON.stringify(start.body)).toBe(200);
+    expect(start.body.max_seconds).toBe(600);
+    const lasts = Date.parse(String(start.body.expires_at)) - Date.now();
+    expect(lasts).toBeGreaterThan(590_000);
+    expect(lasts).toBeLessThanOrEqual(600_000);
+    const stop = await call("examiner-live", plat, { action: "stop", session_id: id, reservation_id: start.body.reservation_id, reason: "student_ended" });
+    expect(stop.status).toBe(200);
+
+    await db.from("speaking_sessions").delete().eq("user_id", plat.id);
+    await db.from("speaking_topics").update({ status: "archived" }).in("id", topicIds);
+    for (const t of [...topicIds].reverse()) await db.from("speaking_topics").delete().eq("id", t);
+  });
+
   test("Free and Gold can't start the voice examiner", async () => {
     for (const plan of ["free", "gold"] as const) {
       const u = await student(`E2E Voice ${plan}`, plan);

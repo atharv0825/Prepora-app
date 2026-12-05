@@ -77,11 +77,9 @@ describe("transcriptPieces", () => {
 });
 
 describe("speakingPartNote", () => {
-  it("describes each part with its cost when known", async () => {
+  it("describes each part (the credits are on the start buttons)", async () => {
     const { speakingPartNote } = await import("./speaking");
-    const costs: Record<string, number> = { speaking_p1: 5, speaking_p2: 4, speaking_p3: 6 };
-    expect(speakingPartNote(1, (k) => costs[k])).toBe("4–5 short questions from the examiner. 5 credits.");
-    expect(speakingPartNote(2, (k) => costs[k])).toBe("1 minute to prepare, then speak for up to 2 minutes. 4 credits. Part 3 discusses the card's theme (6 credits).");
-    expect(speakingPartNote(1, () => undefined)).toBe("4–5 short questions from the examiner.");
+    expect(speakingPartNote(1)).toBe("4–5 short questions from the examiner.");
+    expect(speakingPartNote(2)).toBe("1 minute to prepare, then speak for up to 2 minutes. Part 3 discusses the card's theme.");
   });
 });

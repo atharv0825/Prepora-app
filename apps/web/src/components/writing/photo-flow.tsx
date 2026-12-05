@@ -7,6 +7,7 @@ import { cn } from "cn";
 import { Button, buttonVariants } from "@prepora/ui/components/button";
 import type { OcrWritingResponse } from "@prepora/shared/api/ocr-writing";
 import { CostConfirm } from "@/components/credits/cost-confirm";
+import { CreditTag } from "@/components/credits/credit-tag";
 import { useCredits } from "@/components/credits/credits-provider";
 import { planAllows } from "@/lib/reading";
 import { routes } from "@/lib/routes";
@@ -186,7 +187,11 @@ export function PhotoFlow({
           description="Reading your handwriting (photo upload)"
           confirmLabel="Read my handwriting"
           onConfirm={() => void read()}
-          trigger={<Button className="self-start">Read my handwriting</Button>}
+          trigger={
+            <Button className="self-start">
+              Read my handwriting <CreditTag actionKey="ocr" />
+            </Button>
+          }
         />
       )}
     </div>

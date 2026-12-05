@@ -84,7 +84,7 @@ test("F1 + F2: dashboard → cue card; mic test; prepare; record; stop; listen b
   await page.getByRole("region", { name: "Practise" }).getByRole("link", { name: /Speaking/ }).click();
   await expect(page).toHaveURL(/\/app\/speaking$/);
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("Speaking");
-  await expect(page.getByText(/1 minute to prepare, then speak for up to 2 minutes\. 4 credits\./)).toBeVisible();
+  await expect(page.getByText(/1 minute to prepare, then speak for up to 2 minutes\./)).toBeVisible();
   // Part 1 and Part 2 tiles; the cue cards are on Part 2's page.
   await expect(page.getByTestId("speaking-group")).toHaveCount(2);
   await page.getByTestId("speaking-group").filter({ hasText: "Part 2: cue cards" }).click();

@@ -9,6 +9,7 @@ import { Textarea } from "@prepora/ui/components/textarea";
 import type { ScoreSpeakingResponse } from "@prepora/shared/api/score-speaking";
 import { PART2_MIN_SECONDS, SPEAKING_PARTS } from "@prepora/shared/ielts/speaking";
 import { CostConfirm } from "@/components/credits/cost-confirm";
+import { CreditTag } from "@/components/credits/credit-tag";
 import { useCredits } from "@/components/credits/credits-provider";
 import { speakingResponsePath } from "@/lib/routes";
 import { createClient } from "@/lib/supabase/client";
@@ -273,7 +274,11 @@ export function SpeakingFlow({
               description="Band per criterion, your transcript, better phrases and a model answer for this cue card."
               confirmLabel="Score my answer"
               onConfirm={() => void send(pending)}
-              trigger={<Button>Send it</Button>}
+              trigger={
+                <Button>
+                  Send it <CreditTag actionKey={SPEAKING_PARTS[2].actionKey} />
+                </Button>
+              }
             />
             <Button variant="outline" onClick={() => void discardPending()}>
               Record a new answer
@@ -371,7 +376,11 @@ export function SpeakingFlow({
                 description="Band per criterion, your transcript, better phrases and a model answer for this cue card."
                 confirmLabel="Score my answer"
                 onConfirm={submitCurrent}
-                trigger={<Button>{error ? "Try again" : "Get my band score"}</Button>}
+                trigger={
+                  <Button>
+                    {error ? "Try again" : "Get my band score"} <CreditTag actionKey={SPEAKING_PARTS[2].actionKey} />
+                  </Button>
+                }
               />
             )}
             {stream.current && (

@@ -6,6 +6,7 @@ import { GraduationCap, Mic, Repeat } from "lucide-react";
 import { Button } from "@prepora/ui/components/button";
 import { SPEAKING_PARTS } from "@prepora/shared/ielts/speaking";
 import { CostConfirm } from "@/components/credits/cost-confirm";
+import { CreditTag } from "@/components/credits/credit-tag";
 import { speakingResponsePath } from "@/lib/routes";
 import { practiceMode } from "@/lib/speaking/examiner";
 import { createClient } from "@/lib/supabase/client";
@@ -53,6 +54,7 @@ export function ExaminerPractice({ part, topic, userId }: { part: 1 | 3; topic: 
             trigger={
               <Button size="lg">
                 <Mic /> Start Part {part} · {mode === "exam" ? "Exam" : "Practice"}
+                <CreditTag actionKey={SPEAKING_PARTS[part].actionKey} />
               </Button>
             }
           />

@@ -25,10 +25,9 @@ export default async function SpeakingPage() {
   if (!account) return null; // the layout redirects first
   const timeZone = validTimeZone(account.profile?.timezone);
   const supabase = await createClient();
-  const [{ data: topics }, { data: responses }, { data: costs }] = await Promise.all([
+  const [{ data: topics }, { data: responses }] = await Promise.all([
     supabase.from("speaking_topics").select("id, part, title, cue_card_points, parent_topic_id").eq("status", "published").order("published_at", { ascending: false }),
     supabase.from("speaking_responses").select("id, part, topic_id, band, duration_sec, created_at").order("created_at", { ascending: false }).limit(50),
-    supabase.from("credit_costs").select("action_key, credits").in("action_key", ["speaking_p1", "speaking_p2", "speaking_p3"]),
   ]);
   const all = topics ?? [];
   const cards = all.filter((t) => t.part === 2);
@@ -36,7 +35,6 @@ export default async function SpeakingPage() {
   const titleOf = new Map(all.map((c) => [c.id, c.title]));
   const best = new Map<string, number>();
   for (const r of responses ?? []) best.set(r.topic_id, Math.max(best.get(r.topic_id) ?? 0, Number(r.band)));
-  const cost = (k: string) => costs?.find((c) => c.action_key === k)?.credits;
 
   return (
     <div className="mx-auto flex w-full max-w-6xl flex-col gap-8 pb-16">
@@ -63,7 +61,7 @@ export default async function SpeakingPage() {
         <GroupCard
           href={speakingPartPath(1)}
           title="Part 1: about you"
-          note={speakingPartNote(1, cost)}
+          note={speakingPartNote(1)}
           icon={MessageCircle}
           module="speaking"
           noun={["topic", "topics"]}
@@ -75,7 +73,7 @@ export default async function SpeakingPage() {
         <GroupCard
           href={speakingPartPath(2)}
           title="Part 2: cue cards"
-          note={speakingPartNote(2, cost)}
+          note={speakingPartNote(2)}
           icon={Mic}
           module="speaking"
           noun={["cue card", "cue cards"]}

@@ -19,7 +19,7 @@ import { bandTrend, recentAverage, taskNote, tasksFor, taskSummary, type TaskRow
 export const metadata: Metadata = { title: "Writing · Prepora", robots: { index: false } };
 
 // Writing home (M6-F1, M6-F4): published tasks (Task 1 by the student's test, Task 2 essays for
-// both), what scoring costs, and the student's scored answers with their band trend. Read through
+// both), and the student's scored answers with their band trend. Read through
 // RLS: published tasks, the student's own submissions.
 export default async function WritingListPage({ searchParams }: PageProps<"/app/writing">) {
   const account = await getAccount();
@@ -29,17 +29,15 @@ export default async function WritingListPage({ searchParams }: PageProps<"/app/
   const timeZone = validTimeZone(profile?.timezone);
   const supabase = await createClient();
 
-  const [{ data: tasks }, { data: submissions }, { data: costs }] = await Promise.all([
+  const [{ data: tasks }, { data: submissions }] = await Promise.all([
     supabase.from("writing_tasks").select("id, task_no, test_type, title").eq("status", "published").order("created_at"),
     supabase.from("writing_submissions").select("id, task_id, band, word_count, input_mode, created_at").order("created_at", { ascending: false }).limit(50),
-    supabase.from("credit_costs").select("action_key, credits").in("action_key", ["writing_t1", "writing_t2", "ocr"]),
   ]);
 
   const allTasks = (tasks ?? []) as TaskRow[];
   const { task1, task2 } = tasksFor(allTasks, filter);
   const rows = submissions ?? [];
   const summary = taskSummary(rows);
-  const cost = (key: string) => costs?.find((c) => c.action_key === key)?.credits;
   // Titles for the history, including tasks no longer published.
   const taskOf = new Map(allTasks.map((t) => [t.id, t]));
   const missing = [...new Set(rows.map((r) => r.task_id))].filter((id) => !taskOf.has(id));
@@ -58,8 +56,6 @@ export default async function WritingListPage({ searchParams }: PageProps<"/app/
     label: taskOf.get(rows.find((r) => r.id === p.id)!.task_id)?.title ?? "Writing task",
   }));
   const average = recentAverage(rows);
-  const t1Cost = cost("writing_t1");
-  const t2Cost = cost("writing_t2");
 
   return (
     <div className="mx-auto flex w-full max-w-6xl flex-col gap-8 pb-16">
@@ -79,9 +75,6 @@ export default async function WritingListPage({ searchParams }: PageProps<"/app/
       >
         <p>
           Write Task 1 and Task 2 on the clock, by typing or on paper, and get a band for each criterion with corrections.
-          {t1Cost !== undefined && t2Cost !== undefined && (
-            <> Scoring costs {t1Cost === t2Cost ? `${t1Cost} credits` : `${t1Cost} credits for Task 1 and ${t2Cost} for Task 2`}.</>
-          )}
         </p>
       </PracticeHeader>
       <DailyTestsNote module="writing" />

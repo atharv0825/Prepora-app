@@ -41,11 +41,11 @@ export const MAX_LIVE_EVENTS = 400;
 
 /**
  * The voice examiner by time: LIVE_VOICE_BASE_CREDITS, plus LIVE_VOICE_CREDITS_PER_BLOCK per started
- * LIVE_VOICE_BLOCK_MINUTES (2 per 3 minutes since the 2026-12 margin review: Gemini Live's worst
- * case cost more than 1 credit per 3 minutes earned).
+ * LIVE_VOICE_BLOCK_MINUTES (3 + 3 per 3 minutes since the 2026-12 margin review, so even the included
+ * minutes earn more than Gemini Live's worst-case cost).
  */
-export const LIVE_VOICE_BASE_CREDITS = 2;
-export const LIVE_VOICE_CREDITS_PER_BLOCK = 2;
+export const LIVE_VOICE_BASE_CREDITS = 3;
+export const LIVE_VOICE_CREDITS_PER_BLOCK = 3;
 export const LIVE_VOICE_BLOCK_MINUTES = 3;
 /** The most a session can cost (the whole LIVE_SESSION_MINUTES): what "start" holds. */
 export const LIVE_VOICE_MAX_CREDITS =
@@ -53,7 +53,7 @@ export const LIVE_VOICE_MAX_CREDITS =
 
 /**
  * Extra minutes: once the month's included minutes are used, a session is paid at this many times
- * the usual rate (4 + 4 per 3 minutes), from any credits, top-ups included. It holds
+ * the usual rate (6 + 6 per 3 minutes), from any credits, top-ups included. It holds
  * LIVE_VOICE_EXTRA_MAX_CREDITS (credit_costs premium_voice_extra; an admin can turn it off, which
  * makes the included minutes a hard limit again). Extra sessions don't use included minutes.
  */

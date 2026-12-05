@@ -86,12 +86,12 @@ Deno.test("finish needs ended last; refunds only when it broke off", () => {
   assert(!liveSessionRefunds("completed") && !liveSessionRefunds("student_ended"));
 });
 
-Deno.test("voice examiner by time: 2 credits + 2 per started 3 minutes, 20 minutes max", () => {
-  assertEquals([0, 1, 180, 181, 360, 720, 721, 840, 1200, 5000].map((s) => liveVoiceCredits(s)), [4, 4, 4, 6, 6, 10, 12, 12, 16, 16]);
+Deno.test("voice examiner by time: 3 credits + 3 per started 3 minutes, 20 minutes max", () => {
+  assertEquals([0, 1, 180, 181, 360, 720, 721, 840, 1200, 5000].map((s) => liveVoiceCredits(s)), [6, 6, 6, 9, 9, 15, 18, 18, 24, 24]);
 });
 
-Deno.test("extra minutes cost twice as much: 4 + 4 per started 3 minutes, 32 max", () => {
-  assertEquals([0, 180, 181, 720, 1200, 5000].map((s) => liveVoiceCredits(s, true)), [8, 8, 12, 20, 32, 32]);
+Deno.test("extra minutes cost twice as much: 6 + 6 per started 3 minutes, 48 max", () => {
+  assertEquals([0, 180, 181, 720, 1200, 5000].map((s) => liveVoiceCredits(s, true)), [12, 12, 18, 30, 48, 48]);
 });
 
 Deno.test("stop takes a reason; finish no longer carries money", () => {

@@ -1,5 +1,6 @@
 "use client";
 
+import { cn } from "@prepora/ui/lib/utils";
 import { useEffect, useRef } from "react";
 
 // The voice examiner's "speaking orb" (M10-F2 UI): a soft green sphere whose colours swirl slowly
@@ -13,7 +14,7 @@ const css = `
 @keyframes orb-morph { 0%,100% { border-radius: 50% 50% 50% 50% } 33% { border-radius: 52% 48% 50% 50% / 48% 52% 48% 52% } 66% { border-radius: 48% 52% 52% 48% / 52% 48% 52% 48% } }
 `;
 
-export function LiveOrb({ level, speaking }: { level: () => number; speaking: boolean }) {
+export function LiveOrb({ level, speaking, className }: { level: () => number; speaking: boolean; className?: string }) {
   const el = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -31,7 +32,7 @@ export function LiveOrb({ level, speaking }: { level: () => number; speaking: bo
 
   const spin = speaking ? "6s" : "14s";
   return (
-    <div ref={el} className="relative size-40 sm:size-48" style={{ ["--lvl" as string]: 0 }} aria-hidden data-testid="live-orb">
+    <div ref={el} className={cn("relative size-40 transition-[width,height] duration-700 sm:size-48", className)} style={{ ["--lvl" as string]: 0 }} aria-hidden data-testid="live-orb">
       <style>{css}</style>
       {/* halo */}
       <div

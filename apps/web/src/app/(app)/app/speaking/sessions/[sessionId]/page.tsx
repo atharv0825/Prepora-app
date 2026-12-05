@@ -22,10 +22,13 @@ const PART_NAMES = { 1: "Introduction and interview", 2: "Cue card", 3: "Discuss
 // with a link to its full feedback. There's no Speaking full test any more; earlier full tests still
 // show their results here, with "Go deeper" (another Part 3 discussion on the same card's theme).
 // Read through RLS (own sessions and responses only).
-export default async function SpeakingSessionPage({ params }: PageProps<"/app/speaking/sessions/[sessionId]">) {
+export default async function SpeakingSessionPage({ params, searchParams }: PageProps<"/app/speaking/sessions/[sessionId]">) {
   const account = await getAccount();
   if (!account) return null;
   const { sessionId } = await params;
+  // Parts the live examiner's scoring couldn't score (the others still were).
+  const unscoredParam = (await searchParams).unscored;
+  const unscored = new Set(String(unscoredParam ?? "").split(",").map(Number));
   if (!UUID.test(sessionId)) notFound();
   const supabase = await createClient();
   const { data: session } = await supabase.from("speaking_sessions").select("id, mode, status, overall_band, started_at, completed_at").eq("id", sessionId).maybeSingle();
@@ -94,7 +97,7 @@ export default async function SpeakingSessionPage({ params }: PageProps<"/app/sp
                   <p className="text-xs font-medium tracking-wide text-muted-foreground uppercase">
                     Part {p} · {PART_NAMES[p]}
                   </p>
-                  <h2 className="text-h3">{r ? (titleOf.get(r.topic_id) ?? "A topic no longer available") : "Not answered yet"}</h2>
+                  <h2 className="text-h3">{r ? (titleOf.get(r.topic_id) ?? "A topic no longer available") : unscored.has(p) ? "Couldn't be scored" : "Not answered yet"}</h2>
                 </div>
                 {r && (
                   <p className="shrink-0 text-3xl font-semibold tabular-nums" data-testid={`part-${p}-band`}>

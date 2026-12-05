@@ -40,6 +40,8 @@ Deno.test("the token fixes model, voice, instructions and transcription", () => 
   assertEquals(body.bidiGenerateContentSetup.inputAudioTranscription, {});
   // The app ends each answer, not Gemini's voice detection (it cut answers at the first pause).
   assertEquals(body.bidiGenerateContentSetup.realtimeInputConfig, { automaticActivityDetection: { disabled: true } });
+  // The context is kept small: each turn is billed on all of it.
+  assertEquals(body.bidiGenerateContentSetup.contextWindowCompression, { triggerTokens: 8000, slidingWindow: { targetTokens: 5000 } });
 });
 
 Deno.test("the token expires with the live minutes left (at most 12 minutes)", () => {

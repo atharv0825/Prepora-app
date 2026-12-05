@@ -6,9 +6,11 @@
 //           Part 3 discussion, and that discussion. Charges premium_voice, then asks Gemini for a
 //           short-lived token whose whole configuration, including the instructions that keep the
 //           examiner on the IELTS test only (prompts/examiner-live.v1.ts), is fixed here. Any
-//           failure after charging refunds. Monthly limit: plans.limits.live_voice_minutes; with
-//           fewer than LIVE_MIN_START_SECONDS left it refuses (429 live_minutes_used), otherwise the
-//           token expires when the minutes run out (live_max_seconds, at most 20 minutes).
+//           failure after charging refunds. Monthly minutes: plans.limits.live_voice_minutes; the
+//           token expires when they run out (live_max_seconds, at most 20 minutes). With fewer than
+//           LIVE_MIN_START_SECONDS left the session runs on extra minutes instead: charged
+//           premium_voice_extra (twice the rate, any credits) for up to 20 minutes, live_extra set.
+//           If an admin turned premium_voice_extra off, it refuses (429 live_minutes_used).
 //   stop:   the moment the test ends (the page also sends it with keepalive when it closes).
 //           Stamps live_ended_at and charges the voice examiner by time: liveVoiceCredits(seconds
 //           from live_started_at, on this server's clock, never the browser's) are kept and the
@@ -63,7 +65,7 @@ Deno.serve(
 
       const { data: session, error: sError } = await db
         .from("speaking_sessions")
-        .select("id, user_id, mode, status, live_reservation_id, live_started_at, live_ended_at, live_max_seconds, live_transcript")
+        .select("id, user_id, mode, status, live_reservation_id, live_started_at, live_ended_at, live_max_seconds, live_extra, live_transcript")
         .eq("id", input.session_id)
         .maybeSingle();
       if (sError) throw new Error(`speaking_sessions: ${sError.code} ${sError.message}`);
@@ -95,7 +97,7 @@ Deno.serve(
           if (error) throw new Error(`refund_credits: ${error.code} ${error.message}`);
           refunded = Number((data as { refunded?: number } | null)?.refunded ?? 0);
         } else {
-          const { data, error } = await db.rpc("settle_credits", { p_reservation_id: input.reservation_id, p_keep: liveVoiceCredits(seconds) });
+          const { data, error } = await db.rpc("settle_credits", { p_reservation_id: input.reservation_id, p_keep: liveVoiceCredits(seconds, session.live_extra) });
           if (error) throw new Error(`settle_credits: ${error.code} ${error.message}`);
           const settled = data as unknown as { refunded?: number; kept?: number | null } | null;
           refunded = Number(settled?.refunded ?? 0);
@@ -148,13 +150,20 @@ Deno.serve(
         throw new HttpError(e.status, e.code, e.message, { feature: "premium_voice" });
       }
 
-      // This month's live minutes: refuse when too few are left, otherwise run only as long as they last.
+      // This month's included live minutes: run only as long as they last. When too few are left the
+      // session runs on extra minutes (paid at the extra rate), unless an admin turned those off.
       const { data: usedData, error: usedError } = await db.rpc("live_voice_seconds_used", { p_user_id: userId });
       if (usedError) throw new Error(`live_voice_seconds_used: ${usedError.code} ${usedError.message}`);
       const limitMinutes = Math.max(0, Number(limits?.live_voice_minutes ?? 0));
       const usedSeconds = Math.max(0, Number(usedData ?? 0));
       const leftSeconds = Math.max(0, limitMinutes * 60 - usedSeconds);
-      if (leftSeconds < LIVE_MIN_START_SECONDS) {
+      const extra = leftSeconds < LIVE_MIN_START_SECONDS;
+      let extraOn = false;
+      if (extra) {
+        const { data: extraCost } = await db.from("credit_costs").select("is_active").eq("action_key", "premium_voice_extra").maybeSingle();
+        extraOn = extraCost?.is_active === true;
+      }
+      if (extra && !extraOn) {
         const now = new Date();
         const resetsAt = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth() + 1, 1)).toISOString();
         throw errors.liveMinutesUsed(
@@ -162,14 +171,14 @@ Deno.serve(
           { limit_minutes: limitMinutes, used_seconds: Math.round(usedSeconds), resets_at: resetsAt },
         );
       }
-      const maxSeconds = Math.min(LIVE_SESSION_MINUTES * 60, Math.floor(leftSeconds));
+      const maxSeconds = extra ? LIVE_SESSION_MINUTES * 60 : Math.min(LIVE_SESSION_MINUTES * 60, Math.floor(leftSeconds));
 
       const topics = await chooseTopics(db, userId);
 
       const started = performance.now();
       const { data: spend, error: spendError } = await db.rpc("spend_credits", {
         p_user_id: userId,
-        p_action_key: "premium_voice",
+        p_action_key: extra ? "premium_voice_extra" : "premium_voice",
         p_ref_id: session.id,
       });
       if (spendError) throw new Error(`spend_credits failed: ${spendError.code} ${spendError.message}`);
@@ -186,11 +195,12 @@ Deno.serve(
         const token = await createLiveToken(cfg, instructions, new Date(), fetch, maxSeconds);
         const { error: uError } = await db
           .from("speaking_sessions")
-          .update({ live_reservation_id: reservationId, live_started_at: new Date().toISOString(), live_max_seconds: maxSeconds })
+          .update({ live_reservation_id: reservationId, live_started_at: new Date().toISOString(), live_max_seconds: maxSeconds, live_extra: extra })
           .eq("id", session.id)
           .is("live_reservation_id", null);
         if (uError) throw new Error(`speaking_sessions update: ${uError.code} ${uError.message}`);
 
+        // Logged as premium_voice either way: one line in the cost report for the voice examiner.
         const { error: logError } = await db.from("ai_usage").insert({
           user_id: userId,
           action_key: "premium_voice",
@@ -208,6 +218,7 @@ Deno.serve(
           token: token.token,
           expires_at: token.expiresAt,
           max_seconds: maxSeconds,
+          extra,
           model: cfg.model,
           voice: cfg.voice,
           topics: {

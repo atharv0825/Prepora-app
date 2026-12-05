@@ -27,6 +27,7 @@ export const ACTION_KEYS = [
   "writing_t2",
   "ocr",
   "premium_voice",
+  "premium_voice_extra",
 ] as const;
 export type ActionKey = (typeof ACTION_KEYS)[number];
 

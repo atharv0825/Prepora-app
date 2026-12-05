@@ -27,8 +27,9 @@
 //   403 feature_not_in_plan    not Platinum (premium_voice off)
 //   404 not_found              no such Speaking session (of this student), or no published topics
 //   409 conflict               the session isn't a full test, is already finished, or already has a live examiner
-//   429 live_minutes_used      fewer than LIVE_MIN_START_SECONDS of this month's live minutes left
-//                              (details: LiveMinutesUsedDetails)
+//   429 live_minutes_used      fewer than LIVE_MIN_START_SECONDS of this month's live minutes left and
+//                              extra minutes are turned off (details: LiveMinutesUsedDetails). With
+//                              extra minutes on, the session runs on credits at the extra rate instead.
 //   500 internal               Gemini refused the token (credits refunded)
 import { z } from "zod";
 import { SpeakingAudioPath } from "./score-speaking";
@@ -51,6 +52,15 @@ export const LIVE_VOICE_MAX_CREDITS =
   LIVE_VOICE_BASE_CREDITS + LIVE_VOICE_CREDITS_PER_BLOCK * Math.ceil(LIVE_SESSION_MINUTES / LIVE_VOICE_BLOCK_MINUTES);
 
 /**
+ * Extra minutes: once the month's included minutes are used, a session is paid at this many times
+ * the usual rate (4 + 4 per 3 minutes), from any credits, top-ups included. It holds
+ * LIVE_VOICE_EXTRA_MAX_CREDITS (credit_costs premium_voice_extra; an admin can turn it off, which
+ * makes the included minutes a hard limit again). Extra sessions don't use included minutes.
+ */
+export const LIVE_VOICE_EXTRA_MULTIPLIER = 2;
+export const LIVE_VOICE_EXTRA_MAX_CREDITS = LIVE_VOICE_MAX_CREDITS * LIVE_VOICE_EXTRA_MULTIPLIER;
+
+/**
  * Monthly limit (plans.limits.live_voice_minutes, Platinum 120; 2026-12 margin review). The month is
  * the allowance period: the 1st, UTC. Every session counts, whatever its end. A session may run only
  * as long as the minutes left (the token expires then), and needs at least LIVE_MIN_START_SECONDS.
@@ -65,7 +75,13 @@ export type LiveMinutesUsedDetails = z.infer<typeof LiveMinutesUsedDetails>;
 
 /** get_my_live_voice(): the signed-in student's live minutes this month (the start screen). */
 export const LiveVoiceUsage = z
-  .object({ limit_minutes: z.number().int().min(0), used_seconds: z.number().int().min(0), resets_at: z.string().min(1) })
+  .object({
+    limit_minutes: z.number().int().min(0),
+    used_seconds: z.number().int().min(0),
+    resets_at: z.string().min(1),
+    /** Extra minutes can be bought with credits once the included ones are used. */
+    extra_available: z.boolean(),
+  })
   .strict();
 export type LiveVoiceUsage = z.infer<typeof LiveVoiceUsage>;
 
@@ -74,10 +90,31 @@ export function liveSecondsLeft(u: Pick<LiveVoiceUsage, "limit_minutes" | "used_
   return Math.max(0, u.limit_minutes * 60 - u.used_seconds);
 }
 
-/** Credits kept for a session of `seconds` (at least one block). Same rule as public.live_voice_credits. */
-export function liveVoiceCredits(seconds: number): number {
+/** Is a new session on extra (paid) minutes? Fewer than LIVE_MIN_START_SECONDS included seconds are left. */
+export function liveSessionIsExtra(u: Pick<LiveVoiceUsage, "limit_minutes" | "used_seconds">): boolean {
+  return liveSecondsLeft(u) < LIVE_MIN_START_SECONDS;
+}
+
+/**
+ * Credits kept for a session of `seconds` (at least one block); extra minutes cost
+ * LIVE_VOICE_EXTRA_MULTIPLIER times as much. Same rule as public.live_voice_credits_for(seconds, extra).
+ */
+export function liveVoiceCredits(seconds: number, extra = false): number {
   const s = Math.min(Math.max(seconds, 0), LIVE_SESSION_MINUTES * 60);
-  return LIVE_VOICE_BASE_CREDITS + LIVE_VOICE_CREDITS_PER_BLOCK * Math.max(1, Math.ceil(s / (LIVE_VOICE_BLOCK_MINUTES * 60)));
+  const usual = LIVE_VOICE_BASE_CREDITS + LIVE_VOICE_CREDITS_PER_BLOCK * Math.max(1, Math.ceil(s / (LIVE_VOICE_BLOCK_MINUTES * 60)));
+  return usual * (extra ? LIVE_VOICE_EXTRA_MULTIPLIER : 1);
+}
+
+/** A typical full live test, for estimates (a full test takes about 11–14 minutes). */
+export const LIVE_TYPICAL_TEST_MINUTES = 12;
+
+/**
+ * About how many full live tests on extra minutes `credits` pay for: the voice examiner for a
+ * typical test at the extra rate plus `scoringCredits` (speaking_p1 + p2 + p3) to score it.
+ */
+export function liveExtraTestsFor(credits: number, scoringCredits: number): number {
+  const perTest = liveVoiceCredits(LIVE_TYPICAL_TEST_MINUTES * 60, true) + Math.max(0, scoringCredits);
+  return Math.max(0, Math.floor(credits / perTest));
 }
 
 const part = z.union([z.literal(1), z.literal(2), z.literal(3)]);
@@ -105,6 +142,8 @@ export const ExaminerLiveStartResponse = z
     expires_at: z.iso.datetime({ offset: true }),
     /** How long this session may run: the minutes left this month, at most LIVE_SESSION_MINUTES. */
     max_seconds: z.number().int().min(1).max(LIVE_SESSION_MINUTES * 60),
+    /** Extra minutes (the included ones are used): charged at LIVE_VOICE_EXTRA_MULTIPLIER × the rate. */
+    extra: z.boolean(),
     model: z.string().min(1),
     voice: z.string().min(1),
     /** The topics the examiner uses, so the screen can show the cue card in Part 2. */

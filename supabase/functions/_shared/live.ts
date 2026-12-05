@@ -31,9 +31,13 @@ export const LIVE_VOICE_BASE_CREDITS = 2;
 export const LIVE_VOICE_CREDITS_PER_BLOCK = 2;
 export const LIVE_VOICE_BLOCK_MINUTES = 3;
 
-export function liveVoiceCredits(seconds: number): number {
+/** Extra minutes (the month's included ones used) cost this many times the usual rate. */
+export const LIVE_VOICE_EXTRA_MULTIPLIER = 2;
+
+export function liveVoiceCredits(seconds: number, extra = false): number {
   const s = Math.min(Math.max(seconds, 0), LIVE_SESSION_MINUTES * 60);
-  return LIVE_VOICE_BASE_CREDITS + LIVE_VOICE_CREDITS_PER_BLOCK * Math.max(1, Math.ceil(s / (LIVE_VOICE_BLOCK_MINUTES * 60)));
+  const usual = LIVE_VOICE_BASE_CREDITS + LIVE_VOICE_CREDITS_PER_BLOCK * Math.max(1, Math.ceil(s / (LIVE_VOICE_BLOCK_MINUTES * 60)));
+  return usual * (extra ? LIVE_VOICE_EXTRA_MULTIPLIER : 1);
 }
 export const DEFAULT_LIVE_MODEL = "gemini-3.8-live";
 export const DEFAULT_LIVE_VOICE = "Kore";

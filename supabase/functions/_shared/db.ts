@@ -1363,6 +1363,7 @@ export type Database = {
           id: string
           live_ended_at: string | null
           live_ended_reason: string | null
+          live_extra: boolean
           live_max_seconds: number | null
           live_reservation_id: string | null
           live_started_at: string | null
@@ -1381,6 +1382,7 @@ export type Database = {
           id?: string
           live_ended_at?: string | null
           live_ended_reason?: string | null
+          live_extra?: boolean
           live_max_seconds?: number | null
           live_reservation_id?: string | null
           live_started_at?: string | null
@@ -1399,6 +1401,7 @@ export type Database = {
           id?: string
           live_ended_at?: string | null
           live_ended_reason?: string | null
+          live_extra?: boolean
           live_max_seconds?: number | null
           live_reservation_id?: string | null
           live_started_at?: string | null
@@ -2318,6 +2321,10 @@ export type Database = {
       }
       jsonb_changes: { Args: { p_after: Json; p_before: Json }; Returns: Json }
       live_voice_credits: { Args: { p_seconds: number }; Returns: number }
+      live_voice_credits_for: {
+        Args: { p_extra: boolean; p_seconds: number }
+        Returns: number
+      }
       live_voice_seconds_used: { Args: { p_user_id: string }; Returns: number }
       lock_user_credits: { Args: { p_user_id: string }; Returns: undefined }
       next_reading_test_no: {

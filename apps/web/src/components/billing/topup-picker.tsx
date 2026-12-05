@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { type Offer, formatMoney } from "@prepora/shared/api/billing";
+import { liveExtraTestsFor } from "@prepora/shared/api/examiner-live";
 import { BuyButton } from "./buy-button";
 import "./topup.css";
 
@@ -10,7 +11,18 @@ import "./topup.css";
  * one, with the credits it buys. One or two (Paddle countries) → plain cards. Each step is a
  * price row, so Buy is the usual checkout.
  */
-export function TopupPicker({ topups, canBuy, email }: { topups: Offer[]; canBuy: boolean; email: string | null }) {
+export function TopupPicker({
+  topups,
+  canBuy,
+  email,
+  liveScoring = null,
+}: {
+  topups: Offer[];
+  canBuy: boolean;
+  email: string | null;
+  /** Platinum with extra live minutes on: credits to score a Speaking test, to show how many extra live tests a top-up covers. */
+  liveScoring?: number | null;
+}) {
   const steps = [...topups].sort((a, b) => a.amount_minor - b.amount_minor);
   // Start in the middle of the range: a sensible default, and both directions are visible.
   const [index, setIndex] = useState(Math.floor((steps.length - 1) / 2));
@@ -46,6 +58,11 @@ export function TopupPicker({ topups, canBuy, email }: { topups: Offer[]; canBuy
           <span className="ml-2 text-muted-foreground">
             for <strong className="font-semibold text-foreground tabular-nums" data-testid="topup-credits">{pick.credits}</strong> credits
           </span>
+          {liveScoring != null && (
+            <span className="block text-sm text-muted-foreground" data-testid="topup-live-tests">
+              ≈ {liveExtraTestsFor(pick.credits ?? 0, liveScoring)} extra live voice tests once your monthly minutes are used
+            </span>
+          )}
         </p>
         {canBuy && <BuyButton priceId={pick.id} label={`Buy ${pick.credits} credits`} email={email} testId="buy-topup" discountable />}
       </div>

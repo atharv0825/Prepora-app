@@ -5,11 +5,11 @@
 //           topics (new to the student where possible): a Part 1 set, a Part 2 card that has a
 //           Part 3 discussion, and that discussion. Charges premium_voice, then asks Gemini for a
 //           short-lived token whose whole configuration, including the instructions that keep the
-//           examiner on the IELTS test only (prompts/examiner-live.v1.ts), is fixed here. Any
+//           examiner on the IELTS test only (prompts/examiner-live.v2.ts), is fixed here. Any
 //           failure after charging refunds. Monthly minutes: plans.limits.live_voice_minutes; the
-//           token expires when they run out (live_max_seconds, at most 20 minutes). With fewer than
+//           token expires when they run out (live_max_seconds, at most 12 minutes). With fewer than
 //           LIVE_MIN_START_SECONDS left the session runs on extra minutes instead: charged
-//           premium_voice_extra (twice the rate, any credits) for up to 20 minutes, live_extra set.
+//           premium_voice_extra (twice the rate, any credits) for up to 12 minutes, live_extra set.
 //           If an admin turned premium_voice_extra off, it refuses (429 live_minutes_used).
 //   stop:   the moment the test ends (the page also sends it with keepalive when it closes).
 //           Stamps live_ended_at and charges the voice examiner by time: liveVoiceCredits(seconds
@@ -26,7 +26,7 @@ import { createHandler } from "../_shared/handler.ts";
 import { RATE_LIMITS } from "../_shared/rate_limit.ts";
 import { refusalError } from "../_shared/credits.ts";
 import { createLiveToken, ExaminerLiveInput, LIVE_COST_USD_PER_MINUTE, LIVE_MIN_START_SECONDS, LIVE_SESSION_MINUTES, liveConfig, liveSessionRefunds, liveVoiceCredits } from "../_shared/live.ts";
-import { buildLiveInstructions, VERSION } from "../_shared/prompts/examiner-live.v1.ts";
+import { buildLiveInstructions, VERSION } from "../_shared/prompts/examiner-live.v2.ts";
 
 type Topic = { id: string; part: number; title: string; questions: string[] | null; cue_card_points: string[] | null; parent_topic_id: string | null };
 

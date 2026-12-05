@@ -13,7 +13,7 @@ import { z } from "./deps.ts";
 import { geminiApiBase } from "./ai_gemini.ts";
 import { SpeakingAudioPath } from "./speaking_schemas.ts";
 
-export const LIVE_SESSION_MINUTES = 20;
+export const LIVE_SESSION_MINUTES = 12;
 export const MAX_LIVE_EVENTS = 400;
 export const NEW_SESSION_SECONDS = 120;
 /** By time: 2 credits + 2 per started 3 minutes (copy of packages/shared liveVoiceCredits). */

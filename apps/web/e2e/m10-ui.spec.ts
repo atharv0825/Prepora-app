@@ -188,6 +188,61 @@ function fakeGemini(ws: WebSocketRoute, seen: string[]) {
   });
 }
 
+test("F2: a 12-minute timer, and a question not answered within 10 s moves on", async ({ page, context, baseURL }) => {
+  test.skip(!stubAi, "needs the ai-stub (E2E_AI=1) for the token");
+  test.setTimeout(90_000);
+  const db = adminClient();
+  const one = async (row: Record<string, unknown>) => {
+    const { data, error } = await db.from("speaking_topics").insert(row as never).select("id").single();
+    if (error) throw error;
+    topicIds.push(data.id);
+    return data.id as string;
+  };
+  await one({ part: 1, title: `E2E silent hometown ${stamp}`, questions: ["Where is your hometown?", "Do you like it?"], status: "published" });
+  const card = await one({ part: 2, title: `E2E silent a teacher ${stamp}`, cue_card_points: ["who", "what", "why"], status: "published" });
+  await one({ part: 3, title: `E2E silent education ${stamp}`, parent_topic_id: card, questions: ["What makes a good teacher?"], status: "published" });
+  const u = await student(context, baseURL!, "E2E Live Silent", "platinum");
+  const { error: grant } = await db.from("credit_buckets").insert({ user_id: u.id, source: "admin", granted: 100, remaining: 100 });
+  if (grant) throw grant;
+
+  // The examiner asks; the "student" never answers (no transcription).
+  const seen: string[] = [];
+  await page.routeWebSocket(/generativelanguage\.googleapis\.com/, (ws) => {
+    const silence = Buffer.alloc(2400).toString("base64");
+    let q = 0;
+    const turn = (text: string) => {
+      ws.send(JSON.stringify({ serverContent: { modelTurn: { parts: [{ inlineData: { mimeType: "audio/pcm;rate=24000", data: silence } }] }, outputTranscription: { text } } }));
+      ws.send(JSON.stringify({ serverContent: { turnComplete: true } }));
+    };
+    ws.onMessage((raw) => {
+      const m = JSON.parse(String(raw));
+      if (m.setup) return void ws.send(JSON.stringify({ setupComplete: {} }));
+      const text: string | undefined = m.clientContent?.turns?.[0]?.parts?.[0]?.text;
+      if (!text) return;
+      seen.push(text);
+      if (text === "[BEGIN PART 1]") turn(`Hello. Question ${++q}?`);
+      else if (text === "[NO ANSWER]") turn(`Let's move on. Question ${++q}?`);
+    });
+  });
+
+  await page.goto("/app/speaking/live");
+  await expect(page.getByTestId("live-rules")).toContainText("The test takes 12 minutes. Answer each question within 10 seconds");
+  await page.getByRole("button", { name: "Start the test" }).click();
+  const live = page.getByTestId("live-test");
+  await expect(live).toHaveAttribute("data-part", "1", { timeout: 30_000 });
+  // The timer counts down from 12 minutes.
+  await expect(page.getByTestId("live-timer")).toContainText(/^1[01]:\d\d left$/);
+  await expect(page.getByTestId("live-answer-wait")).toContainText(/Start answering · \d+s/);
+  // Ten silent seconds: the examiner is told to move on, and asks the next question.
+  await expect.poll(() => seen, { timeout: 20_000 }).toContain("[NO ANSWER]");
+  await expect(page.getByTestId("live-captions")).toContainText("Question 2", { timeout: 10_000 });
+  await expect(page.getByTestId("live-answer-wait")).toBeVisible();
+
+  await page.getByRole("button", { name: "End test" }).click();
+  await page.getByRole("dialog").getByRole("button", { name: "End test" }).click();
+  await expect(page.getByTestId("live-stopped")).toBeVisible({ timeout: 30_000 });
+});
+
 test("F2: Platinum takes a full test with the live examiner, scored at the end", async ({ page, context, baseURL }) => {
   test.skip(!stubAi, "needs the ai-stub (E2E_AI=1) for the token and the scoring");
   test.setTimeout(180_000);

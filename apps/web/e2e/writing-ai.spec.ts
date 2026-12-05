@@ -155,7 +155,7 @@ test.describe("Writing AI functions (API)", () => {
     const full = ScoreWritingResponse.parse(g.body);
     expect(full.detail).toBe("full");
     if (full.detail !== "full") return;
-    expect(full).toMatchObject({ task_id: tasks.essay, task_no: 2, min_words: 250, credits_charged: 4, balance_after: goldBefore - 4 });
+    expect(full).toMatchObject({ task_id: tasks.essay, task_no: 2, min_words: 250, credits_charged: 1, balance_after: goldBefore - 1 });
     expect(full.band).toBeGreaterThanOrEqual(4.5);
     expect(full.band).toBeLessThanOrEqual(7.5); // the sample essay is a band-6 script
     expect(full.corrections.length).toBeGreaterThan(0);
@@ -185,7 +185,7 @@ test.describe("Writing AI functions (API)", () => {
     // Real tokens and cost against the credits charged.
     const { data: usage } = await db.from("ai_usage").select("model, input_tokens, output_tokens, cost_usd, credits_charged, success").eq("user_id", gold.id);
     expect(usage).toHaveLength(1);
-    expect(usage![0]).toMatchObject({ model: expectedModel, credits_charged: 4, success: true });
+    expect(usage![0]).toMatchObject({ model: expectedModel, credits_charged: 1, success: true });
     expect(usage![0].input_tokens).toBeGreaterThan(1000);
     expect(Number(usage![0].cost_usd)).toBeGreaterThan(0);
     console.log("Usage:", JSON.stringify(usage![0]));

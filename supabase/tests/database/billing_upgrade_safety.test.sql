@@ -19,7 +19,7 @@ select pg_temp.ev('p2', jsonb_build_object('action', 'subscription_replaced', 'u
   'payment_id', 'pay_UP', 'amount_minor', 7500, 'currency', 'INR'));
 
 select is((select credits from public.billing_grants where user_id = 'a9000000-0000-0000-0000-000000000001' and kind = 'upgrade'),
-  30, 'a quarter of the month left: a quarter of the 120 extra credits');
+  40, 'a quarter of the month left: a quarter of the 160 extra credits');
 select is((select amount_minor from public.billing_grants where provider_payment_id = 'pay_UP'), 7500,
   'the upgrade payment is recorded');
 select is((select plan::text from public.profiles where id = 'a9000000-0000-0000-0000-000000000001'), 'platinum', 'Platinum at once');

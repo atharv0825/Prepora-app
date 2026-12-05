@@ -48,8 +48,8 @@ describe("examiner-live (M10-C2)", () => {
       reservation_id: R,
       credits: 4,
       token: "auth_tokens/abc",
-      expires_at: "2026-12-01T10:20:00Z",
-      max_seconds: 1200,
+      expires_at: "2026-12-01T10:12:00Z",
+      max_seconds: 720,
       extra: false,
       model: "gemini-live",
       voice: "Kore",
@@ -76,7 +76,7 @@ describe("examiner-live (M10-C2)", () => {
   });
 
   it("charges extra minutes at twice the rate, and says how many minutes credits buy", () => {
-    expect([0, 180, 181, 720, 1200].map((s) => liveVoiceCredits(s, true))).toEqual([16, 16, 24, 40, 64]);
+    expect([0, 180, 181, 720, 1200].map((s) => liveVoiceCredits(s, true))).toEqual([16, 16, 24, 40, 40]);
     expect(liveVoiceCredits(720)).toBe(20);
     // A 12-minute extra test: 40 credits for the examiner + 15 to score it = 55.
     expect([0, 54, 55, 110, 220, 275].map((c) => liveExtraTestsFor(c, 15))).toEqual([0, 0, 1, 2, 4, 5]);

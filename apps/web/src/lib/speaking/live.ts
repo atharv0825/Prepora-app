@@ -9,7 +9,7 @@
 //   ← {serverContent: {modelTurn: {parts: [{inlineData: {data}}]}}}  the examiner's voice, 24 kHz PCM
 //   ← {serverContent: {outputTranscription | inputTranscription: {text}, turnComplete, interrupted}}
 import type { SpeakingAnswer } from "@prepora/shared/api/score-speaking";
-import type { LiveTranscriptEvent } from "@prepora/shared/api/examiner-live";
+import { LIVE_SESSION_MINUTES, type LiveTranscriptEvent } from "@prepora/shared/api/examiner-live";
 
 export const LIVE_HOST = "wss://generativelanguage.googleapis.com";
 export const MIC_RATE = 16_000;
@@ -18,13 +18,31 @@ export const VOICE_RATE = 24_000;
 export const LIVE_ANSWERS = { min: 4, max: 5 } as const;
 export const PREP_SECONDS = 60;
 export const LONG_TURN_SECONDS = 120;
+/** Parts 1 and 3: seconds to start answering a question before the examiner moves on ([NO ANSWER]). */
+export const ANSWER_WAIT_SECONDS = 10;
 
-/** The app's signals (prompts/examiner-live.v1.ts in the Edge Functions explains them to the examiner). */
+/**
+ * The 12-minute test (LIVE_SESSION_MINUTES), in seconds from the start of the conversation: Part 1
+ * moves on to Part 2 at `part1End`, Part 3 ends (the examiner's closing line) at `part3End`, and
+ * the test stops at `end` whatever happens. Part 2 is the minute to prepare and up to two to talk.
+ */
+export const LIVE_PLAN = { part1End: 4 * 60, part3End: LIVE_SESSION_MINUTES * 60 - 30, end: LIVE_SESSION_MINUTES * 60 } as const;
+
+/** What the 12-minute plan asks for now: nothing, the next part, the closing line, or the stop. */
+export function livePlanStep(elapsedSeconds: number, part: 1 | 2 | 3, endSeconds: number = LIVE_PLAN.end): "none" | "part2" | "close" | "stop" {
+  if (elapsedSeconds >= endSeconds) return "stop";
+  if (part === 1 && elapsedSeconds >= LIVE_PLAN.part1End) return "part2";
+  if (part === 3 && elapsedSeconds >= Math.min(LIVE_PLAN.part3End, endSeconds - 30)) return "close";
+  return "none";
+}
+
+/** The app's signals (prompts/examiner-live.v2.ts in the Edge Functions explains them to the examiner). */
 export const LIVE_CONTROL = {
   part1: "[BEGIN PART 1]",
   part2: "[BEGIN PART 2]",
   prepOver: "[PREPARATION OVER]",
   part3: "[BEGIN PART 3]",
+  noAnswer: "[NO ANSWER]",
   end: "[END TEST]",
 } as const;
 
@@ -145,7 +163,7 @@ export class TranscriptLog {
   constructor(private readonly startedAt: number) {}
   private at(now: number) {
     const last = this.events.at(-1)?.at_ms ?? 0;
-    return Math.max(last, Math.min(20 * 60_000, Math.round(now - this.startedAt)));
+    return Math.max(last, Math.min(LIVE_SESSION_MINUTES * 60_000, Math.round(now - this.startedAt)));
   }
   part(part: LivePart, now = Date.now()) {
     this.events.push({ type: "part_started", part, at_ms: this.at(now) });

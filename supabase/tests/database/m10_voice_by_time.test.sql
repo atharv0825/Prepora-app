@@ -1,4 +1,5 @@
--- M10: the live voice examiner charged by time (20261221090000_live_voice_by_time.sql):
+-- M10: the live voice examiner charged by time (20261221090000_live_voice_by_time.sql, 2 credits per
+-- block since 20261230090000_live_voice_two_credits_per_block.sql):
 -- live_voice_credits, settle_credits (partial refund) and the daily cap counting what was kept.
 begin;
 select plan(16);
@@ -30,24 +31,24 @@ select function_privs_are('public', 'settle_credits', array['uuid', 'integer'], 
   'the service role can call settle_credits');
 select has_column('public', 'speaking_sessions', 'live_ended_at', 'speaking_sessions.live_ended_at exists');
 
--- ── A 12-minute session keeps 6 of the 9 held ────────────────────────────────────────────────
+-- ── A 12-minute session keeps 10 of the 16 held ───────────────────────────────────────────────
 create temp table r as select pg_temp.spend() as id;
-select is(pg_temp.bal(), -9, 'start holds 9');
-select is(public.settle_credits((select id from r), 6) ->> 'refunded', '3', 'settle gives back 3');
-select is(pg_temp.bal(), -6, 'the balance is down only the 6 kept');
-select is(public.credits_spent_today('d1000000-0000-0000-0000-000000000001'), 6, 'the daily cap counts the 6 kept, not 0 or 9');
+select is(pg_temp.bal(), -16, 'start holds 16');
+select is(public.settle_credits((select id from r), 10) ->> 'refunded', '6', 'settle gives back 6');
+select is(pg_temp.bal(), -10, 'the balance is down only the 10 kept');
+select is(public.credits_spent_today('d1000000-0000-0000-0000-000000000001'), 10, 'the daily cap counts the 10 kept, not 0 or 16');
 select is(public.settle_credits((select id from r), 3) ->> 'status', 'already_refunded', 'a second settle does nothing');
-select is(pg_temp.bal(), -6, '…and gives nothing back');
+select is(pg_temp.bal(), -10, '…and gives nothing back');
 select is(public.refund_credits((select id from r)) ->> 'status', 'already_refunded', 'nor can it be fully refunded afterwards');
 
 -- ── Edge cases ───────────────────────────────────────────────────────────────────────────────
 create temp table r2 as select pg_temp.spend() as id;
-select is(public.settle_credits((select id from r2), 50) ->> 'kept', '9', 'keeping more than was held keeps the hold');
-select is(pg_temp.bal(), -15, 'nothing comes back');
+select is(public.settle_credits((select id from r2), 50) ->> 'kept', '16', 'keeping more than was held keeps the hold');
+select is(pg_temp.bal(), -26, 'nothing comes back');
 
 create temp table r3 as select pg_temp.spend() as id;
-select is(public.refund_credits((select id from r3)) ->> 'refunded', '9', 'a session that broke off still gets all 9 back');
-select is(public.credits_spent_today('d1000000-0000-0000-0000-000000000001'), 15, 'today: 6 + 9 kept, the refunded one counts 0');
+select is(public.refund_credits((select id from r3)) ->> 'refunded', '16', 'a session that broke off still gets all 16 back');
+select is(public.credits_spent_today('d1000000-0000-0000-0000-000000000001'), 26, 'today: 10 + 16 kept, the refunded one counts 0');
 
 select * from finish();
 rollback;

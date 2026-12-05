@@ -33,6 +33,7 @@ import { scoreSpeaking } from "@/lib/speaking/api";
 import {
   ANSWER_WAIT_SECONDS,
   audioMessage,
+  audioStreamEndMessage,
   bytesToBase64,
   controlMessage,
   LIVE_ANSWERS,
@@ -43,6 +44,8 @@ import {
   type LivePart,
   livePlanStep,
   liveSocketUrl,
+  micGoesToExaminer,
+  SpeechStart,
   LONG_TURN_SECONDS,
   parseServerMessage,
   partAnswers,
@@ -110,7 +113,15 @@ function LiveExaminerScreens({ userId, wsHost, credits, usage, stage, setStage }
   const sessionId = useRef<string>("");
   const partRef = useRef<LivePart>(1);
   const floorRef = useRef<Floor>("examiner");
+  /** Is the microphone being sent to the examiner (an audioStreamEnd is due when it stops)? */
+  const micOpen = useRef(false);
   const part2Step = useRef<"intro" | "prep_over" | null>(null);
+  /**
+   * Which stage each examiner turn belongs to: goToPart moves `partStage` on, and a turn begun before
+   * that (a question still being asked as Part 1 ends) mustn't drive the next part when it completes.
+   */
+  const partStage = useRef(0);
+  const turnStage = useRef<number | null>(null);
   const ending = useRef(false);
   const finished = useRef(false);
   /** False once the page is left: a start still on its way must not open a session in the background. */
@@ -256,16 +267,33 @@ function LiveExaminerScreens({ userId, wsHost, credits, usage, stage, setStage }
     setWaitLeft(null);
   }, []);
   /**
-   * After each question: ANSWER_WAIT_SECONDS to start answering (the examiner's transcription of the
-   * student's words, not the microphone's loudness: background noise isn't an answer). No answer:
-   * the silent recording is dropped and the examiner moves on.
+   * After each question: ANSWER_WAIT_SECONDS to start answering, counted from when the examiner
+   * has finished speaking (not from when its turn arrived: the question may still be playing).
+   * Answering is a voice on the microphone (SpeechStart, above the room's steady noise) or the
+   * examiner's transcription of the student's words, whichever comes first. No answer: the silent
+   * recording is dropped and the examiner moves on.
    */
   const waitForAnswer = useCallback(() => {
     stopWaiting();
-    const until = Date.now() + ANSWER_WAIT_SECONDS * 1000;
+    const speech = new SpeechStart();
+    let until = Date.now() + ANSWER_WAIT_SECONDS * 1000;
     setWaitLeft(ANSWER_WAIT_SECONDS);
     answerWait.current = setInterval(() => {
-      const left = Math.max(0, Math.ceil((until - Date.now()) / 1000));
+      const now = Date.now();
+      const ctx = playCtx.current;
+      if (ctx && playAt.current > ctx.currentTime) {
+        // The question is still being read out: the clock hasn't started (and its echo isn't an answer).
+        until = now + ANSWER_WAIT_SECONDS * 1000;
+        setWaitLeft(ANSWER_WAIT_SECONDS);
+        return;
+      }
+      const a = micLevel.current;
+      if (a) {
+        const buf = new Float32Array(a.fftSize);
+        a.getFloatTimeDomainData(buf);
+        if (speech.feed(levelFromSamples(buf), now)) return stopWaiting();
+      }
+      const left = Math.max(0, Math.ceil((until - now) / 1000));
       setWaitLeft(left);
       if (left > 0) return;
       stopWaiting();
@@ -273,7 +301,7 @@ function LiveExaminerScreens({ userId, wsHost, credits, usage, stage, setStage }
       setFloorBoth("examiner");
       void endAnswer(true);
       send(controlMessage(LIVE_CONTROL.noAnswer));
-    }, 250);
+    }, 100);
   }, [endAnswer, stopWaiting]);
 
   // ── Parts ─────────────────────────────────────────────────────────────────────────────────
@@ -281,6 +309,7 @@ function LiveExaminerScreens({ userId, wsHost, credits, usage, stage, setStage }
     async (next: 2 | 3 | "end") => {
       stopWaiting();
       await endAnswer();
+      partStage.current += 1;
       if (next === "end") {
         ending.current = true;
         streaming.current = false;
@@ -530,6 +559,13 @@ function LiveExaminerScreens({ userId, wsHost, credits, usage, stage, setStage }
     const node = ctx.createScriptProcessor(4096, 1, 1);
     node.onaudioprocess = (e) => {
       if (!streaming.current || ws.current?.readyState !== WebSocket.OPEN) return;
+      const out = playCtx.current;
+      if (!micGoesToExaminer(floorRef.current, !!out && playAt.current > out.currentTime)) {
+        if (micOpen.current) ws.current.send(audioStreamEndMessage());
+        micOpen.current = false;
+        return;
+      }
+      micOpen.current = true;
       const pcm = toPcm16(e.inputBuffer.getChannelData(0), ctx.sampleRate);
       ws.current.send(audioMessage(bytesToBase64(new Uint8Array(pcm.buffer))));
     };
@@ -576,6 +612,7 @@ function LiveExaminerScreens({ userId, wsHost, credits, usage, stage, setStage }
         send(controlMessage(LIVE_CONTROL.part1));
         return;
       }
+      if ((m.audio.length || m.examinerText) && turnStage.current == null) turnStage.current = partStage.current;
       if (m.audio.length) {
         // The examiner starts talking: the student's answer (Parts 1 and 3) is over.
         if (floorRef.current === "student") {
@@ -611,6 +648,10 @@ function LiveExaminerScreens({ userId, wsHost, credits, usage, stage, setStage }
         log.current!.examiner(partRef.current, said);
         examinerTurn.current = "";
         if (turnAudio.current) turnAudio.current.closed = true;
+        const stale = (turnStage.current ?? partStage.current) !== partStage.current;
+        turnStage.current = null;
+        // A turn from before the part changed (or the test began to end): nothing more to do.
+        if (stale) return;
         if (said) lastQuestion.current = said;
         if (ending.current) return void finish("completed");
         const p = partRef.current;

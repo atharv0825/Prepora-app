@@ -198,9 +198,9 @@ test("F2: a 12-minute timer, and a question not answered within 10 s moves on", 
     topicIds.push(data.id);
     return data.id as string;
   };
-  await one({ part: 1, title: `E2E silent hometown ${stamp}`, questions: ["Where is your hometown?", "Do you like it?"], status: "published" });
+  const hometown = await one({ part: 1, title: `E2E silent hometown ${stamp}`, questions: ["Where is your hometown?", "Do you like it?"], status: "published" });
   const card = await one({ part: 2, title: `E2E silent a teacher ${stamp}`, cue_card_points: ["who", "what", "why"], status: "published" });
-  await one({ part: 3, title: `E2E silent education ${stamp}`, parent_topic_id: card, questions: ["What makes a good teacher?"], status: "published" });
+  const education = await one({ part: 3, title: `E2E silent education ${stamp}`, parent_topic_id: card, questions: ["What makes a good teacher?"], status: "published" });
   const u = await student(context, baseURL!, "E2E Live Silent", "platinum");
   const { error: grant } = await db.from("credit_buckets").insert({ user_id: u.id, source: "admin", granted: 100, remaining: 100 });
   if (grant) throw grant;
@@ -241,6 +241,8 @@ test("F2: a 12-minute timer, and a question not answered within 10 s moves on", 
   await page.getByRole("button", { name: "End test" }).click();
   await page.getByRole("dialog").getByRole("button", { name: "End test" }).click();
   await expect(page.getByTestId("live-stopped")).toBeVisible({ timeout: 30_000 });
+  // Out of the way of the next test, which must get its own topics.
+  await db.from("speaking_topics").update({ status: "archived" }).in("id", [hometown, card, education]);
 });
 
 test("F2: Platinum takes a full test with the live examiner, scored at the end", async ({ page, context, baseURL }) => {

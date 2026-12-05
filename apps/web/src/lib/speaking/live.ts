@@ -28,6 +28,33 @@ export const ANSWER_WAIT_SECONDS = 10;
  */
 export const LIVE_PLAN = { part1End: 4 * 60, part3End: LIVE_SESSION_MINUTES * 60 - 30, end: LIVE_SESSION_MINUTES * 60 } as const;
 
+/**
+ * Has the student started to answer? Fed the microphone level (levelFromSamples, 0..1) every
+ * ~100 ms. It learns the room's steady noise (a fan, a hum: the floor follows the quietest levels)
+ * and counts only sound well above it, for at least `holdMs` in total: a voice, not a constant
+ * noise or a click. (The examiner's transcription of the student's words can arrive seconds late,
+ * so it can't be the only sign.)
+ */
+export class SpeechStart {
+  private floor: number | null = null;
+  private loudMs = 0;
+  private last: number | null = null;
+  constructor(private readonly holdMs = 300, private readonly minLevel = 0.06) {}
+  /** True once the student is speaking (and from then on). */
+  heard = false;
+  feed(level: number, now: number): boolean {
+    const dt = this.last == null ? 0 : Math.min(500, Math.max(0, now - this.last));
+    this.last = now;
+    if (this.floor == null) this.floor = level;
+    // The floor drops at once to a quieter level and rises only slowly (speech doesn't lift it).
+    this.floor = level < this.floor ? level : this.floor + (level - this.floor) * 0.02;
+    const loud = level > Math.max(this.minLevel, this.floor * 2 + 0.03);
+    this.loudMs = loud ? this.loudMs + dt : Math.max(0, this.loudMs - dt / 2);
+    if (this.loudMs >= this.holdMs) this.heard = true;
+    return this.heard;
+  }
+}
+
 /** What the 12-minute plan asks for now: nothing, the next part, the closing line, or the stop. */
 export function livePlanStep(elapsedSeconds: number, part: 1 | 2 | 3, endSeconds: number = LIVE_PLAN.end): "none" | "part2" | "close" | "stop" {
   if (elapsedSeconds >= endSeconds) return "stop";
@@ -53,6 +80,17 @@ export function liveSocketUrl(token: string, host: string = LIVE_HOST): string {
 export const setupMessage = (model: string) => JSON.stringify({ setup: { model: `models/${model}` } });
 export const controlMessage = (text: string) => JSON.stringify({ clientContent: { turns: [{ role: "user", parts: [{ text }] }], turnComplete: true } });
 export const audioMessage = (base64: string) => JSON.stringify({ realtimeInput: { audio: { data: base64, mimeType: `audio/pcm;rate=${MIC_RATE}` } } });
+/** The microphone pauses (Gemini flushes what it has); the next audioMessage reopens it. */
+export const audioStreamEndMessage = () => JSON.stringify({ realtimeInput: { audioStreamEnd: true } });
+
+/**
+ * Is the microphone sent to the examiner now? Only while the student has the floor in Parts 1
+ * and 3 and the question has finished playing. Gemini bills every second of audio it hears, so
+ * nothing is sent while the examiner speaks (or its voice echoes back) or waits for its next turn.
+ */
+export function micGoesToExaminer(floor: "examiner" | "student" | "prep" | "long_turn", examinerPlaying: boolean): boolean {
+  return floor === "student" && !examinerPlaying;
+}
 
 export type ServerEvent = {
   setupComplete: boolean;

@@ -3,7 +3,10 @@ import {
   LIVE_CONTROL,
   LIVE_PLAN,
   livePlanStep,
+  SpeechStart,
   audioMessage,
+  audioStreamEndMessage,
+  micGoesToExaminer,
   bytesToBase64,
   controlMessage,
   liveAnswerPath,
@@ -97,6 +100,35 @@ describe("answers for scoring", () => {
   });
 });
 
+describe("SpeechStart: has the student started to answer?", () => {
+  const run = (levels: number[], step = 100) => {
+    const d = new SpeechStart();
+    return levels.map((l, i) => d.feed(l, i * step));
+  };
+
+  it("a voice in a quiet room: yes, after about 300 ms", () => {
+    const out = run([0.01, 0.01, 0.01, 0.3, 0.4, 0.35, 0.3, 0.4]);
+    expect(out.slice(0, 5)).toEqual([false, false, false, false, false]);
+    expect(out.at(-1)).toBe(true);
+  });
+
+  it("a steady noise (a fan, a test tone) is never an answer", () => {
+    expect(run(Array(100).fill(0.25)).some(Boolean)).toBe(false);
+  });
+
+  it("a voice over a steady noise: yes", () => {
+    expect(run([...Array(20).fill(0.1), 0.5, 0.6, 0.5, 0.55, 0.6]).at(-1)).toBe(true);
+  });
+
+  it("a single click: no", () => {
+    expect(run([0.01, 0.01, 0.8, 0.01, 0.01, 0.01, 0.01]).some(Boolean)).toBe(false);
+  });
+
+  it("once heard, stays heard through pauses", () => {
+    expect(run([0.01, 0.4, 0.4, 0.4, 0.4, 0.4, 0.01, 0.01, 0.01]).at(-1)).toBe(true);
+  });
+});
+
 describe("the 12-minute plan", () => {
   it("moves Part 1 on at 4 minutes, closes Part 3 30 s before the end, stops at 12 minutes", () => {
     expect(LIVE_PLAN).toEqual({ part1End: 240, part3End: 690, end: 720 });
@@ -133,5 +165,18 @@ describe("daily tests dialog (M10-F1)", () => {
     expect(resetTimeText("2026-12-01T18:30:00Z", "Asia/Kolkata")).toBe("midnight");
     expect(resetTimeText("2026-12-01T00:00:00Z", "UTC")).toBe("midnight");
     expect(resetTimeText("2026-12-01T05:30:00Z", "UTC")).toBe("5:30 am");
+  });
+});
+
+describe("the microphone goes to the examiner only on the student's turn", () => {
+  it("sends it while the student has the floor and the question has finished playing", () => {
+    expect(micGoesToExaminer("student", false)).toBe(true);
+    expect(micGoesToExaminer("student", true)).toBe(false);
+    expect(micGoesToExaminer("examiner", false)).toBe(false);
+    expect(micGoesToExaminer("prep", false)).toBe(false);
+    expect(micGoesToExaminer("long_turn", false)).toBe(false);
+  });
+  it("tells Gemini when the microphone pauses", () => {
+    expect(JSON.parse(audioStreamEndMessage())).toEqual({ realtimeInput: { audioStreamEnd: true } });
   });
 });

@@ -8,6 +8,7 @@ import type { PlanLimits } from "@prepora/shared/api/credits";
 import { Badge } from "@prepora/ui/components/badge";
 import { buttonVariants } from "@prepora/ui/components/button";
 import { cn } from "@prepora/ui/lib/utils";
+import { SECTION_TESTS } from "@/lib/credits";
 import { routes } from "@/lib/routes";
 import { BuyButton } from "./buy-button";
 
@@ -132,9 +133,8 @@ export function PlanPicker({
                   <span className="font-medium tabular-nums">{p.limits.monthly_credits}</span> AI credits a month
                   {p.limits.welcome_credits > 0 && ` (+${p.limits.welcome_credits} welcome)`}
                 </Feature>
-                <Feature>Up to {p.limits.daily_credit_cap} credits a day</Feature>
-                {p.limits.daily_full_tests > 0 ? (
-                  <Feature>{p.limits.daily_full_tests} new full tests a day in every section</Feature>
+                {SECTION_TESTS[p.id] ? (
+                  <Feature>{SECTION_TESTS[p.id]}</Feature>
                 ) : (
                   <Feature>
                     {p.limits.reading_tests} Reading and {p.limits.listening_tests} Listening tests a month

@@ -3,7 +3,6 @@ import { type LiveVoiceUsage } from "@prepora/shared/api/examiner-live";
 import { type MockWeek } from "@prepora/shared/api/mock-test";
 import { Coins } from "lucide-react";
 import type { CreditBalance } from "@prepora/shared/api/credits";
-import { spendableToday } from "@prepora/shared/api/credits";
 import { Badge } from "@prepora/ui/components/badge";
 import { buttonVariants } from "@prepora/ui/components/button";
 import { cn } from "@prepora/ui/lib/utils";
@@ -27,7 +26,6 @@ import { routes } from "@/lib/routes";
 const cardClass = "cu-card flex flex-col gap-5 rounded-3xl border border-border bg-card/40 p-6 backdrop-blur-md";
 
 export function BalanceCard({ credits }: { credits: CreditBalance }) {
-  const today = spendableToday(credits);
   return (
     <section aria-labelledby="balance-heading" className={cardClass}>
       <div className="flex items-center justify-between gap-3">
@@ -40,14 +38,6 @@ export function BalanceCard({ credits }: { credits: CreditBalance }) {
         <span className="text-h1 tabular-nums">{credits.balance}</span>
         <span className="text-muted-foreground">{credits.balance === 1 ? "credit" : "credits"}</span>
       </p>
-      <Meter
-        label="Used today"
-        used={credits.spent_today}
-        limit={credits.daily_cap}
-        caption={`${credits.spent_today} of ${credits.daily_cap} daily credits used · ${today} left today`}
-        shown={`${today} left`}
-      />
-      <p className="text-sm text-muted-foreground">Resets at midnight UTC.</p>
       <div className="flex flex-wrap gap-2">
         <Link href={routes.topUp} className={buttonVariants({ size: "sm" })}>
           Top up credits

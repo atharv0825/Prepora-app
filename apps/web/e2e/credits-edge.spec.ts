@@ -59,7 +59,7 @@ test.describe("credits-test Edge Function (API)", () => {
   test("spends 4 credits; a failed AI call refunds them; usage is logged", async () => {
     const ok = await callTest(user);
     expect(ok.status).toBe(200);
-    expect(ok.body).toMatchObject({ ok: true, action_key: "writing_t2", credits: 4, balance_after: 14 });
+    expect(ok.body).toMatchObject({ ok: true, action_key: "speaking_p2", credits: 4, balance_after: 14 });
     expect(await balance(user)).toBe(14);
 
     const failed = await callTest(user, { fail: true });
@@ -88,7 +88,7 @@ test.describe("credits-test Edge Function (API)", () => {
     const capped = await callTest(user);
     expect(capped.status).toBe(429);
     expect(capped.body).toMatchObject({
-      error: { code: "daily_cap_reached", details: { action_key: "writing_t2", credits: 4, daily_cap: 8, spent_today: 8 } },
+      error: { code: "daily_cap_reached", details: { action_key: "speaking_p2", credits: 4, daily_cap: 8, spent_today: 8 } },
     });
     expect(await balance(user)).toBe(10);
   });
@@ -145,15 +145,14 @@ test.describe("credits-test in the app", () => {
 
     await chip(page).click();
     await expect(page.getByRole("region", { name: "History" }).getByRole("listitem")).toHaveText([
-      /Writing Task 2 scored.*−4/,
-      /Refund: Writing Task 2 scored.*\+4/,
-      /Writing Task 2 scored.*−4/,
-      /Writing Task 2 scored.*−4/,
+      /Speaking Part 2 scored.*−4/,
+      /Refund: Speaking Part 2 scored.*\+4/,
+      /Speaking Part 2 scored.*−4/,
+      /Speaking Part 2 scored.*−4/,
       /Monthly credits added.*\+8/,
       /Welcome credits added.*\+10/,
     ]);
-    await expect(
-      page.getByRole("region", { name: "Balance" }).getByRole("meter", { name: "Used today" }),
-    ).toHaveAttribute("aria-valuetext", "8 of 8 daily credits used · 0 left today");
+    // The daily cap isn't shown to students (Speaking only, no meter).
+    await expect(page.getByRole("region", { name: "Balance" }).getByRole("meter")).toHaveCount(0);
   });
 });

@@ -106,7 +106,12 @@ describe("checkCost (M3-F2)", () => {
   });
 
   it("exactly reaching the cap or the balance is allowed", () => {
-    expect(checkCost({ ...balance, spent_today: 0, daily_cap: 10 }, 10)).toEqual({ ok: true, balanceAfter: 0 });
+    expect(checkCost({ ...balance, spent_today: 0, daily_cap: 10 }, 10, "speaking_p1")).toEqual({ ok: true, balanceAfter: 0 });
+  });
+
+  it("the cap covers Speaking only", () => {
+    expect(checkCost(balance, 5, "writing_t2")).toEqual({ ok: true, balanceAfter: 5 });
+    expect(checkCost(balance, 5, "premium_voice_extra")).toMatchObject({ ok: false, code: "daily_cap_reached" });
   });
 });
 

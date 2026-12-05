@@ -35,7 +35,7 @@ export function CreditsTestRunner() {
   return (
     <div className="flex flex-wrap gap-3">
       <CostConfirm
-        actionKey="writing_t2"
+        actionKey="speaking_p2"
         description="Credits test (Writing Task 2 price)"
         confirmLabel="Run test"
         onConfirm={() => void start(false)}
@@ -43,7 +43,7 @@ export function CreditsTestRunner() {
         disabled={busy}
       />
       <CostConfirm
-        actionKey="writing_t2"
+        actionKey="speaking_p2"
         description="Credits test that fails, so the credits come back"
         confirmLabel="Run failing test"
         onConfirm={() => void start(true)}

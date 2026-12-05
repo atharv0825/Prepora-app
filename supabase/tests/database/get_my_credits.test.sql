@@ -11,7 +11,7 @@ insert into public.profiles (id, plan) values
 on conflict (id) do update set plan = excluded.plan;
 
 -- Activity for "me": a spend, a refunded spend, one reading test, an expired and an empty bucket.
-select public.spend_credits('e1000000-0000-0000-0000-000000000001', 'writing_t2');
+select public.spend_credits('e1000000-0000-0000-0000-000000000001', 'speaking_p2'); -- counts toward the (Speaking) daily cap
 select public.refund_credits((public.spend_credits('e1000000-0000-0000-0000-000000000001', 'speaking_p2') ->> 'reservation_id')::uuid);
 select public.use_allowance('e1000000-0000-0000-0000-000000000001', 'reading_tests');
 insert into public.credit_buckets (user_id, source, granted, remaining, expires_at) values

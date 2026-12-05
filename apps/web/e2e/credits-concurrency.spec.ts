@@ -71,7 +71,7 @@ test.describe("credits under concurrency", () => {
   test("parallel spends respect the daily cap", async () => {
     // Free: 18 credits but a daily cap of 8. 8 / 4 = exactly 2 spends today.
     const user = await newUser("free");
-    const results = await spendMany(user.id, "writing_t2");
+    const results = await spendMany(user.id, "speaking_p2");
 
     expect(results.filter((r) => r.ok)).toHaveLength(2);
     expect(results.filter((r) => !r.ok && r.code === "daily_cap_reached")).toHaveLength(PARALLEL - 2);

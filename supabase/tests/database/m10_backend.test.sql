@@ -1,6 +1,6 @@
 -- M10-B1 daily full tests, M10-B4 mock tests. Run: supabase test db
 begin;
-select plan(30);
+select plan(23);
 
 insert into auth.users (id, email) values
   ('10c00000-0000-0000-0000-000000000001', 'gold@prepora.test'),
@@ -39,21 +39,16 @@ create function pg_temp.speak(p_session uuid, p_topic uuid) returns void languag
   values (p_session, '10c00000-0000-0000-0000-000000000001', p_topic, 2, 'Words.', '{"fc": 6, "lr": 6, "gra": 6, "pron": 6}', 6);
 $$;
 
--- ── Reading / Listening: Gold 2 new tests a day ─────────────────────────────────────────────
-select is((pg_temp.read('10c00000-0000-0000-0000-000000000001', '10a10000-0000-0000-0000-000000000001') -> 'daily_tests' ->> 'used'), '1',
-  'Gold: the first new Reading test counts (1 of 2)');
-select is((pg_temp.read('10c00000-0000-0000-0000-000000000001', '10a10000-0000-0000-0000-000000000001') -> 'daily_tests' ->> 'used'), '1',
-  'repeating a test already done is free');
-select is((pg_temp.read('10c00000-0000-0000-0000-000000000001', '10a10000-0000-0000-0000-000000000002') ->> 'ok'), 'true',
-  'second new test: allowed');
-select is((pg_temp.read('10c00000-0000-0000-0000-000000000001', '10a10000-0000-0000-0000-000000000003') ->> 'code'), 'daily_tests_reached',
-  'third new test today: daily_tests_reached');
-select is((select count(*) from public.test_attempts where user_id = '10c00000-0000-0000-0000-000000000001'), 3::bigint,
-  'the refused test is not saved');
-select is((pg_temp.read('10c00000-0000-0000-0000-000000000001', '10a10000-0000-0000-0000-000000000002') ->> 'ok'), 'true',
-  'a repeat still works at the limit');
+-- ── Reading / Listening: no daily limit (2026-12: daily limits are for Speaking only) ───────
+select is((select count(*) from generate_series(1, 5) g
+           where (pg_temp.read('10c00000-0000-0000-0000-000000000001', ('10a10000-0000-0000-0000-00000000000' || g)::uuid) ->> 'ok')::boolean),
+  5::bigint, 'Gold: five new Reading tests in a day, no daily limit');
+select is((pg_temp.read('10c00000-0000-0000-0000-000000000001', '10a10000-0000-0000-0000-000000000006') -> 'daily_tests' ->> 'limit'), '0',
+  'Reading has no daily limit');
+select is((select count(*) from public.test_attempts where user_id = '10c00000-0000-0000-0000-000000000001'), 6::bigint,
+  'every test is saved');
 select is((public.record_test_attempt('10c00000-0000-0000-0000-000000000001', 'listening', '10a10000-0000-0000-0000-000000000009',
-  '{}'::jsonb, 30, 7) ->> 'ok'), 'true', 'Listening has its own count');
+  '{}'::jsonb, 30, 7) ->> 'ok'), 'true', 'Listening too');
 select is((select count(*) from public.usage_allowance where user_id = '10c00000-0000-0000-0000-000000000001'), 0::bigint,
   'paid plans don''t touch the monthly allowance');
 
@@ -65,33 +60,20 @@ select is((pg_temp.read('10c00000-0000-0000-0000-000000000002', '10a10000-0000-0
 select is((pg_temp.read('10c00000-0000-0000-0000-000000000002', '10a10000-0000-0000-0000-000000000003') ->> 'code'), 'allowance_exceeded',
   'Free''s third test this month: allowance_exceeded');
 
--- Platinum: 4.
-select is((select count(*) from generate_series(1, 4) g
+-- Platinum: no limit either.
+select is((select count(*) from generate_series(1, 5) g
            where (pg_temp.read('10c00000-0000-0000-0000-000000000003', ('10a20000-0000-0000-0000-00000000000' || g)::uuid) ->> 'ok')::boolean),
-  4::bigint, 'Platinum: 4 new Reading tests');
-select is((pg_temp.read('10c00000-0000-0000-0000-000000000003', '10a20000-0000-0000-0000-000000000005') ->> 'code'), 'daily_tests_reached',
-  'Platinum''s 5th: refused');
+  5::bigint, 'Platinum: five new Reading tests in a day');
 
--- The day is the student's: yesterday's count doesn't stop today.
-update public.daily_test_usage set day = day - 1 where user_id = '10c00000-0000-0000-0000-000000000001' and module = 'reading';
-select is((pg_temp.read('10c00000-0000-0000-0000-000000000001', '10a10000-0000-0000-0000-000000000003') ->> 'ok'), 'true',
-  'a new local day starts at 0');
-select is((select day from public.daily_test_usage where user_id = '10c00000-0000-0000-0000-000000000001' and module = 'reading' and used = 1 order by day desc limit 1),
-  (now() at time zone 'Asia/Kolkata')::date, 'counted on the student''s local date (Asia/Kolkata)');
-
--- ── Writing: N new Task 1s and N new Task 2s ────────────────────────────────────────────────
+-- ── Writing: no daily limit ─────────────────────────────────────────────────────────────────
 select pg_temp.essay('10c00000-0000-0000-0000-000000000001', '10d00000-0000-0000-0000-000000000002');
 select pg_temp.essay('10c00000-0000-0000-0000-000000000001', '10d00000-0000-0000-0000-000000000003');
-select throws_ok($$ select pg_temp.essay('10c00000-0000-0000-0000-000000000001', '10d00000-0000-0000-0000-000000000004') $$,
-  'PT429', 'daily_tests_reached', 'a third new Task 2 today is refused');
+select lives_ok($$ select pg_temp.essay('10c00000-0000-0000-0000-000000000001', '10d00000-0000-0000-0000-000000000004') $$,
+  'a third new Task 2 today is fine');
 select lives_ok($$ select pg_temp.essay('10c00000-0000-0000-0000-000000000001', '10d00000-0000-0000-0000-000000000001') $$,
-  'Task 1 has its own count');
-select lives_ok($$ select pg_temp.essay('10c00000-0000-0000-0000-000000000001', '10d00000-0000-0000-0000-000000000002') $$,
-  'rewriting a task already done is free');
-select is(public.use_daily_test('10c00000-0000-0000-0000-000000000001', 'writing', 2::smallint, '10d00000-0000-0000-0000-000000000004', true) ->> 'code',
-  'daily_tests_reached', 'the dry check sees the limit');
-select is(public.use_daily_test('10c00000-0000-0000-0000-000000000001', 'writing', 1::smallint, gen_random_uuid(), true) ->> 'used',
-  '1', 'and counts nothing');
+  'Task 1 too');
+select is(public.use_daily_test('10c00000-0000-0000-0000-000000000001', 'writing', 2::smallint, gen_random_uuid(), true) ->> 'ok',
+  'true', 'the dry check finds no Writing limit');
 
 -- ── Speaking: per part ──────────────────────────────────────────────────────────────────────
 select pg_temp.speak('10f00000-0000-0000-0000-000000000001', '10e00000-0000-0000-0000-000000000001');
@@ -105,7 +87,9 @@ select throws_ok($$ select public.use_daily_test('10c00000-0000-0000-0000-000000
 set local role authenticated;
 select pg_temp.sign_in('10c00000-0000-0000-0000-000000000001');
 select is((select jsonb_agg(m -> 'used' order by o) from jsonb_array_elements(public.get_my_daily_tests() -> 'modules') with ordinality as x(m, o)),
-  '[1, 1, 2, 2]'::jsonb, 'today per section: Reading 1, Listening 1, Writing 2 (busiest task), Speaking 2');
+  '[0, 0, 0, 2]'::jsonb, 'today per section: only Speaking is counted (2 Part 2 cards)');
+select is((select jsonb_agg((m ->> 'limit')::int order by o) from jsonb_array_elements(public.get_my_daily_tests() -> 'modules') with ordinality as x(m, o)),
+  '[0, 0, 0, 2]'::jsonb, 'the daily limit is for Speaking only (Gold 2)');
 select is(public.get_my_daily_tests() ->> 'timezone', 'Asia/Kolkata', 'in the student''s time zone');
 select throws_ok($$ select public.use_daily_test('10c00000-0000-0000-0000-000000000001', 'reading', 0::smallint, null) $$,
   '42501', null, 'students can''t count tests themselves');

@@ -35,7 +35,7 @@ test.describe("credits UI (signed in)", () => {
 
     const balance = page.getByRole("region", { name: "Balance" });
     await expect(balance).toContainText("18");
-    await expect(balance.getByRole("meter", { name: "Used today" })).toHaveAttribute("aria-valuetext", "0 of 8 daily credits used · 8 left today");
+    await expect(balance.getByRole("meter")).toHaveCount(0);
 
     const buckets = page.getByRole("region", { name: "Your credits" }).getByRole("listitem");
     await expect(buckets).toHaveCount(2);
@@ -72,10 +72,6 @@ test.describe("credits UI (signed in)", () => {
 
     await page.goto("/app/credits");
     await expect(chip(page)).toHaveText("14");
-    await expect(page.getByRole("region", { name: "Balance" }).getByRole("meter", { name: "Used today" })).toHaveAttribute(
-      "aria-valuetext",
-      "4 of 8 daily credits used · 4 left today",
-    );
     // Monthly expires first, so the 4 credits came from it.
     await expect(page.getByRole("region", { name: "Your credits" }).getByRole("listitem").nth(0)).toContainText("4 of 8");
     await expect(page.getByRole("meter", { name: "Reading tests" })).toHaveAttribute("aria-valuetext", "1 of 2 used");

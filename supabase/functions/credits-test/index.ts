@@ -15,7 +15,7 @@ const Input = z.object({ fail: z.boolean().optional() });
 
 export type CreditsTestResponse = {
   ok: true;
-  action_key: "writing_t2";
+  action_key: "speaking_p2";
   credits: number;
   balance_after: number;
   reservation_id: string;
@@ -35,13 +35,13 @@ Deno.serve(
       if (!testFunctionEnabled(Deno.env.get("APP_ENV"))) throw errors.notFound();
 
       try {
-        const out = await withCredits(ctx, "writing_t2", async () => {
+        const out = await withCredits(ctx, "speaking_p2", async () => {
           if (ctx.input.fail) throw new AiCallError("dummy AI call failed (requested)", { model: DUMMY_MODEL });
           return { result: null, usage: { model: DUMMY_MODEL } };
         });
         return {
           ok: true,
-          action_key: "writing_t2",
+          action_key: "speaking_p2",
           credits: out.credits,
           balance_after: out.balanceAfter,
           reservation_id: out.reservationId,

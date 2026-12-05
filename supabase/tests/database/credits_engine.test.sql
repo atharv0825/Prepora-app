@@ -56,9 +56,10 @@ select ok(exists (select 1 from cron.job where jobname = 'prepora-credit-mainten
 
 -- ── M3-B1: spend ────────────────────────────────────────────────────────────────────────────
 create temp table r (name text primary key, res jsonb);
-insert into r values ('w2', public.spend_credits('d0000000-0000-0000-0000-000000000001', 'writing_t2', 'e0000000-0000-0000-0000-000000000001'));
+-- (Speaking: the daily credit cap only counts Speaking since 2026-12.)
+insert into r values ('w2', public.spend_credits('d0000000-0000-0000-0000-000000000001', 'speaking_p2', 'e0000000-0000-0000-0000-000000000001'));
 select is((select res - 'reservation_id' from r where name = 'w2'),
-  '{"ok": true, "action_key": "writing_t2", "credits": 4, "balance_after": 14, "spent_today": 4}'::jsonb,
+  '{"ok": true, "action_key": "speaking_p2", "credits": 4, "balance_after": 14, "spent_today": 4}'::jsonb,
   'spend: 4 credits, 14 left, 4 spent today');
 select ok((select (res ->> 'reservation_id')::uuid is not null from r where name = 'w2'), 'spend returns a reservation id');
 select results_eq(
@@ -68,13 +69,13 @@ select results_eq(
 select results_eq(
   $$ select delta, reason::text, action_key, ref_id from public.credit_ledger
      where reservation_id = (select (res ->> 'reservation_id')::uuid from r where name = 'w2') $$,
-  $$ values (-4, 'spend', 'writing_t2', 'e0000000-0000-0000-0000-000000000001'::uuid) $$,
+  $$ values (-4, 'spend', 'speaking_p2', 'e0000000-0000-0000-0000-000000000001'::uuid) $$,
   'the ledger records the spend with action, ref and reservation');
 
 insert into r values ('s2', public.spend_credits('d0000000-0000-0000-0000-000000000001', 'speaking_p2'));
 select is((select res ->> 'spent_today' from r where name = 's2'), '8', 'second spend reaches the Free cap (8)');
-select is(public.spend_credits('d0000000-0000-0000-0000-000000000001', 'writing_t1'),
-  '{"ok": false, "code": "daily_cap_reached", "action_key": "writing_t1", "credits": 4, "daily_cap": 8, "spent_today": 8}'::jsonb,
+select is(public.spend_credits('d0000000-0000-0000-0000-000000000001', 'speaking_p2'),
+  '{"ok": false, "code": "daily_cap_reached", "action_key": "speaking_p2", "credits": 4, "daily_cap": 8, "spent_today": 8}'::jsonb,
   'third spend today: daily_cap_reached (balance 10 is fine)');
 select is(pg_temp.bal('d0000000-0000-0000-0000-000000000001'), 10, 'a refused spend takes nothing');
 

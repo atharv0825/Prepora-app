@@ -1,6 +1,6 @@
 -- M10: the live voice examiner charged by time (20261221090000_live_voice_by_time.sql, 2 credits per
 -- block since 20261230090000_live_voice_two_credits_per_block.sql, 4 + 4 since
--- 20270104090000_live_voice_four_credits_per_block.sql):
+-- 20270104100000_live_voice_four_credits_per_block.sql):
 -- live_voice_credits, settle_credits (partial refund) and the daily cap counting what was kept.
 begin;
 select plan(16);

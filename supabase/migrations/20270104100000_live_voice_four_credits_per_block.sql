@@ -1,4 +1,5 @@
--- Live voice examiner: 4 credits + 4 per started 3 minutes (was 2 + 2), so the included minutes
+-- Follows 20270104090000_live_voice_three_credits_per_block.sql (3 + 3, already on develop).
+-- Live voice examiner: 4 credits + 4 per started 3 minutes (was 3 + 3, before that 2 + 2), so the included minutes
 -- earn more than Gemini Live's worst-case cost too (2026-12 margin review: ~₹2.04–2.90 a minute
 -- worst case against ~₹2.99 a minute at a Platinum credit's ~₹2.24, plus the start). Extra minutes
 -- stay at twice the usual rate: 8 + 8 per started 3 minutes.

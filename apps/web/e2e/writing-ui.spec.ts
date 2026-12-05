@@ -103,13 +103,12 @@ async function typeAnswer(page: Page, text: string) {
   await box.fill(text);
 }
 
-test("F1: dashboard → task list by test type; costs shown", async ({ page, context, baseURL }) => {
+test("F1: dashboard → task list by test type", async ({ page, context, baseURL }) => {
   await student(context, baseURL!, "Wren Writer");
   await page.goto("/app");
   await page.getByRole("region", { name: "Practise" }).getByRole("link", { name: /Writing/ }).click();
   await expect(page).toHaveURL(/\/app\/writing$/);
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("Writing");
-  await expect(page.getByText(/Scoring costs 4 credits/)).toBeVisible();
 
   await expect(page.getByRole("region", { name: "Your Writing", exact: true })).toContainText("No scored answers yet");
 

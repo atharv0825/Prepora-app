@@ -25,17 +25,15 @@ export default async function SpeakingPartPage({ params }: PageProps<"/app/speak
   if (!account) return null; // the layout redirects first
   const supabase = await createClient();
 
-  const [{ data: topics }, { data: responses }, { data: costs }] = await Promise.all([
+  const [{ data: topics }, { data: responses }] = await Promise.all([
     supabase.from("speaking_topics").select("id, part, title, parent_topic_id").eq("status", "published").order("published_at", { ascending: false }),
     supabase.from("speaking_responses").select("topic_id, band").order("created_at", { ascending: false }).limit(200),
-    supabase.from("credit_costs").select("action_key, credits").in("action_key", ["speaking_p1", "speaking_p2", "speaking_p3"]),
   ]);
   const all = topics ?? [];
   const items = all.filter((t) => t.part === part);
   const discussionOf = new Map(all.filter((t) => t.part === 3 && t.parent_topic_id).map((t) => [t.parent_topic_id!, t.id]));
   const best = new Map<string, number>();
   for (const r of responses ?? []) best.set(r.topic_id, Math.max(best.get(r.topic_id) ?? 0, Number(r.band)));
-  const cost = (k: string) => costs?.find((c) => c.action_key === k)?.credits;
   const noun: [string, string] = part === 1 ? ["Part 1 topic", "Part 1 topics"] : ["cue card", "cue cards"];
 
   return (
@@ -57,7 +55,7 @@ export default async function SpeakingPartPage({ params }: PageProps<"/app/speak
           />
         }
       >
-        <p>{speakingPartNote(part, cost)}</p>
+        <p>{speakingPartNote(part)}</p>
       </PracticeHeader>
 
       <section aria-label={part === 1 ? "Part 1 questions" : "Cue cards"}>

@@ -11,10 +11,7 @@ import {
   type ExaminerLiveStopResponse,
   LIVE_MIN_START_SECONDS,
   LIVE_SESSION_MINUTES,
-  LIVE_VOICE_BASE_CREDITS,
-  LIVE_VOICE_BLOCK_MINUTES,
-  LIVE_VOICE_CREDITS_PER_BLOCK,
-  LIVE_VOICE_EXTRA_MULTIPLIER,
+  LIVE_TYPICAL_TEST_MINUTES,
   liveSecondsLeft,
   type LiveVoiceUsage,
   liveVoiceCredits,
@@ -29,6 +26,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@prepora/ui/components/dialog";
+import { CreditTag } from "@/components/credits/credit-tag";
 import { useCredits } from "@/components/credits/credits-provider";
 import { speakingSessionPath } from "@/lib/routes";
 import { scoreSpeaking } from "@/lib/speaking/api";
@@ -667,7 +665,6 @@ function LiveExaminerScreens({ userId, wsHost, credits, usage, stage, setStage }
     const outOfMinutes = left != null && left < LIVE_MIN_START_SECONDS;
     // Out of included minutes: extra minutes paid with credits, unless they're turned off.
     const extraMode = outOfMinutes && usage?.extra_available === true;
-    const m = extraMode ? LIVE_VOICE_EXTRA_MULTIPLIER : 1;
     const resets = usage ? new Date(usage.resets_at).toLocaleDateString("en-GB", { day: "numeric", month: "long" }) : "";
     return (
       <LiveHero testId="live-intro">
@@ -679,13 +676,9 @@ function LiveExaminerScreens({ userId, wsHost, credits, usage, stage, setStage }
           <div className="flex flex-col items-center gap-2">
             <Button size="lg" onClick={() => void startTest()} disabled={asking || (outOfMinutes && !extraMode)}>
               <Mic /> {asking ? "Allow the microphone…" : "Start the test"}
+              {/* About a full test: the voice examiner by time plus scoring. */}
+              {!asking && <CreditTag credits={liveVoiceCredits(LIVE_TYPICAL_TEST_MINUTES * 60, extraMode) + (credits ?? 0)} approx />}
             </Button>
-            <span className="text-sm text-muted-foreground">
-              {extraMode ? "Extra minutes: " : ""}
-              {LIVE_VOICE_BASE_CREDITS * m} credits + {LIVE_VOICE_CREDITS_PER_BLOCK * m} per {LIVE_VOICE_BLOCK_MINUTES} minutes (about {liveVoiceCredits(12 * 60, extraMode)} for a full
-              test)
-              {credits ? `, plus ${credits} to score it` : ""}
-            </span>
             {usage && (
               <span
                 className={cn("text-sm", outOfMinutes ? "font-medium text-foreground" : "text-muted-foreground")}
@@ -694,7 +687,7 @@ function LiveExaminerScreens({ userId, wsHost, credits, usage, stage, setStage }
                 data-extra={extraMode || undefined}
               >
                 {extraMode
-                  ? `You've used this month's ${usage.limit_minutes} included live minutes (they come back on ${resets}). You can keep practising with extra minutes, paid with your credits.`
+                  ? `You've used this month's ${usage.limit_minutes} included live minutes (they come back on ${resets}). You can keep practising with extra minutes, paid with your credits at twice the usual rate.`
                   : outOfMinutes
                   ? `You've used this month's ${usage.limit_minutes} live minutes. They come back on ${resets}.`
                   : `${Math.floor(left! / 60)} of ${usage.limit_minutes} live minutes left this month${

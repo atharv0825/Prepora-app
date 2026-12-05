@@ -148,15 +148,15 @@ test("Razorpay monthly, paid once (no autopay): an order gives a month that does
     payment: { id: ref("pay", name), order_id: ref("order", name), amount: 29900, currency: "INR" },
   });
 
-  await razorpay("order.paid", order("M1"));
+  await razorpay("order.paid", order("O1"));
   expect(await plan(u)).toBe("gold");
   expect(await credits(u, "monthly")).toBe(100);
-  const first = await sub(ref("order", "M1"));
+  const first = await sub(ref("order", "O1"));
   expect(first?.status).toBe("active");
   expect(first?.cancel_at_period_end).toBe(true);
 
-  await razorpay("order.paid", order("M2"));
-  const longer = await sub(ref("order", "M1"));
+  await razorpay("order.paid", order("O2"));
+  const longer = await sub(ref("order", "O1"));
   expect(Date.parse(longer!.current_period_end) - Date.parse(first!.current_period_end)).toBeGreaterThan(27 * DAY * 1000);
   expect(await credits(u, "monthly")).toBe(200);
 });

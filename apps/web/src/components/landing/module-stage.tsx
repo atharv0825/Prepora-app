@@ -15,6 +15,7 @@ const modules = [
       "A live AI voice examiner that follows up, on Platinum",
     ],
     Preview: SpeakingPreview,
+    video: "/videos/module-speaking.mp4",
     demoMs: 10_000, // when its demo has finished (scores shown)
   },
   {
@@ -26,6 +27,7 @@ const modules = [
       "Photos of handwritten pages, corrections and model answers on Platinum",
     ],
     Preview: WritingPreview,
+    video: "/videos/module-writing.mp4",
     demoMs: 9_000,
   },
   {
@@ -37,6 +39,7 @@ const modules = [
       "Marked the moment you finish, with your band",
     ],
     Preview: ReadingPreview,
+    video: "/videos/module-reading.mp4",
     demoMs: 7_500,
   },
   {
@@ -48,11 +51,52 @@ const modules = [
       "Marked instantly, with your band",
     ],
     Preview: ListeningPreview,
+    video: "/videos/module-listening.mp4",
     demoMs: 8_800,
   },
 ];
 
 const N = modules.length;
+
+/**
+ * A module's background film: muted, looping, faded into the page at the edges. Plays only while
+ * its module is on (and loads only then); hidden for reduced motion.
+ */
+function StageVideo({ src, on }: { src: string; on: boolean }) {
+  const ref = useRef<HTMLVideoElement>(null);
+  const [seen, setSeen] = useState(on);
+  if (on && !seen) setSeen(true); // load from the first time it comes on
+
+  useEffect(() => {
+    const v = ref.current;
+    if (!v) return;
+    if (on) {
+      v.currentTime = 0;
+      v.play().catch(() => {});
+      return;
+    }
+    const id = window.setTimeout(() => v.pause(), 1000); // after the fade out
+    return () => window.clearTimeout(id);
+  }, [on]);
+
+  // Not on the page at all before its first turn: an empty <video> never loads, and tools that
+  // wait for media (axe, for one) would wait on it.
+  if (!seen) return null;
+  return (
+    <video
+      ref={ref}
+      muted
+      loop
+      playsInline
+      preload="auto"
+      src={src}
+      className={cn(
+        "absolute inset-0 size-full object-cover transition-opacity duration-1000 motion-reduce:hidden",
+        on ? "opacity-50" : "opacity-0",
+      )}
+    />
+  );
+}
 /** How long a finished demo stays before the next module comes in. */
 const HOLD_MS = 3_000;
 const TICK = 100;
@@ -67,6 +111,8 @@ const TICK = 100;
 export function ModuleStage() {
   const root = useRef<HTMLDivElement>(null);
   const [index, setIndex] = useState(0);
+  // The films load only once the section is near the screen (not with the page).
+  const [near, setNear] = useState(false);
   const elapsed = useRef(0);
   const touchX = useRef<number | null>(null);
 
@@ -74,6 +120,20 @@ export function ModuleStage() {
     elapsed.current = 0;
     setIndex((i) => (i + step + N) % N);
   };
+
+  useEffect(() => {
+    const io = new IntersectionObserver(
+      ([e]) => {
+        if (e?.isIntersecting) {
+          setNear(true);
+          io.disconnect();
+        }
+      },
+      { rootMargin: "200px 0px" },
+    );
+    if (root.current) io.observe(root.current);
+    return () => io.disconnect();
+  }, []);
 
   useEffect(() => {
     if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
@@ -105,7 +165,7 @@ export function ModuleStage() {
       role="region"
       aria-roledescription="carousel"
       aria-label="Modules"
-      className="group relative mt-14"
+      className="group relative isolate mt-14"
       onTouchStart={(e) => {
         touchX.current = e.touches[0]?.clientX ?? null;
       }}
@@ -117,6 +177,20 @@ export function ModuleStage() {
         go(end < start ? 1 : -1);
       }}
     >
+      {/* The current module's film behind the stage, fading out at every edge. */}
+      <div
+        aria-hidden
+        className="pointer-events-none absolute -inset-x-6 -inset-y-12 -z-10 sm:-inset-x-16"
+        style={{
+          maskImage: "radial-gradient(ellipse 50% 50% at center, black 50%, transparent 100%)",
+          WebkitMaskImage: "radial-gradient(ellipse 50% 50% at center, black 50%, transparent 100%)",
+        }}
+      >
+        {modules.map((m, i) => (
+          <StageVideo key={m.title} src={m.video} on={near && i === index} />
+        ))}
+      </div>
+
       {/* All four in one grid cell: the tallest sets the height, only the current one shows. */}
       <div className="grid">
         {modules.map(({ title, body, points, Preview }, i) => {

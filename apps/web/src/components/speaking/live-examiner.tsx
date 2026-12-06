@@ -71,6 +71,11 @@ import { invokeFunction } from "@/lib/supabase/functions";
 import { LiveOrb } from "./live-orb";
 import { MicCheck } from "./mic-check";
 
+/** Shown under "Start the test" and in the popup before starting. */
+const COST_NOTE = "The voice examiner costs more than other practice. Start it when you're ready for the whole test.";
+/** localStorage: the student ticked "Don't show this again". */
+const COST_NOTE_KEY = "prepora.live-cost-note.hidden";
+
 type Stage = "intro" | "mic" | "connecting" | "live" | "saving" | "scoring" | "stopped" | "error";
 /** Within the live test: who has the floor. */
 type Floor = "examiner" | "student" | "prep" | "long_turn";
@@ -779,6 +784,26 @@ function LiveExaminerScreens({ userId, wsHost, credits, usage, stage, setStage }
   /** "Start the test": ask the browser for the microphone (it only prompts if not allowed yet), then connect. */
   const [asking, setAsking] = useState(false);
   const [micIssue, setMicIssue] = useState<MicProblem>("other");
+  // "The voice examiner costs more" before starting, unless the student chose not to see it again.
+  const [costAsk, setCostAsk] = useState(false);
+  const [costHide, setCostHide] = useState(false);
+  function onStart() {
+    let hidden = false;
+    try {
+      hidden = localStorage.getItem(COST_NOTE_KEY) === "1";
+    } catch {}
+    if (hidden) void startTest();
+    else setCostAsk(true);
+  }
+  function confirmStart() {
+    if (costHide) {
+      try {
+        localStorage.setItem(COST_NOTE_KEY, "1");
+      } catch {}
+    }
+    setCostAsk(false);
+    void startTest();
+  }
   async function startTest() {
     if (!window.isSecureContext || !navigator.mediaDevices?.getUserMedia) {
       setMicIssue(window.isSecureContext ? "unsupported" : "insecure");
@@ -868,7 +893,7 @@ function LiveExaminerScreens({ userId, wsHost, credits, usage, stage, setStage }
             </p>
           </div>
           <div className="flex flex-col items-center gap-2">
-            <Button size="lg" onClick={() => void startTest()} disabled={asking || (outOfMinutes && !extraMode)}>
+            <Button size="lg" onClick={onStart} disabled={asking || (outOfMinutes && !extraMode)}>
               <Mic /> {asking ? "Allow the microphone…" : "Start the test"}
               {/* About a full test: the voice examiner by time plus scoring. */}
               {!asking && <CreditTag credits={liveVoiceCredits(LIVE_TYPICAL_TEST_MINUTES * 60, extraMode) + (credits ?? 0)} approx />}
@@ -890,10 +915,26 @@ function LiveExaminerScreens({ userId, wsHost, credits, usage, stage, setStage }
               </span>
             )}
             <p className="text-xs font-medium text-destructive" data-testid="live-cost-note">
-              The voice examiner costs more than other practice. Start it when you&apos;re ready for the whole test.
+              {COST_NOTE}
             </p>
           </div>
         </div>
+        <Dialog open={costAsk} onOpenChange={setCostAsk}>
+          <DialogContent data-testid="live-cost-dialog">
+            <DialogHeader>
+              <DialogTitle>Start the voice examiner?</DialogTitle>
+              <DialogDescription className="font-medium text-destructive">{COST_NOTE}</DialogDescription>
+            </DialogHeader>
+            <label className="flex items-center gap-2 text-sm">
+              <input type="checkbox" checked={costHide} onChange={(e) => setCostHide(e.target.checked)} className="size-4 accent-primary" />
+              Don&apos;t show this again
+            </label>
+            <DialogFooter>
+              <DialogClose render={<Button variant="outline" />}>Not now</DialogClose>
+              <Button onClick={confirmStart}>Start now</Button>
+            </DialogFooter>
+          </DialogContent>
+        </Dialog>
       </LiveHero>
     );
   }

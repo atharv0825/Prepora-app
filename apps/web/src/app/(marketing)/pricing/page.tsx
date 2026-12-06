@@ -74,10 +74,11 @@ export default async function PricingPage() {
 
   return (
     <div className="relative overflow-hidden">
-      {/* Soft drifting glows behind the top of the page. */}
-      <div aria-hidden className="pointer-events-none absolute inset-x-0 top-0 h-[36rem]">
-        <span className="absolute -top-24 left-[8%] size-96 animate-drift rounded-full bg-brand-primary/20 blur-3xl" />
-        <span className="absolute top-10 right-[6%] size-80 animate-drift rounded-full bg-brand-primary/10 blur-3xl [animation-delay:-3s]" />
+      {/* Soft drifting glows behind the heading. They start well below the header: under the
+          logo they'd lower its contrast (a11y check). */}
+      <div aria-hidden className="pointer-events-none absolute inset-x-0 top-0 h-[44rem]">
+        <span className="absolute top-48 left-[6%] size-96 animate-drift rounded-full bg-brand-primary/20 blur-3xl" />
+        <span className="absolute top-64 right-[4%] size-80 animate-drift rounded-full bg-brand-primary/10 blur-3xl [animation-delay:-3s]" />
       </div>
 
       <div className="container-page relative flex flex-col gap-20 pt-28 pb-16 sm:pt-36 sm:pb-24">

@@ -145,11 +145,11 @@ test.describe("M10-I1 daily full tests (API)", () => {
     expect(await balance(plat)).toBe(before - 20);
 
     const ids = { session_id: id, reservation_id: start.body.reservation_id };
-    // Under 3 minutes: 4 + 4 × 1 block = 8 credits kept, 12 back.
+    // Stopped within seconds: charged by the time used, 1 credit kept, 19 back.
     const stop = await call("examiner-live", plat, { action: "stop", ...ids, reason: "student_ended" });
     expect(stop.status, JSON.stringify(stop.body)).toBe(200);
-    expect(stop.body).toMatchObject({ refunded: false, credits_charged: 8, credits_refunded: 12 });
-    expect(await balance(plat)).toBe(before - 8);
+    expect(stop.body).toMatchObject({ refunded: false, credits_charged: 1, credits_refunded: 19 });
+    expect(await balance(plat)).toBe(before - 1);
     // Once only; then the transcript can be saved.
     expect((await call("examiner-live", plat, { action: "stop", ...ids, reason: "student_ended" })).status).toBe(409);
     const fin = await call("examiner-live", plat, { action: "finish", ...ids, events: [{ type: "ended", reason: "student_ended", at_ms: 1000 }] });
@@ -208,10 +208,10 @@ test.describe("M10-I1 daily full tests (API)", () => {
     expect(await balance(plat)).toBe(before - 25);
     const { data: extraRow } = await db.from("speaking_sessions").select("live_extra").eq("id", extraId).single();
     expect(extraRow?.live_extra).toBe(true);
-    // Stopped at once: one block at the extra rate (5 + 5) is kept.
+    // Stopped at once: charged by the time used at the extra rate, 1 credit.
     const extraStop = await call("examiner-live", plat, { action: "stop", session_id: extraId, reservation_id: extra.body.reservation_id, reason: "student_ended" });
-    expect([extraStop.status, extraStop.body.credits_charged]).toEqual([200, 10]);
-    expect(await balance(plat)).toBe(before - 10);
+    expect([extraStop.status, extraStop.body.credits_charged]).toEqual([200, 1]);
+    expect(await balance(plat)).toBe(before - 1);
     // Extra sessions don't use the included minutes.
     const { data: usedNow } = await db.rpc("live_voice_seconds_used", { p_user_id: plat.id });
     expect(usedNow).toBe(7080);

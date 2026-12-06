@@ -21,7 +21,6 @@ export const NEW_SESSION_SECONDS = 120;
  * down to `target`. Gemini's default (80% of the model's window) is never reached in 12 minutes.
  */
 export const LIVE_CONTEXT = { trigger: 8_000, target: 5_000 } as const;
-/** By time: 2 credits + 2 per started 3 minutes (copy of packages/shared liveVoiceCredits). */
 /**
  * Estimated Gemini Live cost per minute of session, in USD, for the cost report (M11-B5). Gemini
  * Live doesn't return a cost per session, so ai_usage.cost_usd for premium_voice is this × the
@@ -35,18 +34,18 @@ export const LIVE_COST_USD_PER_MINUTE = 0.029;
 /** Least live time left this month to start a session (copy of packages/shared LIVE_MIN_START_SECONDS). */
 export const LIVE_MIN_START_SECONDS = 180;
 
-export const LIVE_VOICE_BASE_CREDITS = 4;
-export const LIVE_VOICE_CREDITS_PER_BLOCK = 4;
-export const LIVE_VOICE_BLOCK_MINUTES = 3;
-
-/** Extra minutes (the month's included ones used): 5 + 5 per started block. */
-export const LIVE_VOICE_EXTRA_BASE_CREDITS = 5;
-export const LIVE_VOICE_EXTRA_CREDITS_PER_BLOCK = 5;
+/**
+ * By the time really used (copy of packages/shared liveVoiceCredits): a full session costs
+ * LIVE_VOICE_MAX_CREDITS (extra minutes: LIVE_VOICE_EXTRA_MAX_CREDITS), a shorter one its share,
+ * rounded up to a whole credit, at least 1.
+ */
+export const LIVE_VOICE_MAX_CREDITS = 20;
+export const LIVE_VOICE_EXTRA_MAX_CREDITS = 25;
 
 export function liveVoiceCredits(seconds: number, extra = false): number {
   const s = Math.min(Math.max(seconds, 0), LIVE_SESSION_MINUTES * 60);
-  const blocks = Math.max(1, Math.ceil(s / (LIVE_VOICE_BLOCK_MINUTES * 60)));
-  return extra ? LIVE_VOICE_EXTRA_BASE_CREDITS + LIVE_VOICE_EXTRA_CREDITS_PER_BLOCK * blocks : LIVE_VOICE_BASE_CREDITS + LIVE_VOICE_CREDITS_PER_BLOCK * blocks;
+  const full = extra ? LIVE_VOICE_EXTRA_MAX_CREDITS : LIVE_VOICE_MAX_CREDITS;
+  return Math.max(1, Math.ceil((s * full) / (LIVE_SESSION_MINUTES * 60)));
 }
 export const DEFAULT_LIVE_MODEL = "gemini-3.8-live";
 export const DEFAULT_LIVE_VOICE = "Kore";

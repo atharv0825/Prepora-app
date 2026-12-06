@@ -3,7 +3,7 @@ import Link from "next/link";
 import { CalendarCheck, Coins, CreditCard, Sparkles } from "lucide-react";
 import { formatMoney } from "@prepora/shared/api/billing";
 import { buttonVariants } from "@prepora/ui/components/button";
-import { PlanCards, type PlanCardData } from "@/components/landing/plan-cards";
+import { CREDITS_HINT, PlanCards, type PlanCardData } from "@/components/landing/plan-cards";
 import { Reveal } from "@/components/landing/reveal";
 import { fetchPlans, fetchPricing } from "@/lib/billing";
 import { SECTION_TESTS, TEST_STYLE } from "@/lib/credits";
@@ -58,14 +58,14 @@ export default async function PricingPage() {
       month: {
         price: p.id === "free" ? formatMoney(0, "INR") : month ? formatMoney(month.amount_minor, month.currency) : "—",
         note: p.id === "free" ? "forever" : "per month",
-        features: [credits, ...rest],
+        features: [{ text: credits, hint: CREDITS_HINT }, ...rest],
         footnote: p.id === "free" ? undefined : "Paid once for a month. No autopay: pay again when you want another month.",
       },
       pack: pack
         ? {
             price: formatMoney(pack.amount_minor, pack.currency),
             note: `for 3 months${saving > 0 ? ` · save ${formatMoney(saving, pack.currency)}` : ""}`,
-            features: [`${pack.credits ?? p.limits.monthly_credits * 3} AI credits for the 3 months, added at the start`, ...rest],
+            features: [{ text: `${pack.credits ?? p.limits.monthly_credits * 3} AI credits for the 3 months, added at the start`, hint: CREDITS_HINT }, ...rest],
             footnote: "Paid once for 3 months. No renewal.",
           }
         : undefined,

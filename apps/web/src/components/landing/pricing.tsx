@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { routes } from "@/lib/routes";
-import { type PlanCardData, PlanCards } from "./plan-cards";
+import { CREDITS_HINT, type PlanCardData, PlanCards } from "./plan-cards";
 import { Reveal } from "./reveal";
 
 // Plan §2.5 (credits, allowances) and §2.7 (India prices): monthly, or a 3-month exam pack
@@ -28,22 +28,22 @@ const plans: PlanCardData[] = [
     month: {
       price: "₹0",
       note: "forever",
-      features: ["8 AI credits a month + 10 welcome credits", "2 Reading and 2 Listening tests a month", "Band score with summary feedback"],
+      features: [{ text: "8 AI credits a month + 10 welcome credits", hint: CREDITS_HINT }, "2 Reading and 2 Listening tests a month", "Band score with summary feedback"],
     },
   },
   {
     id: "gold",
     name: "Gold",
     blurb: "For steady weekly practice.",
-    month: { price: "₹299", note: "per month", features: ["100 AI credits a month", ...gold] },
-    pack: { price: "₹799", note: PACK_NOTE, features: ["300 AI credits for the 3 months", ...gold] },
+    month: { price: "₹299", note: "per month", features: [{ text: "100 AI credits a month", hint: CREDITS_HINT }, ...gold] },
+    pack: { price: "₹799", note: PACK_NOTE, features: [{ text: "300 AI credits for the 3 months", hint: CREDITS_HINT }, ...gold] },
   },
   {
     id: "platinum",
     name: "Platinum",
     blurb: "For the final push before your exam.",
-    month: { price: "₹599", note: "per month", features: ["260 AI credits a month", ...platinum] },
-    pack: { price: "₹1,699", note: PACK_NOTE, features: ["780 AI credits for the 3 months", ...platinum] },
+    month: { price: "₹599", note: "per month", features: [{ text: "260 AI credits a month", hint: CREDITS_HINT }, ...platinum] },
+    pack: { price: "₹1,699", note: PACK_NOTE, features: [{ text: "780 AI credits for the 3 months", hint: CREDITS_HINT }, ...platinum] },
     popular: true,
   },
 ];

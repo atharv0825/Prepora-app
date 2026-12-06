@@ -1,8 +1,8 @@
 "use client";
 
-import { useState } from "react";
+import { useId, useState } from "react";
 import Link from "next/link";
-import { Check } from "lucide-react";
+import { Check, Info } from "lucide-react";
 import { Badge } from "@prepora/ui/components/badge";
 import { buttonVariants } from "@prepora/ui/components/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@prepora/ui/components/card";
@@ -15,7 +15,14 @@ import "./motion.css";
 
 type Term = "month" | "pack";
 
-export type PlanOffer = { price: string; note: string; features: string[]; footnote?: string };
+/** A feature line; with a hint, it explains itself on hover, focus or tap. */
+export type PlanFeature = string | { text: string; hint: string };
+
+export type PlanOffer = { price: string; note: string; features: PlanFeature[]; footnote?: string };
+
+/** What AI credits are, for the credits line on every plan. */
+export const CREDITS_HINT =
+  "AI credits pay for AI scoring. You need them for Speaking practice on every plan: each answer the AI scores uses a few. Top-ups add more at any time.";
 
 export type PlanCardData = {
   id: string;
@@ -85,12 +92,17 @@ export function PlanCards({ plans, cta, center = false }: { plans: PlanCardData[
                   </CardHeader>
                   <CardContent className="relative flex flex-1 flex-col gap-6">
                     <ul key={`${p.id}-${term}-features`} className="flex flex-col gap-3 text-sm">
-                      {offer.features.map((f, n) => (
-                        <li key={f} className="motion-up flex gap-2.5" style={{ animationDelay: `${n * 60}ms`, animationDuration: "0.5s" }}>
-                          <Check className="mt-0.5 size-4 shrink-0" strokeWidth={1.5} aria-hidden />
-                          {f}
-                        </li>
-                      ))}
+                      {offer.features.map((f, n) => {
+                        const text = typeof f === "string" ? f : f.text;
+                        return (
+                          // A line with a hint sits above the next lines (each animated line is its own layer), so
+                          // its bubble isn't covered.
+                          <li key={text} className={cn("motion-up flex gap-2.5", typeof f !== "string" && "relative z-10")} style={{ animationDelay: `${n * 60}ms`, animationDuration: "0.5s" }}>
+                            <Check className="mt-0.5 size-4 shrink-0" strokeWidth={1.5} aria-hidden />
+                            {typeof f === "string" ? f : <Hint text={f.text} hint={f.hint} />}
+                          </li>
+                        );
+                      })}
                     </ul>
                     <div className="mt-auto flex flex-col gap-3">
                       {offer.footnote && <p className="text-xs text-muted-foreground">{offer.footnote}</p>}
@@ -110,5 +122,32 @@ export function PlanCards({ plans, cta, center = false }: { plans: PlanCardData[
         })}
       </ul>
     </div>
+  );
+}
+
+/**
+ * A feature with an explanation: dotted underline and an info icon; the bubble opens on hover,
+ * on keyboard focus and on tap (a tap focuses the button). Below the line, inside the card.
+ */
+function Hint({ text, hint }: { text: string; hint: string }) {
+  const id = useId();
+  return (
+    <span className="group relative">
+      <button
+        type="button"
+        aria-describedby={id}
+        className="inline-flex cursor-help items-center gap-1 text-left underline decoration-dotted decoration-1 underline-offset-4 outline-none focus-visible:rounded focus-visible:outline-2 focus-visible:outline-ring"
+      >
+        {text}
+        <Info className="size-3.5 shrink-0 opacity-60" strokeWidth={1.75} aria-hidden />
+      </button>
+      <span
+        id={id}
+        role="tooltip"
+        className="pointer-events-none invisible absolute top-full left-0 z-20 mt-2 w-64 translate-y-1 rounded-2xl border border-border bg-card p-3 text-xs leading-relaxed text-card-foreground opacity-0 shadow-xl transition-all duration-200 group-focus-within:visible group-focus-within:translate-y-0 group-focus-within:opacity-100 group-hover:visible group-hover:translate-y-0 group-hover:opacity-100"
+      >
+        {hint}
+      </span>
+    </span>
   );
 }

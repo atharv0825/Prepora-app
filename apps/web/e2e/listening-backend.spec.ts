@@ -46,7 +46,7 @@ test.describe("Listening backend", () => {
     for (const kind of ["free", "gold", "draft"] as const) {
       const { data: t } = await db
         .from("listening_tests")
-        .insert({ title: `E2E listening ${kind} ${Date.now()}`, min_plan: kind === "gold" ? "gold" : "free" })
+        .insert({ title: `E2E listening ${kind} ${Date.now()}`, plan_override: kind === "gold" ? "gold" : "free" })
         .select("id")
         .single();
       tests[kind] = t!.id;

@@ -9,7 +9,7 @@
 // A section holds questions 10n−9 … 10n (section 2: 11–20), up to 10.
 import { z } from "zod";
 import { PlanTier } from "./credits";
-import { ContentStatus } from "./admin-reading";
+import { ContentStatus, PlanOverride } from "./admin-reading";
 import { ListeningQuestionTypeSchema, LISTENING_SECTIONS, parseListeningQuestion, QUESTIONS_PER_SECTION } from "../ielts/listening";
 import { readingQuestionTypeLabels } from "../ielts/reading";
 import type { ListeningQuestionType } from "../ielts/listening";
@@ -74,7 +74,7 @@ export type AdminListeningTest = z.infer<typeof AdminListeningTest>;
 // ── What the builder saves ──────────────────────────────────────────────────────────────────
 const title = z.string().trim().min(1, "Enter a title").max(200, "200 characters at most");
 
-export const ListeningTestDetails = z.object({ title, min_plan: PlanTier });
+export const ListeningTestDetails = z.object({ title, plan_override: PlanOverride });
 export type ListeningTestDetails = z.infer<typeof ListeningTestDetails>;
 
 /** Creating a test: no title. The database numbers it and names it ("Academic Test 3"). */

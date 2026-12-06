@@ -53,7 +53,7 @@ const builderPath = (testId: string) => `/reading/${testId}`;
 export async function createReadingTest(_prev: BuilderState, form: FormData): Promise<BuilderState> {
   const input = ReadingTestCreate.safeParse({
     test_type: form.get("test_type"),
-    min_plan: form.get("min_plan"),
+    plan_override: form.get("plan_override"),
   });
   if (!input.success) return { ok: false, message: "Check the highlighted fields.", fieldErrors: fieldErrors(input.error.issues) };
 
@@ -74,7 +74,7 @@ export async function updateReadingTest(_prev: BuilderState, form: FormData): Pr
   const input = ReadingTestDetails.safeParse({
     title: form.get("title"),
     test_type: form.get("test_type"),
-    min_plan: form.get("min_plan"),
+    plan_override: form.get("plan_override"),
   });
   if (!id.success) return { ok: false, message: "Invalid request." };
   if (!input.success) return { ok: false, message: "Check the highlighted fields.", fieldErrors: fieldErrors(input.error.issues) };

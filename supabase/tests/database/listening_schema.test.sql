@@ -34,7 +34,7 @@ set local role authenticated;
 select pg_temp.sign_in('5c000000-0000-0000-0000-000000000003');
 
 select lives_ok($$
-  insert into public.listening_tests (id, title, min_plan) values
+  insert into public.listening_tests (id, title, plan_override) values
     ('5c100000-0000-0000-0000-000000000001', 'Listening Test 1', 'free'),
     ('5c100000-0000-0000-0000-000000000002', 'Listening Test (Gold)', 'gold')
 $$, 'an editor creates tests');

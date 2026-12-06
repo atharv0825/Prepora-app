@@ -31,7 +31,7 @@ test.beforeAll(async () => {
   test.skip(!up, "Edge Functions not running: start them with `supabase functions serve`");
 
   const db = adminClient();
-  const { data: t, error } = await db.from("listening_tests").insert({ title: `E2E Listening ${Date.now()}`, min_plan: "free" }).select("id").single();
+  const { data: t, error } = await db.from("listening_tests").insert({ title: `E2E Listening ${Date.now()}`, plan_override: "free" }).select("id").single();
   if (error) throw error;
   testId = t.id;
   const { data: sections, error: sError } = await db

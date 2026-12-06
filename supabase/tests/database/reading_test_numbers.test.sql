@@ -15,9 +15,9 @@ delete from public.reading_tests;
 set local role authenticated;
 select set_config('request.jwt.claims', '{"sub":"4f000000-0000-0000-0000-000000000001","role":"authenticated"}', true);
 
-insert into public.reading_tests (test_type, min_plan, created_by) values ('academic', 'free', auth.uid());
-insert into public.reading_tests (test_type, min_plan, created_by) values ('academic', 'gold', auth.uid());
-insert into public.reading_tests (test_type, min_plan, created_by) values ('general', 'free', auth.uid());
+insert into public.reading_tests (test_type, plan_override, created_by) values ('academic', 'free', auth.uid());
+insert into public.reading_tests (test_type, plan_override, created_by) values ('academic', 'gold', auth.uid());
+insert into public.reading_tests (test_type, plan_override, created_by) values ('general', 'free', auth.uid());
 
 select results_eq(
   $$ select test_type::text, test_no, title from public.reading_tests order by test_type, test_no $$,

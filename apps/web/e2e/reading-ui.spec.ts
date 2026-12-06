@@ -27,7 +27,7 @@ test.beforeAll(async () => {
   test.skip(!up, "Edge Functions not running: start them with `supabase functions serve`");
 
   const db = adminClient();
-  const { data } = await db.from("reading_tests").insert({ test_type: "academic", title: goldTitle, min_plan: "gold" }).select("id").single();
+  const { data } = await db.from("reading_tests").insert({ test_type: "academic", title: goldTitle, plan_override: "gold" }).select("id").single();
   goldTest = data!.id;
   // Publishing needs 3 passages and at least one question.
   const { data: p } = await db
@@ -86,10 +86,16 @@ test("M4-F1: list filtered by test type, allowance, locked Gold test; dashboard 
   await expect(cards.filter({ hasText: "Sample Academic Test" })).toContainText("Not taken yet");
   const gold = cards.filter({ hasText: goldTitle });
   await expect(gold).toContainText("Gold");
-  await expect(gold.getByRole("link", { name: "Unlock with Gold" })).toHaveAttribute("href", "/app/plans");
-  // Opening it directly: the upgrade card, not the test.
+  // A locked card opens the upgrade popup, which leads to the plans page.
+  await gold.getByRole("button", { name: "Unlock with Gold" }).click();
+  const upgrade = page.getByTestId("upgrade-dialog");
+  await expect(upgrade).toContainText("part of the Gold plan");
+  await expect(upgrade.getByRole("link", { name: "See plans" })).toHaveAttribute("href", "/app/plans");
+  await upgrade.getByRole("button", { name: "Not now" }).click();
+  await expect(upgrade).toBeHidden();
+  // Opening it directly: the upgrade popup, not the test.
   await page.goto(`/app/reading/${goldTest}`);
-  await expect(page.getByRole("heading", { level: 1 })).toHaveText("This test is part of Gold");
+  await expect(page.getByTestId("upgrade-dialog")).toContainText("part of the Gold plan");
   await page.goto("/app/reading/00000000-0000-4000-8000-0000000000ff");
   await expect(page.getByRole("heading", { name: /This page isn.t here/ })).toBeVisible();
 });

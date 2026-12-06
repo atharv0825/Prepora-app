@@ -11,7 +11,7 @@ insert into public.profiles (id, role, plan) values
 on conflict (id) do update set role = excluded.role, plan = excluded.plan;
 
 -- A published Free test, a published Gold test, a draft.
-insert into public.listening_tests (id, title, min_plan) values
+insert into public.listening_tests (id, title, plan_override) values
   ('5b100000-0000-0000-0000-000000000001', 'Free listening', 'free'),
   ('5b100000-0000-0000-0000-000000000002', 'Gold listening', 'gold'),
   ('5b100000-0000-0000-0000-000000000003', 'Draft listening', 'free');

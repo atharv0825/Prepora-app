@@ -124,7 +124,8 @@ describe("Listening publish checklist (M5-A1)", () => {
 
 describe("creating a Listening test", () => {
   it("needs no title (the database names it)", () => {
-    expect(ListeningTestCreate.parse({ title: "ignored", min_plan: "gold" })).toEqual({ min_plan: "gold" });
-    expect(ListeningTestCreate.safeParse({ min_plan: "platinum-plus" }).success).toBe(false);
+    expect(ListeningTestCreate.parse({ title: "ignored", plan_override: "gold" })).toEqual({ plan_override: "gold" });
+    expect(ListeningTestCreate.parse({ plan_override: "" })).toEqual({ plan_override: null });
+    expect(ListeningTestCreate.safeParse({ plan_override: "platinum-plus" }).success).toBe(false);
   });
 });

@@ -4,6 +4,7 @@ import { notFound } from "next/navigation";
 import { buttonVariants } from "@prepora/ui/components/button";
 import { ListeningTestPayload } from "@prepora/shared/api/listening-test";
 import { LiveListeningTest } from "@/components/listening/live-listening-test";
+import { LockedTestPrompt } from "@/components/practice/upgrade-prompt";
 import { planLabel } from "@/lib/dashboard";
 import { routes } from "@/lib/routes";
 import { createClient } from "@/lib/supabase/server";
@@ -31,6 +32,7 @@ export default async function ListeningTestPage({ params }: PageProps<"/app/list
             All Listening tests
           </Link>
         </div>
+        <LockedTestPrompt plan={planLabel(error.details)} backHref={routes.listening} />
       </div>
     );
   }

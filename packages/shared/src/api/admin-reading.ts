@@ -69,10 +69,19 @@ export type AdminReadingTest = z.infer<typeof AdminReadingTest>;
 // ── What the builder saves ──────────────────────────────────────────────────────────────────
 const title = z.string().trim().min(1, "Enter a title").max(200, "200 characters at most");
 
+/**
+ * Which plan opens a test, set by hand: a plan, or "" / null = by the test's number (Free tests
+ * 1–2, Gold 1–30, Platinum all; the limits are in test_access_rules).
+ */
+export const PlanOverride = z
+  .union([PlanTier, z.literal("")])
+  .nullish()
+  .transform((v) => v || null);
+
 export const ReadingTestDetails = z.object({
   title,
   test_type: ReadingTestType,
-  min_plan: PlanTier,
+  plan_override: PlanOverride,
 });
 export type ReadingTestDetails = z.infer<typeof ReadingTestDetails>;
 

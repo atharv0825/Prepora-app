@@ -14,8 +14,8 @@ delete from public.listening_tests; -- a clean slate (rolled back at the end)
 set local role authenticated;
 select set_config('request.jwt.claims', '{"sub":"4f100000-0000-0000-0000-000000000001","role":"authenticated"}', true);
 
-insert into public.listening_tests (min_plan, created_by) values ('free', auth.uid());
-insert into public.listening_tests (min_plan, created_by) values ('gold', auth.uid());
+insert into public.listening_tests (plan_override, created_by) values ('free', auth.uid());
+insert into public.listening_tests (plan_override, created_by) values ('gold', auth.uid());
 select results_eq(
   $$ select test_no, title from public.listening_tests order by test_no $$,
   $$ values (1, 'Academic Test 1'), (2, 'Academic Test 2') $$,
@@ -42,7 +42,7 @@ alter table public.listening_tests enable trigger listening_tests_number;
 insert into auth.users (id, email) values ('4f100000-0000-0000-0000-000000000002', 'lnumbers-student@prepora.test');
 set local role authenticated;
 select set_config('request.jwt.claims', '{"sub":"4f100000-0000-0000-0000-000000000002","role":"authenticated"}', true);
-select throws_ok($$ insert into public.listening_tests (min_plan) values ('free') $$, '42501', null, 'students can''t create tests');
+select throws_ok($$ insert into public.listening_tests (plan_override) values ('free') $$, '42501', null, 'students can''t create tests');
 reset role;
 
 select * from finish();

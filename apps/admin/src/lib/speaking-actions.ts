@@ -136,3 +136,33 @@ export async function deleteSpeakingTopic(topicId: string): Promise<BuilderState
   revalidatePath("/speaking");
   redirect(topic?.parent_topic_id ? topicPath(topic.parent_topic_id) : "/speaking");
 }
+
+/**
+ * A cue card and its Part 3 discussions in one go (the Speaking list's Publish on a card): the card
+ * first (its checklist), then every draft or in-review discussion under it that passes its own
+ * checklist. A discussion that doesn't stays a draft and is named in the message.
+ */
+export async function publishCardWithDiscussions(cardId: string): Promise<BuilderState> {
+  const card = await setSpeakingTopicStatus(cardId, "published");
+  if (!card.ok) return card;
+  const session = await signedIn();
+  if (!session) return SESSION_ENDED;
+  const { data: children, error } = await session.supabase
+    .from("speaking_topics")
+    .select("id, title, part, cue_card_points, questions")
+    .eq("parent_topic_id", cardId)
+    .in("status", ["draft", "review"]);
+  if (error) return failure("load Part 3 discussions", error);
+  const ready = (children ?? []).filter((c) => !speakingPublishCheck({ ...c, parent_status: "published" }).blocking.length);
+  const notReady = (children ?? []).filter((c) => !ready.includes(c));
+  if (ready.length) {
+    const { error: pError } = await session.supabase.from("speaking_topics").update({ status: "published" }).in("id", ready.map((c) => c.id));
+    if (pError) return failure("publish Part 3 discussions", pError);
+    for (const c of ready) revalidatePath(topicPath(c.id));
+  }
+  revalidatePath(topicPath(cardId));
+  revalidatePath("/speaking");
+  const with3 = ready.length ? ` with ${ready.length} Part 3 discussion${ready.length === 1 ? "" : "s"}` : "";
+  const left = notReady.length ? ` Not ready, still drafts: ${notReady.map((c) => `"${c.title}"`).join(", ")}.` : "";
+  return { ok: true, message: `Published${with3}.${left}` };
+}

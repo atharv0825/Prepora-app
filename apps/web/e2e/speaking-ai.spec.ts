@@ -139,7 +139,7 @@ test.describe("score-speaking (API)", () => {
     const { data: sessions } = await db.from("speaking_sessions").select("status, part2_band, overall_band, completed_at").eq("id", full.session_id);
     expect(sessions![0]).toMatchObject({ status: "completed", part2_band: 6, overall_band: 6 });
     const { data: row } = await db.from("speaking_responses").select("prompt_version, audio_paths, feedback").eq("id", full.response_id).single();
-    expect(row).toMatchObject({ prompt_version: "s2-v1" });
+    expect(row).toMatchObject({ prompt_version: "s2-v2" });
     expect((row!.feedback as { detail: string }).detail).toBe("full");
     const { data: usage } = await db.from("ai_usage").select("model, action_key, audio_seconds, input_tokens, cost_usd, success").eq("user_id", gold.id);
     expect(usage).toHaveLength(1);

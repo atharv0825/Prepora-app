@@ -3,9 +3,9 @@
 // measures exactly what production sends. To release a new prompt version: add the *.v2.ts file,
 // point the import below at it, run the eval, and compare against the previous version.
 import type { AiPart, Thinking } from "../ai.ts";
-import * as t1Academic from "./writing-t1-academic.v1.ts";
-import * as t1General from "./writing-t1-general.v1.ts";
-import * as t2 from "./writing-t2.v1.ts";
+import * as t1Academic from "./writing-t1-academic.v2.ts";
+import * as t1General from "./writing-t1-general.v2.ts";
+import * as t2 from "./writing-t2.v2.ts";
 import * as ocr from "./ocr-handwriting.v1.ts";
 import { countEssayWords, WRITING_TASKS, type WritingTaskNo } from "../writing.ts";
 

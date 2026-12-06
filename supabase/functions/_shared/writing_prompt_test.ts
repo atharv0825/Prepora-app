@@ -3,6 +3,7 @@
 import { toJsonSchema } from "./ai.ts";
 import { buildOcrRequest, buildScoringRequest, OCR_PROMPT, SCORING_PROMPTS, taskKind } from "./prompts/writing.ts";
 import { OcrModelOutput, ScoredWriting } from "./writing_schemas.ts";
+import { SPEAKING_PROMPTS } from "./prompts/speaking.ts";
 
 function assert(cond: unknown, msg = "assertion failed"): asserts cond {
   if (!cond) throw new Error(msg);
@@ -16,7 +17,7 @@ const text = (parts: unknown[]) => parts.map((p) => (p as { text?: string }).tex
 
 Deno.test("each task type has its own versioned prompt with all four criteria", () => {
   const versions = Object.values(SCORING_PROMPTS).map((p) => p.version);
-  assertEquals(versions, ["t1a-v1", "t1g-v1", "t2-v1"]);
+  assertEquals(versions, ["t1a-v2", "t1g-v2", "t2-v2"]);
   assertEquals(new Set([...versions, OCR_PROMPT.version]).size, 4, "versions are unique");
   for (const [kind, { system }] of Object.entries(SCORING_PROMPTS)) {
     for (const criterion of ["(ta)", "Coherence and Cohesion (cc)", "Lexical Resource (lr)", "Grammatical Range and Accuracy (gra)"]) {
@@ -49,7 +50,7 @@ Deno.test("taskKind: Task 2 for both tests; Task 1 by test type", () => {
 Deno.test("scoring request: task, word count, answer in tags; the chart inline for Academic", () => {
   const essay = "Remote work is good. ".repeat(10).trim();
   const r = buildScoringRequest({ taskNo: 2, testType: null, prompt: "  Discuss remote work.  " }, essay);
-  assertEquals(r.version, "t2-v1");
+  assertEquals(r.version, "t2-v2");
   assertEquals(r.system, SCORING_PROMPTS.t2.system);
   const msg = text(r.parts);
   assert(msg.startsWith("Task 2 essay."), msg);
@@ -59,7 +60,7 @@ Deno.test("scoring request: task, word count, answer in tags; the chart inline f
 
   const chart = { mimeType: "image/png", data: "iVBORw0KGgo=" };
   const a = buildScoringRequest({ taskNo: 1, testType: "academic", prompt: "The chart shows…", image: chart }, "word ".repeat(160));
-  assertEquals(a.version, "t1a-v1");
+  assertEquals(a.version, "t1a-v2");
   assertEquals(a.parts[2], { image: chart });
   assert(!text(a.parts).includes("UNDER"), "160 words is enough for Task 1");
 });
@@ -86,4 +87,14 @@ Deno.test("the response schemas convert to JSON Schema for the model", () => {
   assertEquals(scored.properties.scores.required, ["ta", "cc", "lr", "gra"]);
   const ocr = toJsonSchema(OcrModelOutput) as { required: string[] };
   assertEquals(ocr.required, ["pages"]);
+});
+
+Deno.test("Writing and Speaking score like a fair human examiner: no 'strict', no '5 to 7' cap, natural English rewarded", () => {
+  const systems = [...Object.values(SCORING_PROMPTS), ...Object.values(SPEAKING_PROMPTS)].map((p) => p.system);
+  assertEquals(systems.length, 6);
+  for (const s of systems) {
+    assert(!/strict examiner|Do not inflate|Most real candidates/.test(s), "the v1 strictness rule is gone");
+    assert(s.includes("fair human examiner") && s.includes("if the evidence meets band 7 or 8, give 7 or 8"), "v2 rules");
+    assert(/don't mark down for not using "advanced" vocabulary/i.test(s), "natural English rewarded");
+  }
 });

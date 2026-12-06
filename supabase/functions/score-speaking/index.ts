@@ -12,7 +12,7 @@
 //      a. Gemini (stt.ts) transcribes EVERY recording here (in parallel), so the score never rests on a
 //         transcript the browser could change. Too few words is refused (400) and refunded.
 //      b. Signals: one recording's, or the answers' combined (combineSignals).
-//      c. The AI scores with the part's versioned prompt (s1-v1, s2-v1, s3-v1). Pronunciation is
+//      c. The AI scores with the part's versioned prompt (s1-v2, s2-v2, s3-v2). Pronunciation is
 //         judged on intelligibility, never accent. Validated with ScoredSpeaking; better phrases
 //         must quote the transcript; the band is recomputed from the four criteria.
 //      d. The response is saved with only what the plan includes (Free: the summary).

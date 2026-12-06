@@ -177,7 +177,7 @@ test.describe("Writing AI functions (API)", () => {
       .in("user_id", [gold.id, free.id]);
     const goldRow = rows!.find((r) => r.user_id === gold.id)!;
     const freeRow = rows!.find((r) => r.user_id === free.id)!;
-    expect(goldRow).toMatchObject({ id: full.submission_id, band: full.band, prompt_version: "t2-v1", input_mode: "typed", time_taken_sec: 2280 });
+    expect(goldRow).toMatchObject({ id: full.submission_id, band: full.band, prompt_version: "t2-v2", input_mode: "typed", time_taken_sec: 2280 });
     expect((goldRow.feedback as { detail: string }).detail).toBe("full");
     expect(freeRow.feedback).toEqual({ detail: "summary", summary: summary.summary, corrections_count: (summary as { corrections_count: number }).corrections_count });
     expect((await free.client.from("writing_submissions").select("id")).data).toEqual([{ id: freeRow.id }]);

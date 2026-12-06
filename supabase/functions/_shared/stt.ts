@@ -200,12 +200,19 @@ function tokens(r: GeminiReply): { audio: number; other: number; output: number 
 
 const wordCount = (text: string) => text.split(/\s+/).filter(Boolean).length;
 
+/** An empty transcript of a recording at least this long is redone: a live answer is only recorded once a voice is heard. */
+export const EMPTY_RETRY_SECONDS = 5;
+
 /**
  * A transcript far too short for its recording: Gemini stopped early. Speech runs at 100–150
  * words a minute (slow speakers about 80); a pause it reported doesn't count as speaking time.
+ * Also an EMPTY transcript of a recording of 5 s or more: Flash-Lite sometimes hears no speech in a
+ * spoken answer (2026-12-05: 4 of 5 live Part 1 answers of ~20 s came back empty and were scored
+ * as unanswered).
  */
 export function looksCut(t: Pick<Transcript, "text" | "duration_sec" | "silences">): boolean {
   const words = wordCount(t.text);
+  if (words === 0) return t.duration_sec >= EMPTY_RETRY_SECONDS;
   const speaking = t.duration_sec - t.silences.reduce((sum, s) => sum + s, 0);
   return words > 0 && t.duration_sec >= 20 && speaking >= 15 && (words / speaking) * 60 < CUT_WORDS_PER_MINUTE;
 }

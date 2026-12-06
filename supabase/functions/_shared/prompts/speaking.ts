@@ -3,9 +3,9 @@
 // eval measures what production sends. Parts 1 and 3 are added in M8.
 import type { AiPart, Thinking } from "../ai.ts";
 import type { SpeakingSignals } from "../speaking.ts";
-import * as part1 from "./speaking-part1.v1.ts";
-import * as part2 from "./speaking-part2.v1.ts";
-import * as part3 from "./speaking-part3.v1.ts";
+import * as part1 from "./speaking-part1.v2.ts";
+import * as part2 from "./speaking-part2.v2.ts";
+import * as part3 from "./speaking-part3.v2.ts";
 import * as examiner from "./examiner.v1.ts";
 
 export const SPEAKING_PROMPTS = {

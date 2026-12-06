@@ -209,9 +209,22 @@ Deno.test("looksCut: far too few words for the speaking time; reported silences 
   assertEquals(looksCut({ text: words(150), duration_sec: 93, silences: [] }), false);
   // A slow answer with long pauses Gemini reported: not cut.
   assertEquals(looksCut({ text: words(40), duration_sec: 60, silences: [10, 12, 8] }), false);
-  // Short recordings and silence: never.
+  // Short recordings: never.
   assertEquals(looksCut({ text: words(3), duration_sec: 15, silences: [] }), false);
-  assertEquals(looksCut({ text: "", duration_sec: 90, silences: [] }), false);
+  assertEquals(looksCut({ text: "", duration_sec: 3, silences: [] }), false);
+  // Nothing heard in a recording of 5 s or more (a live answer is only recorded once a voice is heard): try again.
+  assertEquals(looksCut({ text: "", duration_sec: 20, silences: [] }), true);
+  assertEquals(looksCut({ text: "  ", duration_sec: 5, silences: [] }), true);
+});
+
+Deno.test("fallback: an empty transcript of a spoken answer is redone; a second empty one stays empty", async () => {
+  const f = fake([ok("", [], 20), ok(words(45), [], 20)]);
+  const t = await transcribe({ audio: audio(), mimeType: "audio/webm", fallbackModel: STT_FALLBACK_MODEL }, f.deps);
+  assertEquals(f.calls.length, 2);
+  assertEquals(t.text.split(" ").length, 45);
+
+  const silent = fake([ok("", [], 20), ok("", [], 20)]);
+  assertEquals((await transcribe({ audio: audio(), mimeType: "audio/webm", fallbackModel: STT_FALLBACK_MODEL }, silent.deps)).text, "");
 });
 
 Deno.test("fallback: a cut transcript is redone with the fallback model; the longer one is kept, both paid", async () => {

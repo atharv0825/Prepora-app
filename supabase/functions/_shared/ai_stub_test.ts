@@ -98,7 +98,7 @@ Deno.test("speaking via the stubs: Gemini transcript with silences â†’ signals â
   assertEquals(signals.transcript_confidence, null);
 
   const req = buildPart2Request(CARD, heard.text, signals);
-  assertEquals(req.version, "s2-v1");
+  assertEquals(req.version, "s2-v2");
   const out = await generateJson({ model, system: req.system, parts: req.parts, schema: ScoredSpeaking, ...SPEAKING_SETTINGS }, stub());
   assertEquals(out.data.scores, { fc: 6, lr: 6, gra: 6, pron: 6.5 });
   assertEquals(speakingPartBand(out.data.scores), 6);
@@ -164,7 +164,7 @@ Deno.test("Part 1/3 scoring via the stub: the conversation, combined signals, a 
   const { signals } = combineSignals(each);
   for (const part of [1, 3] as const) {
     const req = buildConversationRequest(part, { title: "Hometown", card: part === 3 ? { title: "Describe a place", points: [] } : null }, answers, signals);
-    assertEquals(req.version, part === 1 ? "s1-v1" : "s3-v1");
+    assertEquals(req.version, part === 1 ? "s1-v2" : "s3-v2");
     assertEquals(req.system, SPEAKING_PROMPTS[part].system);
     assert(req.system.includes("NEVER lower Pronunciation for an accent"), "accent rule");
     const out = await generateJson({ model, system: req.system, parts: req.parts, schema: ScoredSpeaking, ...SPEAKING_SETTINGS }, stub());

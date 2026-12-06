@@ -2,6 +2,7 @@ import Link from "next/link";
 import { ArrowRight, BookOpen, Lock, type LucideIcon } from "lucide-react";
 import { cn } from "cn";
 import { doneStyle, freshStyle, type PracticeModule, SURFACE_CLASS, THEMES } from "./themes";
+import { LockedTestButton } from "./upgrade-prompt";
 
 export type { PracticeModule } from "./themes";
 
@@ -39,6 +40,9 @@ export type PracticeCardProps = {
   /** A second link on the card (e.g. Speaking Part 3). */
   extraLink?: { href: string; label: string; icon?: LucideIcon; testId?: string };
 };
+
+/** The card's main link (or locked button): its ::after covers the whole card. */
+const MAIN_TARGET = "text-[0.9375rem] leading-snug font-semibold outline-none after:absolute after:inset-0 after:rounded-2xl";
 
 const base =
   "group relative flex h-full min-h-28 flex-col justify-between gap-3 rounded-2xl p-4 transition-[transform,box-shadow] duration-200 " +
@@ -96,9 +100,16 @@ export function PracticeCard({
         </span>
         <span className="flex min-w-0 flex-1 flex-col gap-0.5">
           {/* The main link: its ::after covers the whole card. */}
-          <Link href={href} aria-label={label} className="text-[0.9375rem] leading-snug font-semibold outline-none after:absolute after:inset-0 after:rounded-2xl">
-            {title}
-          </Link>
+          {lockedPlan ? (
+            // Locked: the popup says which plan opens it and leads to the plans page.
+            <LockedTestButton plan={lockedPlan} title={title} label={label} className={cn(MAIN_TARGET, "cursor-pointer text-left")}>
+              {title}
+            </LockedTestButton>
+          ) : (
+            <Link href={href} aria-label={label} className={MAIN_TARGET}>
+              {title}
+            </Link>
+          )}
           <span className={cn("text-xs", light ? "text-white/85" : onGreen ? "text-brand-ink/75" : look === "done" ? "text-brand-ink/75 dark:text-muted-foreground" : "text-muted-foreground")}>{lockedPlan ? `${lockedPlan} plan` : status}</span>
           {detail && <span className={cn("line-clamp-2 text-xs", light ? "text-white/80" : onGreen ? "text-brand-ink/70" : look === "done" ? "text-brand-ink/70 dark:text-muted-foreground" : "text-muted-foreground")}>{detail}</span>}
         </span>

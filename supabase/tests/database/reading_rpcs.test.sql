@@ -11,7 +11,7 @@ insert into public.profiles (id, role, plan) values
 on conflict (id) do update set role = excluded.role, plan = excluded.plan;
 
 -- A Gold test and a draft, next to the seeded Free samples.
-insert into public.reading_tests (id, test_type, title, min_plan) values
+insert into public.reading_tests (id, test_type, title, plan_override) values
   ('4b100000-0000-0000-0000-000000000001', 'academic', 'Gold test', 'gold'),
   ('4b100000-0000-0000-0000-000000000002', 'general', 'Draft test', 'free');
 insert into public.reading_passages (id, test_id, order_no, title, body)

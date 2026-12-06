@@ -27,7 +27,7 @@ test.beforeAll(async () => {
 
   const db = adminClient();
   for (const kind of ["free", "gold"] as const) {
-    const { data: t, error } = await db.from("listening_tests").insert({ title: titles[kind], min_plan: kind }).select("id").single();
+    const { data: t, error } = await db.from("listening_tests").insert({ title: titles[kind], plan_override: kind }).select("id").single();
     if (error) throw error;
     ids[kind] = t.id;
     const { data: sections } = await db
@@ -86,7 +86,11 @@ test("dashboard → Listening list → take a test → history → reopen the re
   const cards = page.getByTestId("listening-test");
   await expect(cards.filter({ hasText: titles.free })).toContainText("Not taken yet");
   await expect(cards.filter({ hasText: titles.free }).getByRole("link", { name: /Start test/ })).toHaveAttribute("href", `/app/listening/${ids.free}`);
-  await expect(cards.filter({ hasText: titles.gold }).getByRole("link", { name: "Unlock with Gold" })).toHaveAttribute("href", "/app/plans");
+  await cards.filter({ hasText: titles.gold }).getByRole("button", { name: "Unlock with Gold" }).click();
+  const upgrade = page.getByTestId("upgrade-dialog");
+  await expect(upgrade.getByRole("link", { name: "See plans" })).toHaveAttribute("href", "/app/plans");
+  await upgrade.getByRole("button", { name: "Not now" }).click();
+  await expect(upgrade).toBeHidden();
   await expect(page.getByRole("region", { name: "Your attempts" })).toContainText("No tests taken yet.");
 
   // A test taken in exam mode (as the player sends it): 1 of 2 right.
@@ -133,11 +137,13 @@ test("dashboard → Listening list → take a test → history → reopen the re
   expect(await page.content()).not.toContain("Home transcript");
 });
 
-test("a Gold test opened on Free: the upgrade card, with a way back", async ({ page, context, baseURL }) => {
+test("a Gold test opened on Free: the upgrade popup, with a way back", async ({ page, context, baseURL }) => {
   const me = await student("Gia Free");
   await context.addCookies(me.cookies.map((c) => ({ ...c, url: baseURL! })));
   await page.goto(`/app/listening/${ids.gold}`);
-  await expect(page.getByRole("heading", { level: 1 })).toHaveText("This test is part of Gold");
-  await page.getByRole("link", { name: "All Listening tests" }).click();
+  const upgrade = page.getByTestId("upgrade-dialog");
+  await expect(upgrade).toContainText("part of the Gold plan");
+  await expect(upgrade.getByRole("link", { name: "See plans" })).toHaveAttribute("href", "/app/plans");
+  await upgrade.getByRole("button", { name: "Not now" }).click();
   await expect(page).toHaveURL(/\/app\/listening$/);
 });

@@ -17,7 +17,7 @@ test.describe("reading content RLS", () => {
   /** A complete published test (3 passages, 2 questions) made with the service role. */
   async function makeTest(title: string, minPlan: "free" | "gold", status: "published" | "draft") {
     const db = adminClient();
-    const { data: t, error } = await db.from("reading_tests").insert({ test_type: "academic", title, min_plan: minPlan }).select("id").single();
+    const { data: t, error } = await db.from("reading_tests").insert({ test_type: "academic", title, plan_override: minPlan }).select("id").single();
     if (error) throw error;
     ids.push(t.id);
     const { data: passages } = await db

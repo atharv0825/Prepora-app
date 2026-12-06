@@ -25,7 +25,10 @@ export default async function ListeningBuilderPage({ params }: PageProps<"/liste
   const { testId } = await params;
   if (!ContentId.safeParse(testId).success) notFound();
   const supabase = await createClient();
-  const { data, error } = await supabase.rpc("admin_get_listening_test", { p_test_id: testId });
+  const [{ data, error }, { data: access }] = await Promise.all([
+    supabase.rpc("admin_get_listening_test", { p_test_id: testId }),
+    supabase.from("listening_tests").select("plan_override").eq("id", testId).maybeSingle(),
+  ]);
   if (error?.code === "P0002") notFound();
   if (error) throw new Error(`admin_get_listening_test failed: ${error.code}`);
   const { test, sections, questions, tts_chars_used } = AdminListeningTest.parse(data);
@@ -88,10 +91,10 @@ export default async function ListeningBuilderPage({ params }: PageProps<"/liste
       <Card>
         <CardHeader>
           <CardTitle>Details</CardTitle>
-          <CardDescription>One Listening test serves Academic and General Training. Only the minimum plan and above can take it.</CardDescription>
+          <CardDescription>One Listening test serves Academic and General Training. It opens for the plan its number gives, unless you pick a plan for this test.</CardDescription>
         </CardHeader>
         <CardContent>
-          <TestDetailsForm module="listening" testId={test.id} details={{ title: test.title, min_plan: test.min_plan }} />
+          <TestDetailsForm module="listening" testId={test.id} details={{ title: test.title, min_plan: test.min_plan, plan_override: access?.plan_override ?? null }} />
         </CardContent>
       </Card>
 

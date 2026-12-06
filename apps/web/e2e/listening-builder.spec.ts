@@ -29,7 +29,7 @@ test.describe("Listening builder API", () => {
 
   test("an editor builds, reorders and publishes; a student never sees keys or transcripts", async () => {
     const db = editor.client;
-    const created = await db.from("listening_tests").insert({ title: `E2E listening builder ${Date.now()}`, created_by: editor.id }).select("id").single();
+    const created = await db.from("listening_tests").insert({ title: `E2E listening builder ${Date.now()}`, created_by: editor.id, plan_override: "free" }).select("id").single();
     expect(created.error).toBeNull();
     testId = created.data!.id;
     const sections = await db

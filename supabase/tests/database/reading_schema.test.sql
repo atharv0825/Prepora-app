@@ -48,7 +48,7 @@ set local role authenticated;
 select pg_temp.sign_in('4e000000-0000-0000-0000-000000000001');
 
 select lives_ok($$
-  insert into public.reading_tests (id, test_type, title, min_plan)
+  insert into public.reading_tests (id, test_type, title, plan_override)
   values ('4e100000-0000-0000-0000-000000000001', 'academic', 'Academic Test 1', 'free'),
          ('4e100000-0000-0000-0000-000000000002', 'general', 'General Test (Gold)', 'gold'),
          ('4e100000-0000-0000-0000-000000000003', 'academic', 'Unfinished draft', 'free')

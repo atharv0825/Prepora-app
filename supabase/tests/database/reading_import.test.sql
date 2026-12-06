@@ -8,7 +8,7 @@ insert into auth.users (id, email) values
   ('1e000000-0000-0000-0000-000000000002', 'student@prepora.test');
 update public.profiles set role = 'content_editor' where id = '1e000000-0000-0000-0000-000000000001';
 
-insert into public.reading_tests (id, title, test_type, min_plan, source, status)
+insert into public.reading_tests (id, title, test_type, plan_override, source, status)
 values ('1e100000-0000-0000-0000-000000000001', 'Import test', 'academic', 'free', 'admin', 'draft');
 
 create function pg_temp.sign_in(p_id uuid) returns void language sql as $$

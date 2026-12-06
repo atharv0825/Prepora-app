@@ -52,7 +52,7 @@ test.describe("M10-I1 daily full tests (API)", () => {
 
     const db = adminClient();
     for (let i = 0; i < 6; i++) {
-      const { data: t, error } = await db.from("reading_tests").insert({ test_type: "academic", title: `E2E daily ${stamp} ${i}` }).select("id").single();
+      const { data: t, error } = await db.from("reading_tests").insert({ test_type: "academic", title: `E2E daily ${stamp} ${i}`, plan_override: "free" }).select("id").single();
       if (error) throw error;
       const { data: p } = await db.from("reading_passages").insert([1, 2, 3].map((n) => ({ test_id: t.id, order_no: n, title: `P${n}`, body: "B" }))).select("id, order_no");
       await db.from("reading_questions").insert({ test_id: t.id, passage_id: p!.find((x) => x.order_no === 1)!.id, q_no: 1, q_type: "tfng", prompt: "Q", answer: { value: "true" } });

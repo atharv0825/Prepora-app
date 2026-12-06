@@ -4,6 +4,7 @@ import { notFound } from "next/navigation";
 import { buttonVariants } from "@prepora/ui/components/button";
 import { ReadingTestPayload } from "@prepora/shared/api/reading-test";
 import { ReadingPlayer } from "@/components/reading/reading-player";
+import { LockedTestPrompt } from "@/components/practice/upgrade-prompt";
 import { planLabel } from "@/lib/dashboard";
 import { routes } from "@/lib/routes";
 import { createClient } from "@/lib/supabase/server";
@@ -31,6 +32,7 @@ export default async function ReadingTestPage({ params }: PageProps<"/app/readin
             All Reading tests
           </Link>
         </div>
+        <LockedTestPrompt plan={planLabel(error.details)} backHref={routes.reading} />
       </div>
     );
   }

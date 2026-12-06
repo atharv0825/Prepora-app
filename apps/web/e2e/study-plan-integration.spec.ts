@@ -24,7 +24,7 @@ let gold = "";
 /** A complete published Academic Reading test (3 passages, 2 questions), made with the service role. */
 async function makeReadingTest(title: string, minPlan: "free" | "gold") {
   const db = adminClient();
-  const { data: t, error } = await db.from("reading_tests").insert({ test_type: "academic", title, min_plan: minPlan }).select("id").single();
+  const { data: t, error } = await db.from("reading_tests").insert({ test_type: "academic", title, plan_override: minPlan }).select("id").single();
   if (error) throw error;
   made.push(t.id);
   const { data: passages, error: pError } = await db

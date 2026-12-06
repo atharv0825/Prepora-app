@@ -35,7 +35,7 @@ test.describe("Reading import API", () => {
     const db = editor.client;
     const created = await db
       .from("reading_tests")
-      .insert({ title: `E2E import ${Date.now()}`, test_type: "academic", min_plan: "free", source: "admin", created_by: editor.id })
+      .insert({ title: `E2E import ${Date.now()}`, test_type: "academic", plan_override: "free", source: "admin", created_by: editor.id })
       .select("id")
       .single();
     expect(created.error).toBeNull();

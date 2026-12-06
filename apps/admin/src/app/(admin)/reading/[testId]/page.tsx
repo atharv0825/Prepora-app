@@ -25,7 +25,10 @@ export default async function ReadingBuilderPage({ params }: PageProps<"/reading
   const { testId } = await params;
   if (!ContentId.safeParse(testId).success) notFound();
   const supabase = await createClient();
-  const { data, error } = await supabase.rpc("admin_get_reading_test", { p_test_id: testId });
+  const [{ data, error }, { data: access }] = await Promise.all([
+    supabase.rpc("admin_get_reading_test", { p_test_id: testId }),
+    supabase.from("reading_tests").select("plan_override").eq("id", testId).maybeSingle(),
+  ]);
   if (error?.code === "P0002") notFound();
   if (error) throw new Error(`admin_get_reading_test failed: ${error.code}`);
   const { test, passages, questions } = AdminReadingTest.parse(data);
@@ -93,10 +96,10 @@ export default async function ReadingBuilderPage({ params }: PageProps<"/reading
       <Card>
         <CardHeader>
           <CardTitle>Details</CardTitle>
-          <CardDescription>Everyone sees the test in the list; only the minimum plan and above can take it.</CardDescription>
+          <CardDescription>Everyone sees the test in the list; it opens for the plan its number gives, unless you pick a plan for this test.</CardDescription>
         </CardHeader>
         <CardContent>
-          <TestDetailsForm testId={test.id} details={{ title: test.title, test_type: test.test_type, min_plan: test.min_plan }} />
+          <TestDetailsForm testId={test.id} details={{ title: test.title, test_type: test.test_type, min_plan: test.min_plan, plan_override: access?.plan_override ?? null }} />
         </CardContent>
       </Card>
 

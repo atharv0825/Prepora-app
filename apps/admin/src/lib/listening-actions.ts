@@ -48,7 +48,7 @@ async function renumber(supabase: Supabase, testId: string, order?: string[]) {
 // No title: the database gives the test the next number and names it ("Academic Test 3";
 // migration 20261203100000).
 export async function createListeningTest(_prev: BuilderState, form: FormData): Promise<BuilderState> {
-  const input = ListeningTestCreate.safeParse({ min_plan: form.get("min_plan") });
+  const input = ListeningTestCreate.safeParse({ plan_override: form.get("plan_override") });
   if (!input.success) return { ok: false, message: "Check the highlighted fields.", fieldErrors: fieldErrors(input.error.issues) };
   const session = await signedIn();
   if (!session) return SESSION_ENDED;
@@ -64,7 +64,7 @@ export async function createListeningTest(_prev: BuilderState, form: FormData): 
 
 export async function updateListeningTest(_prev: BuilderState, form: FormData): Promise<BuilderState> {
   const id = Id.safeParse(form.get("test_id"));
-  const input = ListeningTestDetails.safeParse({ title: form.get("title"), min_plan: form.get("min_plan") });
+  const input = ListeningTestDetails.safeParse({ title: form.get("title"), plan_override: form.get("plan_override") });
   if (!id.success) return { ok: false, message: "Invalid request." };
   if (!input.success) return { ok: false, message: "Check the highlighted fields.", fieldErrors: fieldErrors(input.error.issues) };
   const session = await signedIn();

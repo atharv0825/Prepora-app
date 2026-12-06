@@ -20,18 +20,21 @@ const tfng = (n: number, passage: number, extra: Partial<{ answer: unknown; expl
 
 describe("builder inputs (M4-A1)", () => {
   it("test details: a title, a type and a plan", () => {
-    expect(ReadingTestDetails.parse({ title: "  Test 3 ", test_type: "general", min_plan: "gold" })).toEqual({
+    expect(ReadingTestDetails.parse({ title: "  Test 3 ", test_type: "general", plan_override: "gold" })).toEqual({
       title: "Test 3",
       test_type: "general",
-      min_plan: "gold",
+      plan_override: "gold",
     });
-    expect(ReadingTestDetails.safeParse({ title: " ", test_type: "academic", min_plan: "free" }).success).toBe(false);
-    expect(ReadingTestDetails.safeParse({ title: "x", test_type: "ielts", min_plan: "free" }).success).toBe(false);
+    expect(ReadingTestDetails.safeParse({ title: " ", test_type: "academic", plan_override: "" }).success).toBe(false);
+    expect(ReadingTestDetails.safeParse({ title: "x", test_type: "ielts", plan_override: "" }).success).toBe(false);
   });
 
   it("creating a test needs no title (the database names it)", () => {
-    expect(ReadingTestCreate.parse({ title: "ignored", test_type: "academic", min_plan: "free" })).toEqual({ test_type: "academic", min_plan: "free" });
-    expect(ReadingTestCreate.safeParse({ test_type: "ielts", min_plan: "free" }).success).toBe(false);
+    expect(ReadingTestCreate.parse({ title: "ignored", test_type: "academic", plan_override: "free" })).toEqual({ test_type: "academic", plan_override: "free" });
+    // "" (the form's "By test number") and nothing at all: no override.
+    expect(ReadingTestCreate.parse({ test_type: "academic", plan_override: "" })).toEqual({ test_type: "academic", plan_override: null });
+    expect(ReadingTestCreate.parse({ test_type: "academic" })).toEqual({ test_type: "academic", plan_override: null });
+    expect(ReadingTestCreate.safeParse({ test_type: "ielts", plan_override: "" }).success).toBe(false);
   });
 
   it("passages are cleaned before the length check", () => {

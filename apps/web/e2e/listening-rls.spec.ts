@@ -22,7 +22,7 @@ test.describe("Listening RLS", () => {
       ["E2E Listening Gold", "gold"],
       ["E2E Listening Draft", "free"],
     ] as const) {
-      const { data: t, error } = await db.from("listening_tests").insert({ title: `${title} ${Date.now()}`, min_plan }).select("id").single();
+      const { data: t, error } = await db.from("listening_tests").insert({ title: `${title} ${Date.now()}`, plan_override: min_plan }).select("id").single();
       if (error) throw error;
       ids.push(t.id);
       const { data: sections } = await db

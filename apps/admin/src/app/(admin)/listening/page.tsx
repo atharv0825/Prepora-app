@@ -5,6 +5,7 @@ import { type ContentStatus, contentStatusLabels } from "@prepora/shared/api/adm
 import { Badge } from "@prepora/ui/components/badge";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@prepora/ui/components/card";
 import { NewTestForm } from "@/components/reading/new-test-form";
+import { TestAccessForm } from "@/components/reading/test-access-form";
 import { statusBadge } from "@/components/reading/status";
 import { createClient } from "@/lib/supabase/server";
 import { formatDateTime, titleCase } from "@/lib/users";
@@ -15,9 +16,10 @@ export const metadata: Metadata = { title: "Listening" };
 // (the layout checks; RLS lets staff read drafts). Each test opens in the builder.
 export default async function ListeningTestsPage() {
   const supabase = await createClient();
-  const [{ data: tests, error }, { data: questions }] = await Promise.all([
-    supabase.from("listening_tests").select("id, title, status, min_plan, source, updated_at").order("updated_at", { ascending: false }),
+  const [{ data: tests, error }, { data: questions }, { data: access }] = await Promise.all([
+    supabase.from("listening_tests").select("id, title, status, min_plan, plan_override, source, updated_at").order("updated_at", { ascending: false }),
     supabase.from("listening_questions").select("test_id"),
+    supabase.from("test_access_rules").select("free_tests, gold_tests").eq("module", "listening").maybeSingle(),
   ]);
   if (error) throw new Error(`listening_tests failed: ${error.code}`);
   const counts = new Map<string, number>();
@@ -34,6 +36,18 @@ export default async function ListeningTestsPage() {
           <p className="mt-1 text-muted-foreground">Build tests: 4 recorded sections with transcripts and 10 questions each, maps and diagrams included.</p>
         </div>
       </div>
+
+      <Card>
+        <CardHeader>
+          <CardTitle>Who can open which test</CardTitle>
+          <CardDescription>
+            By the test&rsquo;s number (Academic Test 3). A test with a plan picked in its Details keeps that plan, for a bonus test or an exception.
+          </CardDescription>
+        </CardHeader>
+        <CardContent>
+          <TestAccessForm module="listening" freeTests={access?.free_tests ?? 2} goldTests={access ? access.gold_tests : 30} />
+        </CardContent>
+      </Card>
 
       <Card>
         <CardHeader>
@@ -70,7 +84,13 @@ export default async function ListeningTestsPage() {
                   </span>
                   <span className="flex flex-wrap gap-2">
                     {t.source === "ai" && <Badge variant="outline">AI</Badge>}
-                    {t.min_plan !== "free" && <Badge variant="outline">{titleCase(t.min_plan)}</Badge>}
+                    {t.plan_override ? (
+                      <Badge variant="outline" title="Plan picked by hand for this test">
+                        {titleCase(t.min_plan)} · set by hand
+                      </Badge>
+                    ) : (
+                      t.min_plan !== "free" && <Badge variant="outline">{titleCase(t.min_plan)}</Badge>
+                    )}
                     <Badge variant={statusBadge(t.status as ContentStatus)}>{contentStatusLabels[t.status as ContentStatus]}</Badge>
                   </span>
                 </Link>

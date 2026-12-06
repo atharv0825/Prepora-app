@@ -76,7 +76,7 @@ test.describe("Listening audio generation and question import", () => {
 
   test("generate, play back, cache, delete, regenerate; then import a section's questions", async () => {
     const db = editor.client;
-    const created = await db.from("listening_tests").insert({ created_by: editor.id }).select("id").single();
+    const created = await db.from("listening_tests").insert({ created_by: editor.id, plan_override: "free" }).select("id").single();
     expect(created.error).toBeNull();
     testId = created.data!.id;
     const section = await db.from("listening_sections").insert({ test_id: testId, order_no: 1, title: "A hotel booking", transcript: TRANSCRIPT }).select("id").single();

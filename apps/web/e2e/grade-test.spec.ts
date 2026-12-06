@@ -63,7 +63,7 @@ test.describe("get_reading_test + grade-test (API)", () => {
 
   test.beforeAll(async () => {
     const db = adminClient();
-    const { data: t } = await db.from("reading_tests").insert({ test_type: "academic", title: "E2E Gold grading", min_plan: "gold" }).select("id").single();
+    const { data: t } = await db.from("reading_tests").insert({ test_type: "academic", title: "E2E Gold grading", plan_override: "gold" }).select("id").single();
     goldTest = t!.id;
     const { data: p } = await db
       .from("reading_passages")

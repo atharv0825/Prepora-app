@@ -574,6 +574,7 @@ export type Database = {
           created_by: string | null
           id: string
           min_plan: Database["public"]["Enums"]["plan_tier"]
+          plan_override: Database["public"]["Enums"]["plan_tier"] | null
           published_at: string | null
           source: Database["public"]["Enums"]["content_source"]
           status: Database["public"]["Enums"]["content_status"]
@@ -586,6 +587,7 @@ export type Database = {
           created_by?: string | null
           id?: string
           min_plan?: Database["public"]["Enums"]["plan_tier"]
+          plan_override?: Database["public"]["Enums"]["plan_tier"] | null
           published_at?: string | null
           source?: Database["public"]["Enums"]["content_source"]
           status?: Database["public"]["Enums"]["content_status"]
@@ -598,6 +600,7 @@ export type Database = {
           created_by?: string | null
           id?: string
           min_plan?: Database["public"]["Enums"]["plan_tier"]
+          plan_override?: Database["public"]["Enums"]["plan_tier"] | null
           published_at?: string | null
           source?: Database["public"]["Enums"]["content_source"]
           status?: Database["public"]["Enums"]["content_status"]
@@ -1144,6 +1147,7 @@ export type Database = {
           created_by: string | null
           id: string
           min_plan: Database["public"]["Enums"]["plan_tier"]
+          plan_override: Database["public"]["Enums"]["plan_tier"] | null
           published_at: string | null
           source: Database["public"]["Enums"]["content_source"]
           status: Database["public"]["Enums"]["content_status"]
@@ -1157,6 +1161,7 @@ export type Database = {
           created_by?: string | null
           id?: string
           min_plan?: Database["public"]["Enums"]["plan_tier"]
+          plan_override?: Database["public"]["Enums"]["plan_tier"] | null
           published_at?: string | null
           source?: Database["public"]["Enums"]["content_source"]
           status?: Database["public"]["Enums"]["content_status"]
@@ -1170,6 +1175,7 @@ export type Database = {
           created_by?: string | null
           id?: string
           min_plan?: Database["public"]["Enums"]["plan_tier"]
+          plan_override?: Database["public"]["Enums"]["plan_tier"] | null
           published_at?: string | null
           source?: Database["public"]["Enums"]["content_source"]
           status?: Database["public"]["Enums"]["content_status"]
@@ -1623,6 +1629,27 @@ export type Database = {
             referencedColumns: ["id"]
           },
         ]
+      }
+      test_access_rules: {
+        Row: {
+          free_tests: number
+          gold_tests: number | null
+          module: string
+          updated_at: string
+        }
+        Insert: {
+          free_tests?: number
+          gold_tests?: number | null
+          module: string
+          updated_at?: string
+        }
+        Update: {
+          free_tests?: number
+          gold_tests?: number | null
+          module?: string
+          updated_at?: string
+        }
+        Relationships: []
       }
       test_attempts: {
         Row: {
@@ -2092,6 +2119,10 @@ export type Database = {
         Args: { p_active: boolean; p_id: string }
         Returns: undefined
       }
+      admin_set_test_access: {
+        Args: { p_free_tests: number; p_gold_tests: number; p_module: string }
+        Returns: undefined
+      }
       admin_update_app_config: { Args: { p: Json }; Returns: undefined }
       admin_update_credit_cost: {
         Args: { p_action_key: string; p_credits: number }
@@ -2341,6 +2372,10 @@ export type Database = {
           p_kind: Database["public"]["Enums"]["study_item_kind"]
         }
         Returns: Json
+      }
+      plan_for_test_no: {
+        Args: { p_module: string; p_no: number }
+        Returns: Database["public"]["Enums"]["plan_tier"]
       }
       plan_limits_valid: { Args: { p_limits: Json }; Returns: boolean }
       plan_rank: {

@@ -236,6 +236,12 @@ test("F2: a 12-minute timer; a question not answered within 10 s moves on; Skip 
   await page.goto("/app/speaking/live");
   await expect(page.getByTestId("live-rules")).toContainText("The test takes 12 minutes. Answer each question within 10 seconds");
   await page.getByRole("button", { name: "Start the test" }).click();
+  // A popup says the voice examiner costs more; "Don't show this again" is remembered.
+  const ask = page.getByTestId("live-cost-dialog");
+  await expect(ask).toContainText("The voice examiner costs more than other practice");
+  await ask.getByLabel("Don't show this again").check();
+  await ask.getByRole("button", { name: "Start now" }).click();
+  expect(await page.evaluate(() => localStorage.getItem("prepora.live-cost-note.hidden"))).toBe("1");
   const live = page.getByTestId("live-test");
   await expect(live).toHaveAttribute("data-part", "1", { timeout: 30_000 });
   // The timer counts down from 12 minutes.
@@ -288,6 +294,7 @@ test("F2: Platinum takes a full test with the live examiner, scored at the end",
 
   await page.goto("/app/speaking/live");
   await page.getByRole("button", { name: "Start the test" }).click();
+  await page.getByTestId("live-cost-dialog").getByRole("button", { name: "Start now" }).click();
 
   const live = page.getByTestId("live-test");
   await expect(live).toHaveAttribute("data-part", "1", { timeout: 30_000 });

@@ -60,14 +60,6 @@ function Panel({ children, className, panelRef }: { children: React.ReactNode; c
   );
 }
 
-function Chip({ children, className }: { children: React.ReactNode; className?: string }) {
-  return (
-    <span className={cn("inline-flex items-center gap-1.5 rounded-full border border-brand-mist bg-white px-2.5 py-1 text-[11px] font-medium", className)}>
-      {children}
-    </span>
-  );
-}
-
 /* ------------------------------------------------------------------------------------------ */
 /* Speaking: a voice "blob" that moves with whoever is talking, captions, then the scores.     */
 /* ------------------------------------------------------------------------------------------ */
@@ -92,14 +84,6 @@ export function SpeakingPreview({ active }: PreviewProps) {
 
   return (
     <Panel panelRef={ref} className="flex flex-col items-center">
-      <div className="flex w-full items-center justify-between">
-        <Chip>Speaking · Part 3</Chip>
-        <Chip className={cn("transition-colors", student && "border-brand-sea")}>
-          <span className={cn("size-1.5 rounded-full", talk ? "animate-pulse bg-brand-sea" : "bg-brand-mist")} />
-          {examiner ? "Examiner speaking" : student ? "You're answering" : "Scored"}
-        </Chip>
-      </div>
-
       {/* The blob */}
       <div className="relative my-auto grid size-56 place-items-center sm:size-64">
         {talk &&
@@ -203,11 +187,6 @@ export function WritingPreview({ active }: PreviewProps) {
 
   return (
     <Panel panelRef={ref} className="flex flex-col gap-3">
-      <div className="flex items-center justify-between">
-        <Chip>Writing · Task 1</Chip>
-        <span className="font-mono text-[11px] text-brand-teal">{mmss(17 * 60 + 40 - t / 1000)} left</span>
-      </div>
-
       {/* The chart */}
       <div className="rounded-2xl border border-brand-mist bg-white p-3">
         <p className="text-[11px] text-brand-teal">Museum visitors (thousands)</p>
@@ -320,13 +299,8 @@ export function ReadingPreview({ active }: PreviewProps) {
 
   return (
     // Taller on phones, where the passage and the question stack.
-    <Panel panelRef={ref} className="flex h-auto flex-col gap-3 sm:h-[28rem]">
-      <div className="flex items-center justify-between">
-        <Chip>Reading · Passage 2</Chip>
-        <span className="font-mono text-[11px] text-brand-teal">{mmss(18 * 60 + 42 - t / 1000)} left</span>
-      </div>
-
-      <div className="grid min-h-0 flex-1 gap-3 sm:grid-cols-[1.35fr_1fr]">
+    <Panel panelRef={ref} className="flex h-auto flex-col justify-center gap-3 sm:h-[28rem]">
+      <div className="grid min-h-0 gap-3 sm:grid-cols-[1.35fr_1fr]">
         <div className="overflow-hidden rounded-2xl border border-brand-mist bg-white p-4">
           <p className="font-heading text-sm font-medium">The rise of urban farming</p>
           <p className="mt-2 text-[12px] leading-[1.7]">
@@ -417,11 +391,6 @@ export function ListeningPreview({ active }: PreviewProps) {
 
   return (
     <Panel panelRef={ref} className="flex flex-col gap-3">
-      <div className="flex items-center justify-between">
-        <Chip>Listening · Section 1</Chip>
-        <Chip>UK accent</Chip>
-      </div>
-
       <div className="rounded-2xl border border-brand-mist bg-white p-4">
         <p className="text-[11px] text-brand-teal">Hotel booking · plays once</p>
         <div className="mt-3 flex items-center gap-3">

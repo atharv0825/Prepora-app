@@ -889,6 +889,9 @@ function LiveExaminerScreens({ userId, wsHost, credits, usage, stage, setStage }
                     }`}
               </span>
             )}
+            <p className="text-xs text-muted-foreground" data-testid="live-cost-note">
+              The voice examiner costs more than other practice. Start it when you&apos;re ready for the whole test.
+            </p>
           </div>
         </div>
       </LiveHero>

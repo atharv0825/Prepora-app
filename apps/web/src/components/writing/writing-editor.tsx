@@ -30,6 +30,7 @@ import {
 import { PhoneQr } from "./phone-qr";
 import { PhotoFlow } from "./photo-flow";
 import "./writing-editor.css";
+import { useLeaveGuard } from "@/components/leave-guard";
 
 export type EditorTask = {
   id: string;
@@ -69,6 +70,9 @@ export function WritingEditor({ task, userId, openPhoto }: { task: EditorTask; u
   const [error, setError] = useState<string | null>(null);
   const [savedAt, setSavedAt] = useState<number | null>(null);
   const [zoom, setZoom] = useState(false); // the chart, opened larger over the task column
+  useLeaveGuard(Boolean(draft?.text.trim()) && scoring === null, {
+    description: "Your answer is saved on this device, but the clock keeps running while you're away.",
+  });
 
   // Escape closes the larger chart.
   useEffect(() => {

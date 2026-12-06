@@ -35,6 +35,7 @@ import { readingAttemptPath, routes } from "@/lib/routes";
 import { createClient } from "@/lib/supabase/client";
 import { invokeFunction } from "@/lib/supabase/functions";
 import { PassageView } from "./passage-view";
+import { useLeaveGuard } from "@/components/leave-guard";
 
 type Question = ReadingTestPayload["questions"][number];
 
@@ -69,6 +70,9 @@ export function ReadingPlayer({ payload }: { payload: ReadingTestPayload }) {
   const [confirming, setConfirming] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  useLeaveGuard(draft !== null && !submitting, {
+    description: "Your answers are saved on this device, but the test clock keeps running while you're away.",
+  });
   const questionsPane = useRef<HTMLDivElement>(null);
   const navigator = useRef<HTMLElement>(null);
   /** Mobile: where each view was scrolled to, so switching back returns there. */

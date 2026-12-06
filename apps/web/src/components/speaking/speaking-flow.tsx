@@ -21,6 +21,7 @@ import { mmss, pickRecorderType, uploadTypeFor } from "@/lib/speaking/speaking";
 import { UploadError, uploadWithRetry } from "@/lib/speaking/upload";
 import { CueCardLayout, CueCardReveal } from "./cue-card-reveal";
 import { MicCheck } from "./mic-check";
+import { useLeaveGuard } from "@/components/leave-guard";
 
 export type CueCardTopic = { id: string; title: string; points: string[] };
 
@@ -70,6 +71,9 @@ export function SpeakingFlow({
   const [progress, setProgress] = useState<{ stage: "upload" | "score"; fraction: number; started: number } | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [revealed, setRevealed] = useState(false); // the cue card has landed face up
+  useLeaveGuard(phase === "prep" || phase === "recording" || phase === "review" || phase === "sending", {
+    description: "Your answer hasn't been saved yet and will be lost.",
+  });
 
   // Right after the card lands, the examiner says what happens next (the browser's own voice, as in
   // Parts 1 and 3). It stops when preparation starts or the page closes.

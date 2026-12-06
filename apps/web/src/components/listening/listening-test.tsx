@@ -23,6 +23,7 @@ import { ModeOption } from "@/components/practice/mode-option";
 import { AnswerSheet } from "./answer-sheet";
 import { AudioPlayer, type PlayerProgress } from "./audio-player";
 import { ListeningResults } from "./listening-results";
+import { useLeaveGuard } from "@/components/leave-guard";
 
 export type GradeListening = (input: {
   mode: ListeningMode;
@@ -47,6 +48,9 @@ export function ListeningTest({ payload, grade }: { payload: ListeningTestPayloa
   const [error, setError] = useState<string | null>(null);
   const [confirming, setConfirming] = useState(false);
   const [checkLeft, setCheckLeft] = useState<number | null>(null);
+  useLeaveGuard(mode !== null && results === null, {
+    description: "Your answers are kept on this device, but the recording stops and you'll need to find your place again.",
+  });
   const [pending, startTransition] = useTransition();
   const startedAt = useRef(0);
   const lastPlayed = useRef(0);

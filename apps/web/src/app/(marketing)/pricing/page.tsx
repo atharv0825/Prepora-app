@@ -1,7 +1,10 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { CalendarCheck, Coins, CreditCard, Sparkles } from "lucide-react";
 import { formatMoney } from "@prepora/shared/api/billing";
 import { buttonVariants } from "@prepora/ui/components/button";
+import { PlanCards, type PlanCardData } from "@/components/landing/plan-cards";
+import { Reveal } from "@/components/landing/reveal";
 import { fetchPlans, fetchPricing } from "@/lib/billing";
 import { SECTION_TESTS, TEST_STYLE } from "@/lib/credits";
 import { routes } from "@/lib/routes";
@@ -11,126 +14,146 @@ export const metadata: Metadata = {
   description: "Everything Prepora sells: monthly plans, 3-month exam packs and AI credit top-ups, with prices in rupees.",
 };
 
+const BLURBS: Record<string, string> = {
+  free: "Try every module.",
+  gold: "For steady weekly practice.",
+  platinum: "For the final push before your exam.",
+};
+
+const FACTS = [
+  { icon: CalendarCheck, title: "No autopay", text: "Pay once for a month or 3 months. Nothing renews by itself." },
+  { icon: CreditCard, title: "Pay your way", text: "UPI, cards and netbanking, through Razorpay." },
+  { icon: Coins, title: "Credits that last", text: "Top-up credits stay for 12 months, on any plan." },
+  { icon: Sparkles, title: "Start free", text: "Every module, with welcome credits. No card needed." },
+];
+
 // Public, signed out too (payment providers check it): every product with its price in India,
 // read from the same prices and plans tables that checkout uses, so the two can't disagree.
 export default async function PricingPage() {
   const [plans, pricing] = await Promise.all([fetchPlans(), fetchPricing("IN")]);
-  const price = (list: { plan_id: string | null; amount_minor: number; currency: string }[] | undefined, plan: string) => {
-    const offer = list?.find((o) => o.plan_id === plan);
-    return offer ? formatMoney(offer.amount_minor, offer.currency) : null;
-  };
-  const paid = plans.filter((p) => p.id !== "free");
+  const find = (list: { plan_id: string | null; amount_minor: number; currency: string; credits?: number | null }[] | undefined, plan: string) =>
+    list?.find((o) => o.plan_id === plan);
+
+  const cards: PlanCardData[] = plans.map((p) => {
+    // What the plan gives besides its credits. Model answers and photo upload are listed with
+    // Platinum, as on the landing page.
+    const top = p.id === "platinum";
+    const rest = [
+      ...(SECTION_TESTS[p.id] ? [SECTION_TESTS[p.id]!, TEST_STYLE] : [`${p.limits.reading_tests} Reading and ${p.limits.listening_tests} Listening tests a month`]),
+      p.limits.daily_full_tests > 0 ? "Band scores and feedback for Reading, Listening, Writing & Speaking" : "Band score with summary feedback",
+      ...(top ? ["Detailed feedback and model answers"] : []),
+      ...(top && p.limits.ocr ? ["Photo upload for handwritten writing"] : []),
+      ...(p.limits.premium_voice ? [`Real AI voice examiner for Speaking (${p.limits.live_voice_minutes} min a month)`] : []),
+      ...(p.limits.mock_tests > 0 ? [`${p.limits.mock_tests} full mock tests a week`] : []),
+    ];
+    const credits = `${p.limits.monthly_credits} AI credits a month${p.limits.welcome_credits > 0 ? ` + ${p.limits.welcome_credits} welcome credits` : ""}`;
+    const month = find(pricing?.subscriptions, p.id);
+    const pack = find(pricing?.exam_packs, p.id);
+    const saving = month && pack ? month.amount_minor * 3 - pack.amount_minor : 0;
+    return {
+      id: p.id,
+      name: p.name,
+      blurb: BLURBS[p.id] ?? "",
+      popular: top,
+      month: {
+        price: p.id === "free" ? formatMoney(0, "INR") : month ? formatMoney(month.amount_minor, month.currency) : "—",
+        note: p.id === "free" ? "forever" : "per month",
+        features: [credits, ...rest],
+        footnote: p.id === "free" ? undefined : "Paid once for a month. No autopay: pay again when you want another month.",
+      },
+      pack: pack
+        ? {
+            price: formatMoney(pack.amount_minor, pack.currency),
+            note: `for 3 months${saving > 0 ? ` · save ${formatMoney(saving, pack.currency)}` : ""}`,
+            features: [`${pack.credits ?? p.limits.monthly_credits * 3} AI credits for the 3 months, added at the start`, ...rest],
+            footnote: "Paid once for 3 months. No renewal.",
+          }
+        : undefined,
+    };
+  });
 
   return (
-    <div className="container-page flex flex-col gap-12 pt-28 pb-16 sm:pt-36 sm:pb-24">
-      <header className="flex max-w-2xl flex-col gap-3">
-        <h1 className="text-h1">Plans and pricing</h1>
-        <p className="text-lead text-muted-foreground">
-          Prepora is an online IELTS practice service: Speaking, Writing, Reading and Listening practice with AI band scores and
-          feedback. Everything is digital; nothing is shipped.
-        </p>
-      </header>
+    <div className="relative overflow-hidden">
+      {/* Soft drifting glows behind the top of the page. */}
+      <div aria-hidden className="pointer-events-none absolute inset-x-0 top-0 h-[36rem]">
+        <span className="absolute -top-24 left-[8%] size-96 animate-drift rounded-full bg-brand-primary/20 blur-3xl" />
+        <span className="absolute top-10 right-[6%] size-80 animate-drift rounded-full bg-brand-primary/10 blur-3xl [animation-delay:-3s]" />
+      </div>
 
-      <section aria-labelledby="monthly" className="flex flex-col gap-4">
-        <h2 id="monthly" className="text-h2">
-          Monthly plans
-        </h2>
-        <ul className="grid gap-4 md:grid-cols-3">
-          {plans.map((p) => {
-            const amount = p.id === "free" ? formatMoney(0, "INR") : price(pricing?.subscriptions, p.id);
-            return (
-              <li key={p.id} className="flex flex-col gap-4 rounded-3xl border border-border bg-card p-6">
-                <h3 className="text-h3">{p.name}</h3>
-                <p>
-                  <span className="text-h2 tabular-nums">{amount ?? "—"}</span>
-                  <span className="text-muted-foreground">{p.id === "free" ? " forever" : " / month"}</span>
-                </p>
-                <ul className="flex list-disc flex-col gap-1.5 pl-5 text-sm">
-                  <li>
-                    {p.limits.monthly_credits} AI credits a month
-                    {p.limits.welcome_credits > 0 && ` (+${p.limits.welcome_credits} welcome)`}
-                  </li>
-                  {SECTION_TESTS[p.id] ? (
-                    <li>{SECTION_TESTS[p.id]}</li>
-                  ) : (
-                    <li>
-                      {p.limits.reading_tests} Reading and {p.limits.listening_tests} Listening tests a month
-                    </li>
-                  )}
-                  {SECTION_TESTS[p.id] && <li>{TEST_STYLE}</li>}
-                  {p.limits.daily_full_tests > 0 && <li>Band scores and feedback for Reading, Listening, Writing & Speaking</li>}
-                  <li>{p.limits.mock_tests > 0 ? `${p.limits.mock_tests} full mock tests a week` : "No full mock tests"}</li>
-                  {p.limits.ocr && <li>Handwritten essays from a photo</li>}
-                  {p.limits.premium_voice && (
-                    <li>Real AI voice examiner for Speaking ({p.limits.live_voice_minutes} min a month)</li>
-                  )}
-                </ul>
-                {p.id !== "free" && <p className="text-sm text-muted-foreground">Paid once for a month. No autopay: pay again when you want another month.</p>}
-              </li>
-            );
-          })}
-        </ul>
-      </section>
+      <div className="container-page relative flex flex-col gap-20 pt-28 pb-16 sm:pt-36 sm:pb-24">
+        <header className="flex flex-col items-center gap-4 text-center">
+          <p className="motion-up text-eyebrow text-muted-foreground uppercase">Plans and pricing</p>
+          <h1 className="motion-up max-w-3xl text-display [animation-delay:100ms]">
+            Practise for your band, <span className="text-accent-serif">your way</span>.
+          </h1>
+          <p className="motion-up max-w-2xl text-lead text-muted-foreground [animation-delay:200ms]">
+            Prepora is an online IELTS practice service: Speaking, Writing, Reading and Listening practice with AI band scores and
+            feedback. Everything is digital; nothing is shipped.
+          </p>
+        </header>
 
-      <section aria-labelledby="packs" className="flex flex-col gap-4">
-        <h2 id="packs" className="text-h2">
-          3-month exam packs
-        </h2>
-        <p className="text-muted-foreground">Paid once, no renewal. All the pack&apos;s AI credits are added at the start.</p>
-        <ul className="grid gap-4 md:grid-cols-2">
-          {paid.map((p) => {
-            const offer = pricing?.exam_packs.find((o) => o.plan_id === p.id);
-            return (
-              <li key={p.id} className="flex flex-col gap-2 rounded-3xl border border-border bg-card p-6">
-                <h3 className="text-h3">{p.name} exam pack</h3>
-                <p>
-                  <span className="text-h2 tabular-nums">{offer ? formatMoney(offer.amount_minor, offer.currency) : "—"}</span>
-                  <span className="text-muted-foreground"> for 3 months</span>
-                </p>
-                <p className="text-sm">
-                  {p.name} features for 3 months{offer?.credits ? `, with ${offer.credits} AI credits` : ""}.
-                </p>
-              </li>
-            );
-          })}
-        </ul>
-      </section>
+        <section aria-label="Plans">
+          <PlanCards plans={cards} cta={{ label: "Get started", href: routes.signup }} center />
+        </section>
 
-      <section aria-labelledby="topups" className="flex max-w-xl flex-col gap-4">
-        <h2 id="topups" className="text-h2">
-          AI credit top-ups
-        </h2>
-        <p className="text-muted-foreground">Extra credits on any plan, Free included. Paid once; the credits last 12 months.</p>
-        {pricing && pricing.topups.length > 0 ? (
-          <table className="w-full text-left tabular-nums">
-            <thead>
-              <tr className="border-b border-border">
-                <th scope="col" className="py-2 font-medium">
-                  Price
-                </th>
-                <th scope="col" className="py-2 font-medium">
-                  AI credits
-                </th>
-              </tr>
-            </thead>
-            <tbody>
-              {pricing.topups.map((t) => (
-                <tr key={t.id} className="border-b border-border">
-                  <td className="py-2">{formatMoney(t.amount_minor, t.currency)}</td>
-                  <td className="py-2">{t.credits}</td>
-                </tr>
+        <section aria-label="Why Prepora" className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+          {FACTS.map(({ icon: Icon, title, text }, i) => (
+            <Reveal key={title} delay={i * 100}>
+              <div className="motion-lift flex h-full flex-col gap-3 rounded-3xl border border-border bg-card p-6">
+                <span aria-hidden className="grid size-10 place-items-center rounded-full bg-brand-primary/15">
+                  <Icon className="size-4" strokeWidth={1.5} />
+                </span>
+                <h2 className="font-medium">{title}</h2>
+                <p className="text-sm text-muted-foreground">{text}</p>
+              </div>
+            </Reveal>
+          ))}
+        </section>
+
+        <section aria-labelledby="topups" className="flex flex-col gap-6">
+          <Reveal className="flex flex-col gap-2">
+            <h2 id="topups" className="text-h2">
+              AI credit top-ups
+            </h2>
+            <p className="text-muted-foreground">Extra credits on any plan, Free included. Paid once; the credits last 12 months.</p>
+          </Reveal>
+          {pricing && pricing.topups.length > 0 ? (
+            <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3" data-testid="pricing-topups">
+              {pricing.topups.map((t, i) => (
+                <li key={t.id}>
+                  <Reveal from="scale" delay={i * 120} className="h-full">
+                    <div className="motion-lift flex h-full items-end justify-between gap-4 rounded-3xl border border-border bg-card p-6">
+                      <p>
+                        <span className="font-heading text-4xl font-light tracking-tight tabular-nums">{t.credits}</span>
+                        <span className="text-sm text-muted-foreground"> AI credits</span>
+                      </p>
+                      <p className="text-h3 tabular-nums">{formatMoney(t.amount_minor, t.currency)}</p>
+                    </div>
+                  </Reveal>
+                </li>
               ))}
-            </tbody>
-          </table>
-        ) : (
-          <p className="text-sm text-muted-foreground">Prices couldn&apos;t be loaded. Please refresh the page.</p>
-        )}
-      </section>
+            </ul>
+          ) : (
+            <p className="text-sm text-muted-foreground">Prices couldn&apos;t be loaded. Please refresh the page.</p>
+          )}
+        </section>
 
-      <section className="flex max-w-2xl flex-col items-start gap-3 text-sm text-muted-foreground">
-        <p>
-          Prices are in Indian rupees, paid through Razorpay (UPI, cards, netbanking). Outside India you see your local price before
-          you pay. See the{" "}
+        <Reveal from="scale">
+          <section aria-label="Get started" className="mint relative flex flex-col items-center gap-6 overflow-hidden rounded-[2rem] border border-border px-6 py-16 text-center">
+            <span aria-hidden className="pointer-events-none absolute -bottom-24 left-1/2 size-96 -translate-x-1/2 animate-drift rounded-full bg-brand-primary/25 blur-3xl" />
+            <h2 className="relative max-w-2xl text-h1">
+              Your target band is <span className="text-accent-serif">closer</span> than you think.
+            </h2>
+            <p className="relative max-w-xl text-muted-foreground">Start free today. Upgrade only when your exam gets close.</p>
+            <Link href={routes.signup} className={`${buttonVariants({ size: "lg" })} relative`} data-testid="pricing-get-started">
+              Get started
+            </Link>
+          </section>
+        </Reveal>
+
+        <p className="max-w-2xl text-sm text-muted-foreground">
+          Prices are in Indian rupees, paid through Razorpay (UPI, cards, netbanking). Outside India you see your local price before you
+          pay. See the{" "}
           <Link href={routes.refunds} className="underline underline-offset-4">
             refund and cancellation policy
           </Link>{" "}
@@ -140,10 +163,7 @@ export default async function PricingPage() {
           </Link>
           .
         </p>
-        <Link href={routes.signup} className={buttonVariants()}>
-          Create a free account
-        </Link>
-      </section>
+      </div>
     </div>
   );
 }

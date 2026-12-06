@@ -19,11 +19,11 @@ create function pg_temp.spend() returns uuid language sql as
 
 -- ── Price and rule ───────────────────────────────────────────────────────────────────────────
 select is((select credits from public.credit_costs where action_key = 'premium_voice'), 20,
-  'premium_voice holds 20 credits (4 + 4 × 4 blocks for the 12-minute session)');
+  'premium_voice holds 20 credits (a whole 12-minute session)');
 select results_eq(
   $$ select public.live_voice_credits(s) from unnest(array[0, 1, 180, 181, 720, 721, 1200, 5000]) s $$,
-  $$ values (8), (8), (8), (12), (20), (20), (20), (20) $$,
-  '4 credits + 4 per started 3 minutes, at least one block, 12 minutes max');
+  $$ values (1), (1), (5), (6), (20), (20), (20), (20) $$,
+  'by the time used: 20 for 12 minutes, rounded up, at least 1, 12 minutes max');
 
 -- ── Privileges ───────────────────────────────────────────────────────────────────────────────
 select function_privs_are('public', 'settle_credits', array['uuid', 'integer'], 'authenticated', array[]::text[],

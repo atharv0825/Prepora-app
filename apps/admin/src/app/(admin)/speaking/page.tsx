@@ -5,6 +5,7 @@ import { type ContentStatus, contentStatusLabels } from "@prepora/shared/api/adm
 import { Badge } from "@prepora/ui/components/badge";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@prepora/ui/components/card";
 import { statusBadge } from "@/components/reading/status";
+import { SpeakingImport } from "@/components/speaking/speaking-import";
 import { TopicForm } from "@/components/speaking/topic-form";
 import { createClient } from "@/lib/supabase/server";
 import { formatDateTime } from "@/lib/users";
@@ -41,6 +42,8 @@ export default async function SpeakingTopicsPage() {
           <p className="mt-1 text-muted-foreground">Part 1 question sets, Part 2 cue cards, and the Part 3 discussions that follow each card.</p>
         </div>
       </div>
+
+      <SpeakingImport cards={cards.filter((t) => t.status !== "archived").map((t) => ({ id: t.id, title: t.title }))} />
 
       <section aria-labelledby="sets-heading" className="flex flex-col gap-4">
         <h2 id="sets-heading" className="text-h3">

@@ -9,6 +9,7 @@ import { LiveStatus } from "@/components/dashboard/live-status";
 import motion from "@/components/dashboard/motion.module.css";
 import { TipRotator } from "@/components/dashboard/tip-rotator";
 import { ChartsTeaser } from "@/components/dashboard/charts-teaser";
+import { UpgradeCard } from "@/components/billing/upgrade-nudge";
 import { BandCard, GoalCard, MixCard, StreakCard, TrendCard } from "@/components/dashboard/overview";
 import {
   dashboardModules,
@@ -69,6 +70,9 @@ export default async function AppHome() {
           </Link>
         )}
       </div>
+
+      {/* Free students: the way to the plans (closing it also closes the strip under the header). */}
+      {(profile?.plan ?? "free") === "free" && <UpgradeCard className={motion.rise} />}
 
       {/* Phones: one column. Tablets: 2 columns, the trend full width. Wide: goal + streak, then
           the three charts (a 6-column grid so both rows fill evenly). */}

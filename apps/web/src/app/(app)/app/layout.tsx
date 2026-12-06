@@ -9,6 +9,7 @@ import { Logo } from "@/components/layout/logo";
 import { AppGlow } from "@/components/layout/app-glow";
 import { AppMobileNav, AppNav } from "@/components/layout/app-nav";
 import { MockBanner } from "@/components/mock/mock-banner";
+import { UpgradeBanner } from "@/components/billing/upgrade-nudge";
 import { AnnouncementBanner } from "@/components/layout/announcement-banner";
 import { BetaWaitingScreen, MaintenanceScreen } from "@/components/layout/app-gate";
 import { getAppConfig, getMyAppAccess } from "@/lib/app-config";
@@ -65,6 +66,8 @@ export default async function AppLayout({ children }: LayoutProps<"/app">) {
               </div>
             </header>
             <MockBanner />
+            {/* Free students: a way to the plans (closes together with the dashboard's card). */}
+            {(account.profile?.plan ?? "free") === "free" && <UpgradeBanner />}
             <main id="main" className="container-page flex flex-1 flex-col py-10 sm:py-14">
               {children}
             </main>

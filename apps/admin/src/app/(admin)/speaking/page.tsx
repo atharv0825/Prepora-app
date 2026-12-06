@@ -30,10 +30,14 @@ export default async function SpeakingTopicsPage() {
   if (error) throw new Error(`speaking_topics failed: ${error.code}`);
   const cards = (topics ?? []).filter((t) => t.part === 2);
   const sets = (topics ?? []).filter((t) => t.part === 1);
-  const part3 = new Map<string, { total: number; published: number }>();
+  const part3 = new Map<string, { total: number; published: number; waiting: number }>();
   for (const t of (topics ?? []).filter((t) => t.part === 3 && t.parent_topic_id)) {
-    const c = part3.get(t.parent_topic_id!) ?? { total: 0, published: 0 };
-    part3.set(t.parent_topic_id!, { total: c.total + 1, published: c.published + (t.status === "published" ? 1 : 0) });
+    const c = part3.get(t.parent_topic_id!) ?? { total: 0, published: 0, waiting: 0 };
+    part3.set(t.parent_topic_id!, {
+      total: c.total + 1,
+      published: c.published + (t.status === "published" ? 1 : 0),
+      waiting: c.waiting + (publishable(t.status) ? 1 : 0),
+    });
   }
 
   return (
@@ -125,7 +129,7 @@ export default async function SpeakingTopicsPage() {
                       <Badge variant={statusBadge(t.status as ContentStatus)}>{contentStatusLabels[t.status as ContentStatus]}</Badge>
                     </span>
                   </Link>
-                  {publishable(t.status) && <QuickPublish topicId={t.id} title={t.title} blocked={speakingPublishCheck(t).blocking[0] ?? null} />}
+                  {publishable(t.status) && <QuickPublish topicId={t.id} title={t.title} blocked={speakingPublishCheck(t).blocking[0] ?? null} part3={p3?.waiting ?? 0} />}
                 </li>
               );
             })}

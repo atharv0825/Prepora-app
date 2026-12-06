@@ -159,7 +159,7 @@ test.describe("M10-I1 daily full tests (API)", () => {
     for (const t of [...topicIds].reverse()) await db.from("speaking_topics").delete().eq("id", t);
   });
 
-  test("Platinum: after the monthly live minutes (120), extra minutes cost 5 + 5 per 3 minutes", async () => {
+  test("Platinum: after the monthly live minutes (120), extra minutes are paid by the time used (25 for 12 minutes)", async () => {
     test.skip(!stubAi, "needs the ai-stub (E2E_AI=1) for the Gemini token");
     const plat = await student("E2E Voice Minutes", "platinum");
     const db = adminClient();
@@ -222,7 +222,7 @@ test.describe("M10-I1 daily full tests (API)", () => {
       const refused = await call("examiner-live", plat, { action: "start", session_id: await newSession() });
       expect([refused.status, refused.body.error?.code]).toEqual([429, "live_minutes_used"]);
       expect(refused.body.error?.details).toMatchObject({ limit_minutes: 120, used_seconds: 7080 });
-      expect(await balance(plat)).toBe(before - 10);
+      expect(await balance(plat)).toBe(before - 1);
     } finally {
       await db.from("credit_costs").update({ is_active: true }).eq("action_key", "premium_voice_extra");
     }

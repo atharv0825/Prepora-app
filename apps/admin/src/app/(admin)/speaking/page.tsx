@@ -3,14 +3,19 @@ import Link from "next/link";
 import { Mic } from "lucide-react";
 import { type ContentStatus, contentStatusLabels } from "@prepora/shared/api/admin-reading";
 import { Badge } from "@prepora/ui/components/badge";
+import { speakingPublishCheck } from "@prepora/shared/api/admin-speaking";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@prepora/ui/components/card";
 import { statusBadge } from "@/components/reading/status";
+import { QuickPublish } from "@/components/speaking/quick-publish";
 import { SpeakingImport } from "@/components/speaking/speaking-import";
 import { TopicForm } from "@/components/speaking/topic-form";
 import { createClient } from "@/lib/supabase/server";
 import { formatDateTime } from "@/lib/users";
 
 export const metadata: Metadata = { title: "Speaking" };
+
+/** Drafts and topics in review can be published straight from the list. */
+const publishable = (status: string) => status === "draft" || status === "review";
 
 // Speaking topics, every status: Part 1 question sets on a theme (M8-A1) and Part 2 cue cards with
 // how many Part 3 discussions follow each (M7-A1), with forms to start each. Staff only (the layout
@@ -57,8 +62,8 @@ export default async function SpeakingTopicsPage() {
         ) : (
           <ul className="divide-y divide-border rounded-2xl border border-border" data-testid="speaking-sets">
             {sets.map((t) => (
-              <li key={t.id}>
-                <Link href={`/speaking/${t.id}`} className="flex flex-col gap-1.5 px-4 py-4 hover:bg-secondary/40 sm:flex-row sm:items-center sm:justify-between">
+              <li key={t.id} className="flex items-center gap-3 pr-4 hover:bg-secondary/40">
+                <Link href={`/speaking/${t.id}`} className="flex min-w-0 flex-1 flex-col gap-1.5 px-4 py-4 sm:flex-row sm:items-center sm:justify-between">
                   <span className="flex min-w-0 flex-col gap-1">
                     <span className="font-medium">{t.title}</span>
                     <span className="text-xs text-muted-foreground">
@@ -70,6 +75,7 @@ export default async function SpeakingTopicsPage() {
                     <Badge variant={statusBadge(t.status as ContentStatus)}>{contentStatusLabels[t.status as ContentStatus]}</Badge>
                   </span>
                 </Link>
+                {publishable(t.status) && <QuickPublish topicId={t.id} title={t.title} blocked={speakingPublishCheck(t).blocking[0] ?? null} />}
               </li>
             ))}
           </ul>
@@ -106,8 +112,8 @@ export default async function SpeakingTopicsPage() {
             {cards.map((t) => {
               const p3 = part3.get(t.id);
               return (
-                <li key={t.id}>
-                  <Link href={`/speaking/${t.id}`} className="flex flex-col gap-1.5 px-4 py-4 hover:bg-secondary/40 sm:flex-row sm:items-center sm:justify-between">
+                <li key={t.id} className="flex items-center gap-3 pr-4 hover:bg-secondary/40">
+                  <Link href={`/speaking/${t.id}`} className="flex min-w-0 flex-1 flex-col gap-1.5 px-4 py-4 sm:flex-row sm:items-center sm:justify-between">
                     <span className="flex min-w-0 flex-col gap-1">
                       <span className="font-medium">{t.title}</span>
                       <span className="text-xs text-muted-foreground">
@@ -119,6 +125,7 @@ export default async function SpeakingTopicsPage() {
                       <Badge variant={statusBadge(t.status as ContentStatus)}>{contentStatusLabels[t.status as ContentStatus]}</Badge>
                     </span>
                   </Link>
+                  {publishable(t.status) && <QuickPublish topicId={t.id} title={t.title} blocked={speakingPublishCheck(t).blocking[0] ?? null} />}
                 </li>
               );
             })}

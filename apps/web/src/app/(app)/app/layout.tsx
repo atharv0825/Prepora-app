@@ -3,6 +3,7 @@ import { AccountMenu } from "@/components/account/account-menu";
 import { UserAnalytics } from "@/components/account/user-analytics";
 import { CreditChip } from "@/components/credits/credit-chip";
 import { CreditsProvider } from "@/components/credits/credits-provider";
+import { LeaveGuardProvider } from "@/components/leave-guard";
 import { ThemeProvider } from "@/components/theme/theme-provider";
 import { Logo } from "@/components/layout/logo";
 import { AppGlow } from "@/components/layout/app-glow";
@@ -36,6 +37,7 @@ export default async function AppLayout({ children }: LayoutProps<"/app">) {
       <script dangerouslySetInnerHTML={{ __html: themeScript }} />
       <ThemeProvider>
         <CreditsProvider initialCredits={credits} costs={costs}>
+          <LeaveGuardProvider>
           {/* isolate: the background glow sits behind the page but above the body colour. */}
           <div className="relative isolate flex min-h-dvh flex-1 flex-col">
             <AppGlow />
@@ -68,6 +70,7 @@ export default async function AppLayout({ children }: LayoutProps<"/app">) {
             </main>
             <InstallPrompt />
           </div>
+          </LeaveGuardProvider>
         </CreditsProvider>
       </ThemeProvider>
     </>

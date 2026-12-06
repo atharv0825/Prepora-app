@@ -13,6 +13,7 @@ import { routes } from "@/lib/routes";
 import { createClient } from "@/lib/supabase/client";
 import { ocrWriting } from "@/lib/writing/api";
 import { MAX_PAGES, PhotoError, preparePhoto, uploadPhotos } from "@/lib/writing/photos";
+import { useLeaveGuard } from "@/components/leave-guard";
 
 type Page = { file: File; url: string };
 
@@ -34,6 +35,7 @@ export function PhotoFlow({
   const [pages, setPages] = useState<Page[]>([]);
   const [reading, setReading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  useLeaveGuard(pages.length > 0 && !reading, { description: "The photos you've added haven't been sent yet and will be lost." });
   const camera = useRef<HTMLInputElement>(null);
   const files = useRef<HTMLInputElement>(null);
   const plan = credits?.plan ?? "free";

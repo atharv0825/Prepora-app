@@ -70,6 +70,7 @@ import { getSupabaseEnv } from "@/lib/supabase/env";
 import { invokeFunction } from "@/lib/supabase/functions";
 import { LiveOrb } from "./live-orb";
 import { MicCheck } from "./mic-check";
+import { useLeaveGuard } from "@/components/leave-guard";
 
 /** Shown under "Start the test" and in the popup before starting. */
 const COST_NOTE = "The voice examiner costs more than other practice. Start it when you're ready for the whole test.";
@@ -550,33 +551,34 @@ function LiveExaminerScreens({ userId, wsHost, credits, usage, stage, setStage }
     void goToPart(step === "part2" ? 2 : "end");
   }, [elapsed, part, floor, stage, finish, goToPart]);
 
-  // Closing or reloading the tab mid-test: the browser asks first; if they leave anyway, the stop
-  // goes out with keepalive so they pay only for the time used.
+  /**
+   * Stops the paid part as the student leaves: a keepalive request, so it still goes out while the
+   * page is closing or changing, and they pay only for the time used.
+   */
+  const stopOnLeave = useCallback(() => {
+    const start = live.current;
+    if (!start || stopped.current || !accessToken.current) return;
+    stopped.current = Promise.resolve(null);
+    const { url, publishableKey } = getSupabaseEnv();
+    void fetch(`${url}/functions/v1/examiner-live`, {
+      method: "POST",
+      keepalive: true,
+      headers: { "content-type": "application/json", apikey: publishableKey, authorization: `Bearer ${accessToken.current}`, "x-region": PINNED_FUNCTION_REGION },
+      body: JSON.stringify({ action: "stop", session_id: sessionId.current, reservation_id: start.reservation_id, reason: "student_ended" }),
+    });
+  }, []);
+
+  // Leaving mid-test: the app asks first ("Leave the test?" for its own links, the browser's prompt
+  // for closing or reloading the tab); if they leave anyway, the session stops.
+  useLeaveGuard(stage === "live", {
+    description: "The test ends now and can't be scored. You pay only for the minutes you've used.",
+    onLeave: stopOnLeave,
+  });
   useEffect(() => {
     if (stage !== "live") return;
-    const warn = (e: BeforeUnloadEvent) => {
-      e.preventDefault();
-      e.returnValue = "";
-    };
-    const leave = () => {
-      const start = live.current;
-      if (!start || stopped.current || !accessToken.current) return;
-      stopped.current = Promise.resolve(null);
-      const { url, publishableKey } = getSupabaseEnv();
-      void fetch(`${url}/functions/v1/examiner-live`, {
-        method: "POST",
-        keepalive: true,
-        headers: { "content-type": "application/json", apikey: publishableKey, authorization: `Bearer ${accessToken.current}`, "x-region": PINNED_FUNCTION_REGION },
-        body: JSON.stringify({ action: "stop", session_id: sessionId.current, reservation_id: start.reservation_id, reason: "student_ended" }),
-      });
-    };
-    window.addEventListener("beforeunload", warn);
-    window.addEventListener("pagehide", leave);
-    return () => {
-      window.removeEventListener("beforeunload", warn);
-      window.removeEventListener("pagehide", leave);
-    };
-  }, [stage]);
+    window.addEventListener("pagehide", stopOnLeave);
+    return () => window.removeEventListener("pagehide", stopOnLeave);
+  }, [stage, stopOnLeave]);
 
   // Leaving for another page of the app mid-test: stop the paid part too.
   useEffect(

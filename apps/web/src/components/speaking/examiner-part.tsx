@@ -12,6 +12,7 @@ import { examinerTurn, scoreSpeaking } from "@/lib/speaking/api";
 import { answerPath, type ExaminerQA, examinerTurns, MAX_ANSWER_SECONDS, pickExaminerVoice, scoreAnswers, TTS_FALLBACK_MS } from "@/lib/speaking/examiner";
 import { mmss, pickRecorderType, uploadTypeFor } from "@/lib/speaking/speaking";
 import { UploadError, uploadWithRetry } from "@/lib/speaking/upload";
+import { useLeaveGuard } from "@/components/leave-guard";
 
 const CREDIT_REFUSALS = ["insufficient_credits", "daily_cap_reached", "feature_not_in_plan"];
 
@@ -61,6 +62,7 @@ export function ExaminerPart({
   const [elapsed, setElapsed] = useState(0);
   const [talking, setTalking] = useState(false); // the examiner's voice is playing
   const [error, setError] = useState<{ message: string; retry: Retry | null } | null>(null);
+  useLeaveGuard(phase !== "error", { description: "This part of the test stops here. Answers you haven't finished won't be scored." });
   const qa = useRef<ExaminerQA[]>([]);
   // Refs, so the recorder's and the turns' callbacks always see the current ones.
   const asked = useRef<{ text: string; no: number } | null>(null);

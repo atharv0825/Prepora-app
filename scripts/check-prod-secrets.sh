@@ -30,12 +30,20 @@ forbidden=(
   PADDLE_API_KEY PADDLE_CLIENT_TOKEN PADDLE_ENV PADDLE_WEBHOOK_SECRET
 )
 
-names=$(supabase secrets list --project-ref "$ref" -o json 2>/dev/null \
+# The CLI's output is kept in a variable and only names are extracted from it. On failure its
+# message is shown (the list call returns names and digests, never secret values).
+if ! raw=$(supabase secrets list --project-ref "$ref" -o json 2>&1); then
+  echo "supabase secrets list failed for $ref:" >&2
+  printf '%s\n' "$raw" | tail -n 8 >&2
+  exit 1
+fi
+names=$(printf '%s\n' "$raw" \
   | grep -oE '"name"[[:space:]]*:[[:space:]]*"[A-Z0-9_]+"' \
-  | sed -E 's/.*"([A-Z0-9_]+)"$/\1/' | sort -u)
+  | sed -E 's/.*"([A-Z0-9_]+)"$/\1/' | sort -u || true)
 
 if [ -z "$names" ]; then
-  echo "Could not read secret names for $ref (logged in? right ref?)" >&2
+  echo "Could not read secret names for $ref (logged in? right ref?). CLI said:" >&2
+  printf '%s\n' "$raw" | tail -n 8 >&2
   exit 1
 fi
 

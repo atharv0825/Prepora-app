@@ -1,7 +1,8 @@
 // Cloudflare Workers config for the admin panel (built by OpenNext). Mirrors apps/web.
 //
 //   pnpm --filter @prepora/admin run deploy -- --env staging      → prepora-admin-staging → https://admin-staging.prepora.site
-//   pnpm --filter @prepora/admin run deploy -- --env production   → prepora-admin         (admin.prepora.site at launch)
+//   pnpm --filter @prepora/admin run deploy -- --env production   → prepora-admin         → https://admin.prepora.site
+//   (production is deployed by .github/workflows/release.yml, not by hand)
 //
 // Staging uses a single-level subdomain (admin-staging.…) so Cloudflare's free certificate for
 // *.prepora.site covers it; admin.staging.prepora.site would be two levels deep.
@@ -34,8 +35,10 @@
       "vars": { "APP_ENV": "staging" }
     },
     "production": {
-      // No route until launch (M13): admin.prepora.site, ideally behind Cloudflare Access.
+      // M12: admin.prepora.site. Sign-in is Google + profiles.role = admin; Cloudflare Access in
+      // front of it is added in the dashboard (M12-F1).
       "name": "prepora-admin",
+      "routes": [{ "pattern": "admin.prepora.site", "custom_domain": true }],
       "services": [{ "binding": "WORKER_SELF_REFERENCE", "service": "prepora-admin" }],
       "vars": { "APP_ENV": "production" }
     }

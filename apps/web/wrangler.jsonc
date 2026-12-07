@@ -4,7 +4,8 @@
 // exist and none is chosen.
 //
 //   pnpm --filter @prepora/web run deploy -- --env staging      → prepora-web-staging  → https://staging.prepora.site
-//   pnpm --filter @prepora/web run deploy -- --env production   → prepora-web          (no domain until launch)
+//   pnpm --filter @prepora/web run deploy -- --env production   → prepora-web          → https://prepora.site
+//   (production is deployed by .github/workflows/release.yml, not by hand)
 {
   "$schema": "node_modules/wrangler/config-schema.json",
   "main": "worker.mjs", // wraps .open-next/worker.js with Sentry (M0-I2)
@@ -46,9 +47,11 @@
       "vars": { "APP_ENV": "staging" }
     },
     "production": {
-      // No route yet on purpose: prepora.site goes live at public launch (M13). Until then a
-      // production deploy fails instead of publishing the site.
+      // M12: live for the private beta and the payment provider's website review. Who can use
+      // the app is controlled by beta mode (admin → Settings), not by hiding the site.
+      // www.prepora.site is a Cloudflare redirect rule to the apex, not a second domain here.
       "name": "prepora-web",
+      "routes": [{ "pattern": "prepora.site", "custom_domain": true }],
       "services": [{ "binding": "WORKER_SELF_REFERENCE", "service": "prepora-web" }],
       "vars": { "APP_ENV": "production" }
     }

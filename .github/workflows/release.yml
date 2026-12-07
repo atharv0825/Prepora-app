@@ -1,11 +1,14 @@
 # M12-B3 — Production release: migrations → Edge Functions → web → admin, then a tag.
 #
-# Runs on every push to main (i.e. when develop is merged into main) and by hand from main.
+# Runs on every push to the `production` branch, i.e. when a develop → production PR is merged.
+# main stays README-only on purpose; production is the release branch (protected: PRs only).
+# There is no hand-run trigger: GitHub lists those only from the default branch (main).
 # One job, so the "production" environment's required approval is asked for once per release.
 # Lint, type-checks and tests already ran on develop; this job only builds with PRODUCTION
 # values and deploys.
 #
-# Required GitHub setup (Settings → Environments → "production", with Required reviewers on):
+# Required GitHub setup (Settings → Environments → "production", Required reviewers on, deploys
+# allowed from the production branch only):
 #   Environment secrets:
 #     SUPABASE_PROJECT_REF     prod project ref
 #     SUPABASE_DB_PASSWORD     prod database password (typed by the owner, never in the repo)
@@ -25,8 +28,7 @@ name: Release (production)
 
 on:
   push:
-    branches: [main]
-  workflow_dispatch:
+    branches: [production]
 
 concurrency:
   group: release-production
@@ -42,7 +44,7 @@ env:
 jobs:
   release:
     name: Release to production
-    if: github.ref == 'refs/heads/main'
+    if: github.ref == 'refs/heads/production'
     runs-on: ubuntu-latest
     environment:
       name: production

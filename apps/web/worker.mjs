@@ -6,9 +6,20 @@
 // variable SENTRY_DSN_WEB). Without it Sentry stays off and the app works the same.
 import * as Sentry from "@sentry/nextjs/cloudflare";
 import handler from "./.open-next/worker.js";
+import { serveVideo } from "./video-ranges.mjs";
 
 // OpenNext's Durable Objects must stay exported from the entry (unused today, harmless).
 export { BucketCachePurge, DOQueueHandler, DOShardedTagCache } from "./.open-next/worker.js";
+
+// /videos/* reach the Worker first (wrangler.jsonc assets.run_worker_first) so byte ranges are
+// answered: see video-ranges.mjs. Everything else goes to OpenNext unchanged.
+const app = {
+  ...handler,
+  fetch(request, env, ctx) {
+    if (new URL(request.url).pathname.startsWith("/videos/")) return serveVideo(request, env);
+    return handler.fetch(request, env, ctx);
+  },
+};
 
 export default Sentry.withSentry(
   (env) => ({
@@ -21,5 +32,5 @@ export default Sentry.withSentry(
     tracesSampleRate: 0,
     dataCollection: { userInfo: false, cookies: false, httpBodies: [], urlQueryParams: false },
   }),
-  handler,
+  app,
 );

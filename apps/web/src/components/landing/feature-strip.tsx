@@ -36,7 +36,7 @@ export function FeatureStrip() {
         {features.map(({ icon: Icon, title, body }, i) => (
           <Reveal key={title} delay={i * 100} className="h-full">
             <div className="motion-lift flex h-full flex-col gap-3 rounded-2xl p-6">
-              <Icon className="size-6" strokeWidth={1.5} aria-hidden />
+              <Icon className="size-6 text-brand-teal" strokeWidth={1.5} aria-hidden />
               <h3 className="text-h3">{title}</h3>
               <p className="text-sm text-muted-foreground">{body}</p>
             </div>

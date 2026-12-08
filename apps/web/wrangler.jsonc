@@ -14,7 +14,13 @@
   "compatibility_flags": ["nodejs_compat", "global_fetch_strictly_public"],
   "assets": {
     "directory": ".open-next/assets",
-    "binding": "ASSETS"
+    "binding": "ASSETS",
+    // Videos go through the Worker so byte-range requests get 206 answers (video-ranges.mjs);
+    // the asset layer alone always sends the whole file, which stalls playback and breaks iOS.
+    "run_worker_first": ["/videos/*"],
+    // Required by OpenNext with run_worker_first: files only at their exact path, like Next.js
+    // (the only .html asset is /offline.html, always fetched by that exact path).
+    "html_handling": "none"
   },
   "services": [
     // Self-reference binding; the service name must match the worker name.

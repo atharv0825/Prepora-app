@@ -1,5 +1,4 @@
 import { Headphones, Mic, PenLine, TrendingUp } from "lucide-react";
-import { cn } from "@prepora/ui/lib/utils";
 import { Reveal } from "./reveal";
 
 const features = [
@@ -7,7 +6,6 @@ const features = [
     icon: Mic,
     title: "AI Speaking Examiner",
     body: "Parts 1–3 with a voice examiner. The cue card comes with a 1-minute prep timer.",
-    highlight: true,
   },
   {
     icon: PenLine,
@@ -26,7 +24,7 @@ const features = [
   },
 ];
 
-/** White panel straddling the bottom of the hero (rendered inside Hero). One column is light green. */
+/** White panel straddling the bottom of the hero (rendered inside Hero). Every column is the same light green. */
 export function FeatureStrip() {
   return (
     <section aria-labelledby="features-heading" className="container-page relative z-10">
@@ -35,15 +33,10 @@ export function FeatureStrip() {
         Features
       </h2>
       <div className="grid gap-2 rounded-3xl border border-border bg-background p-2 shadow-[0_30px_80px_-40px_rgba(8,34,43,0.3)] sm:grid-cols-2 lg:grid-cols-4">
-        {features.map(({ icon: Icon, title, body, highlight }, i) => (
+        {features.map(({ icon: Icon, title, body }, i) => (
           <Reveal key={title} delay={i * 100} className="h-full">
-            <div
-              className={cn(
-                "motion-lift flex h-full flex-col gap-3 rounded-2xl p-6",
-                highlight && "mint bg-background text-foreground",
-              )}
-            >
-              <Icon className={cn("size-6", highlight && "text-brand-teal")} strokeWidth={1.5} aria-hidden />
+            <div className="motion-lift mint flex h-full flex-col gap-3 rounded-2xl bg-background p-6 text-foreground">
+              <Icon className="size-6 text-brand-teal" strokeWidth={1.5} aria-hidden />
               <h3 className="text-h3">{title}</h3>
               <p className="text-sm text-muted-foreground">{body}</p>
             </div>

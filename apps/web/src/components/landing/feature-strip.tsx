@@ -24,7 +24,7 @@ const features = [
   },
 ];
 
-/** White panel straddling the bottom of the hero (rendered inside Hero). Every column is the same light green. */
+/** White panel straddling the bottom of the hero (rendered inside Hero). Every column is plain white. */
 export function FeatureStrip() {
   return (
     <section aria-labelledby="features-heading" className="container-page relative z-10">
@@ -35,8 +35,8 @@ export function FeatureStrip() {
       <div className="grid gap-2 rounded-3xl border border-border bg-background p-2 shadow-[0_30px_80px_-40px_rgba(8,34,43,0.3)] sm:grid-cols-2 lg:grid-cols-4">
         {features.map(({ icon: Icon, title, body }, i) => (
           <Reveal key={title} delay={i * 100} className="h-full">
-            <div className="motion-lift mint flex h-full flex-col gap-3 rounded-2xl bg-background p-6 text-foreground">
-              <Icon className="size-6 text-brand-teal" strokeWidth={1.5} aria-hidden />
+            <div className="motion-lift flex h-full flex-col gap-3 rounded-2xl p-6">
+              <Icon className="size-6" strokeWidth={1.5} aria-hidden />
               <h3 className="text-h3">{title}</h3>
               <p className="text-sm text-muted-foreground">{body}</p>
             </div>

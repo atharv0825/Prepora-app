@@ -10,7 +10,7 @@
 import { z } from "zod";
 import { PlanTier } from "./credits";
 import { SectionPause } from "./listening-test";
-import { ContentStatus, PlanOverride } from "./admin-reading";
+import { ContentStatus, ForMock, PlanOverride } from "./admin-reading";
 import { ListeningQuestionTypeSchema, LISTENING_SECTIONS, parseListeningQuestion, QUESTIONS_PER_SECTION } from "../ielts/listening";
 import { readingQuestionTypeLabels } from "../ielts/reading";
 import type { ListeningQuestionType } from "../ielts/listening";
@@ -81,7 +81,7 @@ export const ListeningTestDetails = z.object({ title, plan_override: PlanOverrid
 export type ListeningTestDetails = z.infer<typeof ListeningTestDetails>;
 
 /** Creating a test: no title. The database numbers it and names it ("Academic Test 3"). */
-export const ListeningTestCreate = ListeningTestDetails.omit({ title: true });
+export const ListeningTestCreate = ListeningTestDetails.omit({ title: true }).extend({ for_mock: ForMock });
 export type ListeningTestCreate = z.infer<typeof ListeningTestCreate>;
 
 /** A section's title and transcript (what is said, shown to students after they submit). */

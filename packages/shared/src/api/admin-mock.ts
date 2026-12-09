@@ -1,7 +1,9 @@
-// Mock tests built in the admin panel (migration 20270113090000_mock_test_sets.sql). Staff choose
-// a Listening test, an Academic Reading test, Writing Task 1 and Task 2 and a Speaking Part 2 cue
-// card, and the plan it needs: Gold (Gold and Platinum students) or Platinum (Platinum only).
-// The database checks the same rules on save and on publish; this mirrors them for the form.
+// Mock tests built in the admin panel (migrations 20270113090000_mock_test_sets.sql and
+// 20270114090000_mock_only_content.sql). Staff choose a mock-only Listening test, Academic Reading
+// test, Writing Task 1 and Task 2 (made in each section's Mock tab; each used in one mock test),
+// and the plan it needs: Gold (Gold and Platinum students) or Platinum (Platinum only). No
+// Speaking. A finished one can be queued for a Sunday: it's published at 06:00 India time.
+// The database checks the same rules on save, queue and publish; this mirrors them for the form.
 import { z } from "zod";
 import { ContentStatus } from "./admin-reading";
 import { MockSetPlan } from "./mock-test";
@@ -18,7 +20,6 @@ export const MockSetInput = z
     reading_test_id: optionalId,
     writing_t1_task_id: optionalId,
     writing_t2_task_id: optionalId,
-    speaking_card_id: optionalId,
   })
   .strict();
 export type MockSetInput = z.infer<typeof MockSetInput>;
@@ -35,21 +36,21 @@ export const AdminMockSet = z.object({
   reading_test_id: z.uuid().nullable(),
   writing_t1_task_id: z.uuid().nullable(),
   writing_t2_task_id: z.uuid().nullable(),
-  speaking_card_id: z.uuid().nullable(),
+  /** Queued: published on this Sunday (YYYY-MM-DD) at 06:00 India time. */
+  publish_on: z.iso.date().nullable(),
   published_at: z.string().nullable(),
   updated_at: z.string(),
 });
 export type AdminMockSet = z.infer<typeof AdminMockSet>;
 
 /** A choice in one of the editor's pickers. */
-export type MockPartOption = { id: string; title: string; published: boolean; note?: string };
+/** `usedBy`: the mock test that already has it (each piece of mock content is in one mock test). */
+export type MockPartOption = { id: string; title: string; published: boolean; usedBy?: string };
 export type MockPartOptions = {
   listening: MockPartOption[];
   reading: MockPartOption[];
   writing_t1: MockPartOption[];
   writing_t2: MockPartOption[];
-  /** Cue cards; `published` also needs a published Part 3 discussion. */
-  speaking_card: MockPartOption[];
 };
 
 export const MOCK_PARTS = [
@@ -57,7 +58,6 @@ export const MOCK_PARTS = [
   { key: "reading_test_id", options: "reading", label: "Reading test (Academic)" },
   { key: "writing_t1_task_id", options: "writing_t1", label: "Writing Task 1 (Academic)" },
   { key: "writing_t2_task_id", options: "writing_t2", label: "Writing Task 2" },
-  { key: "speaking_card_id", options: "speaking_card", label: "Speaking Part 2 cue card" },
 ] as const;
 
 /** What stops a mock test being published (empty: it can be). */
@@ -71,8 +71,7 @@ export function mockSetPublishProblems(set: Pick<AdminMockSet, (typeof MOCK_PART
     }
     const option = options[part.options].find((o) => o.id === id);
     if (!option) problems.push(`The ${part.label} isn't available any more: choose another.`);
-    else if (!option.published)
-      problems.push(part.options === "speaking_card" ? `Publish the cue card and a Part 3 discussion for it first.` : `Publish the ${part.label} first.`);
+    else if (!option.published) problems.push(`Publish the ${part.label} first.`);
   }
   return problems;
 }
@@ -81,3 +80,32 @@ export const mockPlanLabels: Record<MockSetPlan, string> = {
   gold: "Gold and Platinum",
   platinum: "Platinum only",
 };
+
+/** A Sunday as YYYY-MM-DD (local calendar date, no time zone shift). */
+function ymd(d: Date): string {
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+}
+
+/** The next `count` Sundays after `today` (YYYY-MM-DD, India), for the queue (never today itself). */
+export function upcomingSundays(today: string, count = 8): string[] {
+  const [y, m, d] = today.split("-").map(Number) as [number, number, number];
+  const day = new Date(y, m - 1, d);
+  day.setDate(day.getDate() + (7 - day.getDay() || 7));
+  return Array.from({ length: count }, (_, i) => {
+    const next = new Date(day);
+    next.setDate(day.getDate() + 7 * i);
+    return ymd(next);
+  });
+}
+
+/** The first of the upcoming Sundays that no other queued mock test has. */
+export function nextFreeSunday(today: string, taken: (string | null)[]): string {
+  const sundays = upcomingSundays(today, 104);
+  return sundays.find((s) => !taken.includes(s)) ?? sundays[0]!;
+}
+
+/** "Sun, 13 Dec 2026" for a YYYY-MM-DD date. */
+export function sundayLabel(date: string): string {
+  const [y, m, d] = date.split("-").map(Number) as [number, number, number];
+  return new Date(Date.UTC(y, m - 1, d)).toLocaleDateString("en-GB", { weekday: "short", day: "numeric", month: "short", year: "numeric", timeZone: "UTC" });
+}

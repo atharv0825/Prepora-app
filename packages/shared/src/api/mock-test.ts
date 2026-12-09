@@ -72,8 +72,6 @@ export const MockSetSummary = z
     reading: MockPart,
     writing_t1: MockPart,
     writing_t2: MockPart,
-    /** Part 2 cue card (Part 1 is any set; Part 3 discusses this card). */
-    speaking_card: MockPart,
     /** The student's latest go at it (null: not started). */
     mine: z
       .object({ mock_test_id: z.uuid(), status: MockTestStatus, overall_band: band.nullable(), finished_at: timestamp.nullable() })

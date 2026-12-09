@@ -34,7 +34,7 @@ export default async function ReadingListPage({ searchParams }: PageProps<"/app/
   const timeZone = validTimeZone(profile?.timezone);
   const supabase = await createClient();
 
-  let testsQuery = supabase.from("reading_tests").select("id, title, test_type, min_plan").eq("status", "published").order("created_at");
+  let testsQuery = supabase.from("reading_tests").select("id, title, test_type, min_plan").eq("status", "published").eq("for_mock", false).order("created_at");
   if (filter !== "all") testsQuery = testsQuery.eq("test_type", filter);
   const [{ data: tests }, { data: attempts }, credits] = await Promise.all([
     testsQuery,

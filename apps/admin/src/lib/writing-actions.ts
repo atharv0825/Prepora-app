@@ -2,7 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
-import { ContentId, ContentStatus } from "@prepora/shared/api/admin-reading";
+import { ContentId, ContentStatus, ForMock } from "@prepora/shared/api/admin-reading";
 import { WritingTaskForm, writingPublishCheck, writingTaskRow } from "@prepora/shared/api/admin-writing";
 import { type BuilderState, failure, fieldErrors, SESSION_ENDED, signedIn } from "./builder-server";
 
@@ -35,7 +35,7 @@ export async function createWritingTask(_prev: BuilderState, form: FormData): Pr
   if (!session) return SESSION_ENDED;
   const { data, error } = await session.supabase
     .from("writing_tasks")
-    .insert({ ...writingTaskRow(input.data), source: "admin", status: "draft", created_by: session.userId })
+    .insert({ ...writingTaskRow(input.data), for_mock: ForMock.parse(form.get("for_mock")), source: "admin", status: "draft", created_by: session.userId })
     .select("id")
     .single();
   if (error) return failure("create writing task", error);

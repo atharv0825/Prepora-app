@@ -57,7 +57,7 @@ export function StartMockSet({ setId, title }: { setId: string; title: string })
           })
         }
       >
-        {pending ? "Starting…" : "Start"}
+        {pending ? "Starting…" : "Start mock test"}
       </Button>
       {message && (
         <p role="alert" className="text-sm text-destructive">

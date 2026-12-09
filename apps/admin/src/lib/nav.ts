@@ -9,6 +9,7 @@ import {
   Gauge,
   Globe,
   Headphones,
+  ListChecks,
   type LucideIcon,
   Mic,
   PenLine,
@@ -109,6 +110,19 @@ export const navGroups: NavGroup[] = [
           "40 questions incl. map/diagram labelling images",
           "Transcripts and accents",
           "Minimum plan per test",
+        ],
+      },
+      {
+        slug: "mock-tests",
+        label: "Mock tests",
+        icon: ListChecks,
+        milestone: "M10",
+        built: true, // 2026-12: staff-built mock tests (fixed content, Gold or Platinum)
+        summary: "Full mock tests: a fixed Listening, Reading, Writing and Speaking, and which plan gets each.",
+        features: [
+          "Choose the Listening and Reading tests, Writing Task 1 and 2 and a Speaking cue card",
+          "Gold (Gold and Platinum) or Platinum only",
+          "Order on the student's page; publish when every part is published",
         ],
       },
       {

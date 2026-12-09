@@ -4,9 +4,9 @@ import { findModule, isActive, navGroups, placeholderModules, sectionModules } f
 describe("admin navigation", () => {
   const all = navGroups.flatMap((g) => g.items);
 
-  it("has the 18 modules (plan §6 + Countries, M2-A2, + Study plans, M8.7-A1, + Subscriptions, M9-A1, + AI costs, M11-B5, + Promo codes and Referrals, M11.5-A1) with unique slugs", () => {
-    expect(all).toHaveLength(18);
-    expect(new Set(all.map((m) => m.slug)).size).toBe(18);
+  it("has the 19 modules (plan §6 + Countries, M2-A2, + Study plans, M8.7-A1, + Subscriptions, M9-A1, + AI costs, M11-B5, + Promo codes and Referrals, M11.5-A1, + Mock tests) with unique slugs", () => {
+    expect(all).toHaveLength(19);
+    expect(new Set(all.map((m) => m.slug)).size).toBe(19);
   });
 
   it("every module names a milestone and at least one planned feature", () => {
@@ -18,7 +18,7 @@ describe("admin navigation", () => {
 
   it("section pages exclude the dashboard (it has its own page)", () => {
     expect(sectionModules.some((m) => m.slug === "dashboard")).toBe(false);
-    expect(sectionModules).toHaveLength(17);
+    expect(sectionModules).toHaveLength(18);
   });
 
   it("placeholder pages skip built modules (they have their own route)", () => {

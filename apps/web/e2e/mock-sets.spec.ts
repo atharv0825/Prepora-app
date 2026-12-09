@@ -1,19 +1,24 @@
 import { expect, test } from "@playwright/test";
 import { MockSets, StartMockSetResult } from "@prepora/shared/api/mock-test";
 import { adminClient, createTestUser, deleteTestUser, type TestUser } from "./support/local-supabase";
+import { type MockParts, mockParts } from "./support/mock-content";
 
-// Mock tests built by staff (migration 20270113090000_mock_test_sets.sql), through the database
-// API as the admin panel and the student's page use it:
-//   * staff build one; publishing needs all five parts published (and the right kinds)
+// Mock tests built by staff (migrations 20270113090000_mock_test_sets.sql and
+// 20270114090000_mock_only_content.sql), through the database API as the admin panel and the
+// student's page use it:
+//   * mock-only content: numbered apart (Mock Test N), Gold, can't become practice content
+//   * a mock test takes only mock content of the right kind, each piece in one mock test; no Speaking
+//   * publishing and queueing need all four parts published; the queue publishes on its Sunday
 //   * Gold opens the Gold ones only, Platinum all, Free none; one in progress; once each
 //   * once a student has started one, its parts can't change
-//   * advance_my_mock_test only takes the set's own Listening test
+//   * only the set's own content counts, and it finishes with Writing (overall: L, R, W)
 
 const stamp = Date.now();
-const made = { listening: [] as string[], reading: [] as string[], writing: [] as string[], speaking: [] as string[], sets: [] as string[] };
 const users: TestUser[] = [];
-let parts: { listening_test_id: string; reading_test_id: string; writing_t1_task_id: string; writing_t2_task_id: string; speaking_card_id: string };
-let otherListening: string;
+const sets: string[] = [];
+const cleanups: (() => Promise<void>)[] = [];
+let a: MockParts, b: MockParts, c: MockParts;
+let practiceListening: string;
 
 async function student(name: string, plan: "free" | "gold" | "platinum") {
   const u = await createTestUser(name, "user", { test_type: "academic", target_band: 7 });
@@ -22,70 +27,20 @@ async function student(name: string, plan: "free" | "gold" | "platinum") {
   return u;
 }
 
-async function publishedListening(label: string) {
-  const db = adminClient();
-  const { data: t, error } = await db.from("listening_tests").insert({ title: `E2E mock ${label} ${stamp}`, plan_override: "free" }).select("id").single();
-  if (error) throw error;
-  const { data: sections, error: sError } = await db
-    .from("listening_sections")
-    .insert([1, 2, 3, 4].map((n) => ({ test_id: t.id, order_no: n, title: `Part ${n}`, audio_url: `https://audio.test/${n}.mp3`, duration_sec: 3, transcript: `Part ${n}.` })))
-    .select("id, order_no");
-  if (sError) throw sError;
-  const s1 = sections.find((s) => s.order_no === 1)!.id;
-  const { error: qError } = await db
-    .from("listening_questions")
-    .insert({ test_id: t.id, section_id: s1, q_no: 1, q_type: "note_table_completion", prompt: "A swim costs £___", options: { max_words: 1, number_allowed: true }, answer: { accept: ["12"] } });
-  if (qError) throw qError;
-  const { error: pError } = await db.from("listening_tests").update({ status: "published" }).eq("id", t.id);
-  if (pError) throw pError;
-  made.listening.push(t.id);
-  return t.id;
-}
-
 test.describe("Mock tests built in the admin panel (API)", () => {
   test.skip(({ browserName, isMobile }) => browserName !== "chromium" || isMobile, "API test: run once");
 
   test.beforeAll(async () => {
-    const db = adminClient();
-    const listening = await publishedListening("listening");
-    otherListening = await publishedListening("other");
-
-    const { data: r, error: rError } = await db.from("reading_tests").insert({ test_type: "academic", title: `E2E mock reading ${stamp}`, plan_override: "free" }).select("id").single();
-    if (rError) throw rError;
-    const { data: p } = await db.from("reading_passages").insert([1, 2, 3].map((n) => ({ test_id: r.id, order_no: n, title: `P${n}`, body: "B" }))).select("id, order_no");
-    await db.from("reading_questions").insert({ test_id: r.id, passage_id: p!.find((x) => x.order_no === 1)!.id, q_no: 1, q_type: "tfng", prompt: "Q", answer: { value: "true" } });
-    const { error: rpError } = await db.from("reading_tests").update({ status: "published" }).eq("id", r.id);
-    if (rpError) throw rpError;
-    made.reading.push(r.id);
-
-    const { data: tasks, error: wError } = await db
-      .from("writing_tasks")
-      .insert(
-        [
-          { task_no: 1, test_type: "academic" as const, title: `E2E mock chart ${stamp}`, prompt: "Summarise the chart.", image_url: "https://img.test/chart.png", status: "published" as const },
-          { task_no: 2, title: `E2E mock essay ${stamp}`, prompt: "Discuss both views.", status: "published" as const },
-        ],
-        { defaultToNull: false },
-      )
-      .select("id, task_no");
-    if (wError) throw wError;
-    made.writing.push(...tasks.map((t) => t.id));
-
-    const { data: card, error: cError } = await db
-      .from("speaking_topics")
-      .insert({ part: 2, title: `E2E mock a teacher ${stamp}`, cue_card_points: ["who", "what", "why"], status: "published" } as never)
-      .select("id")
-      .single();
-    if (cError) throw cError;
-    made.speaking.push(card.id);
-
-    parts = {
-      listening_test_id: listening,
-      reading_test_id: r.id,
-      writing_t1_task_id: tasks.find((t) => t.task_no === 1)!.id,
-      writing_t2_task_id: tasks.find((t) => t.task_no === 2)!.id,
-      speaking_card_id: card.id,
-    };
+    for (const label of ["a", "b", "c"]) {
+      const made = await mockParts(`api ${label} ${stamp}`);
+      cleanups.push(made.cleanup);
+      if (label === "a") a = made.parts;
+      else if (label === "b") b = made.parts;
+      else c = made.parts;
+    }
+    const { data, error } = await adminClient().from("listening_tests").insert({ title: `E2E practice ${stamp}` }).select("id").single();
+    if (error) throw error;
+    practiceListening = data.id;
   });
 
   test.afterAll(async () => {
@@ -93,15 +48,32 @@ test.describe("Mock tests built in the admin panel (API)", () => {
     for (const u of users) {
       await db.from("mock_tests").delete().eq("user_id", u.id);
       await db.from("test_attempts").delete().eq("user_id", u.id);
+      await db.from("writing_submissions").delete().eq("user_id", u.id);
     }
     await Promise.all(users.map((u) => deleteTestUser(u)));
-    if (made.sets.length) await db.from("mock_test_sets").delete().in("id", made.sets);
-    if (made.speaking.length) await db.from("speaking_topics").delete().in("parent_topic_id", made.speaking);
-    if (made.speaking.length) await db.from("speaking_topics").delete().in("id", made.speaking);
-    if (made.writing.length) await db.from("writing_tasks").delete().in("id", made.writing);
+    if (sets.length) await db.from("mock_test_sets").delete().in("id", sets);
+    for (const cleanup of cleanups) await cleanup();
+    await db.from("listening_tests").delete().eq("id", practiceListening);
   });
 
-  test("staff build, publish rules, plans, once each, parts locked, own content only", async () => {
+  test("mock-only content: numbered apart, Gold, never practice", async () => {
+    const db = adminClient();
+    const { data: made, error } = await db.from("listening_tests").insert({ title: "", for_mock: true }).select("id, title, min_plan, for_mock").single();
+    expect(error).toBeNull();
+    try {
+      expect(made!.title).toMatch(/^Mock Test \d+$/);
+      expect(made!.min_plan).toBe("gold");
+      const swap = await db.from("listening_tests").update({ for_mock: false }).eq("id", made!.id);
+      expect(swap.error?.message).toContain("can't be swapped");
+      const { data: reading } = await db.from("reading_tests").insert({ title: "", test_type: "academic", for_mock: true }).select("id, title").single();
+      expect(reading!.title).toMatch(/^Academic Mock Test \d+$/);
+      await db.from("reading_tests").delete().eq("id", reading!.id);
+    } finally {
+      await db.from("listening_tests").delete().eq("id", made!.id);
+    }
+  });
+
+  test("staff build, publish and queue rules, plans, once each, parts locked, own content, ends with Writing", async () => {
     const editor = await createTestUser("Mock editor", "content_editor");
     users.push(editor);
 
@@ -110,37 +82,52 @@ test.describe("Mock tests built in the admin panel (API)", () => {
     expect((await pupil.client.from("mock_test_sets").insert({ title: "Mine" })).error?.code).toBe("42501");
     const { data: gold, error } = await editor.client.from("mock_test_sets").insert({ title: `E2E Gold mock ${stamp}`, min_plan: "gold", sort_order: 1 }).select("id").single();
     expect(error).toBeNull();
-    made.sets.push(gold!.id);
+    sets.push(gold!.id);
 
-    // Wrong kind of part: refused on save.
-    const wrong = await editor.client.from("mock_test_sets").update({ writing_t1_task_id: parts.writing_t2_task_id }).eq("id", gold!.id);
-    expect(wrong.error?.message).toContain("Writing Task 1 must be an academic Task 1");
+    // Practice content and the wrong kind: refused on save.
+    const practice = await editor.client.from("mock_test_sets").update({ listening_test_id: practiceListening }).eq("id", gold!.id);
+    expect(practice.error?.message).toContain("must be a mock Listening test");
+    const wrong = await editor.client.from("mock_test_sets").update({ writing_t1_task_id: a.writing_t2_task_id }).eq("id", gold!.id);
+    expect(wrong.error?.message).toContain("Writing Task 1 must be an academic mock Task 1");
 
-    // Publishing: all five parts, each published, and the card needs a published Part 3.
-    await editor.client.from("mock_test_sets").update(parts).eq("id", gold!.id);
-    expect((await editor.client.from("mock_test_sets").update({ status: "published" }).eq("id", gold!.id)).error?.message).toContain("needs a published Part 3");
-    const { data: discussion } = await adminClient()
-      .from("speaking_topics")
-      .insert({ part: 3, title: `E2E mock education ${stamp}`, parent_topic_id: parts.speaking_card_id, questions: ["What makes a good teacher?"], status: "published" } as never)
-      .select("id")
-      .single();
-    expect(discussion).not.toBeNull();
+    // Publishing: all four parts (no Speaking).
+    await editor.client.from("mock_test_sets").update({ listening_test_id: a.listening_test_id }).eq("id", gold!.id);
+    expect((await editor.client.from("mock_test_sets").update({ status: "published" }).eq("id", gold!.id)).error?.message).toContain("Choose all four parts first");
+    expect((await editor.client.from("mock_test_sets").update(a).eq("id", gold!.id)).error).toBeNull();
     expect((await editor.client.from("mock_test_sets").update({ status: "published" }).eq("id", gold!.id)).error).toBeNull();
 
-    const { data: plat } = await editor.client
-      .from("mock_test_sets")
-      .insert({ title: `E2E Platinum mock ${stamp}`, min_plan: "platinum", sort_order: 2, ...parts, status: "published" })
-      .select("id")
-      .single();
-    made.sets.push(plat!.id);
+    // Each piece of mock content in one mock test only.
+    const { data: plat } = await editor.client.from("mock_test_sets").insert({ title: `E2E Platinum mock ${stamp}`, min_plan: "platinum", sort_order: 2 }).select("id").single();
+    sets.push(plat!.id);
+    const shared = await editor.client.from("mock_test_sets").update({ reading_test_id: a.reading_test_id }).eq("id", plat!.id);
+    expect(shared.error?.message).toContain(`already used in "E2E Gold mock ${stamp}"`);
+    expect((await editor.client.from("mock_test_sets").update({ ...b, status: "published" }).eq("id", plat!.id)).error).toBeNull();
+
+    // The queue: a Sunday, all parts ready; published by the job once its Sunday 06:00 IST has come.
+    const { data: queued } = await editor.client.from("mock_test_sets").insert({ title: `E2E Queued mock ${stamp}`, min_plan: "gold", sort_order: 3 }).select("id").single();
+    sets.push(queued!.id);
+    expect((await editor.client.from("mock_test_sets").update({ publish_on: "2099-01-04" }).eq("id", queued!.id)).error?.message).toContain("Choose all four parts first");
+    await editor.client.from("mock_test_sets").update(c).eq("id", queued!.id);
+    expect((await editor.client.from("mock_test_sets").update({ publish_on: "2099-01-05" }).eq("id", queued!.id)).error?.code).toBe("23514"); // a Monday
+    expect((await editor.client.from("mock_test_sets").update({ publish_on: "2099-01-04" }).eq("id", queued!.id)).error).toBeNull();
+    const db = adminClient();
+    expect((await editor.client.rpc("publish_due_mock_sets")).error?.code).toBe("42501"); // the job's, not staff's
+    await db.rpc("publish_due_mock_sets").throwOnError();
+    const row = async () => (await db.from("mock_test_sets").select("status, publish_on, published_at").eq("id", queued!.id).single()).data!;
+    expect(await row()).toMatchObject({ status: "draft", publish_on: "2099-01-04" }); // not yet
+    expect((await editor.client.from("mock_test_sets").update({ publish_on: "2026-01-04" }).eq("id", queued!.id)).error).toBeNull(); // a Sunday gone by
+    await db.rpc("publish_due_mock_sets").throwOnError();
+    expect(await row()).toMatchObject({ status: "published", publish_on: null });
+    expect((await row()).published_at).not.toBeNull();
 
     // What each plan sees and can start.
     const goldStudent = await student("Mock gold", "gold");
     const freeStudent = await student("Mock free", "free");
-    const mine = async (u: TestUser) => MockSets.parse((await u.client.rpc("get_my_mock_sets")).data).filter((s) => made.sets.includes(s.id));
+    const mine = async (u: TestUser) => MockSets.parse((await u.client.rpc("get_my_mock_sets")).data).filter((s) => sets.includes(s.id));
     expect((await mine(goldStudent)).map((s) => [s.title, s.open])).toEqual([
       [`E2E Gold mock ${stamp}`, true],
       [`E2E Platinum mock ${stamp}`, false],
+      [`E2E Queued mock ${stamp}`, true],
     ]);
     expect((await mine(pupil)).every((s) => s.open)).toBe(true);
     expect((await mine(freeStudent)).some((s) => s.open)).toBe(false);
@@ -148,35 +135,38 @@ test.describe("Mock tests built in the admin panel (API)", () => {
     const start = async (u: TestUser, setId: string) => StartMockSetResult.parse((await u.client.rpc("start_mock_set", { p_set_id: setId })).data);
     expect(await start(goldStudent, plat!.id)).toEqual({ ok: false, code: "plan_required", plan: "platinum" });
     expect(await start(freeStudent, gold!.id)).toEqual({ ok: false, code: "plan_required", plan: "gold" });
-    const started = await start(goldStudent, gold!.id);
-    expect(started.ok).toBe(true);
+    expect((await start(goldStudent, gold!.id)).ok).toBe(true);
     // One in progress at a time.
     expect(await start(goldStudent, gold!.id)).toMatchObject({ ok: false, code: "conflict" });
     expect((await mine(goldStudent))[0]!.mine).toMatchObject({ status: "in_progress" });
 
     // Taken: its parts can't change now.
-    const locked = await editor.client.from("mock_test_sets").update({ listening_test_id: otherListening }).eq("id", gold!.id);
+    const locked = await editor.client.from("mock_test_sets").update({ listening_test_id: null }).eq("id", gold!.id);
     expect(locked.error?.message).toContain("its parts can't change");
 
-    // Only the set's own Listening test counts: another test's attempt is ignored.
-    const db = adminClient();
-    await db.from("test_attempts").insert({ user_id: goldStudent.id, test_id: otherListening, module: "listening", mode: "exam", answers: {}, raw_score: 30, band: 7 });
-    let advanced = (await goldStudent.client.rpc("advance_my_mock_test")).data as { listening_band: number | null; set_id: string };
+    // Only the set's own content counts: another mock test's Listening attempt is ignored.
+    const later = (s: number) => new Date(Date.now() + s * 1000).toISOString();
+    await db.from("test_attempts").insert({ user_id: goldStudent.id, test_id: b.listening_test_id, module: "listening", mode: "exam", answers: {}, raw_score: 30, band: 7, created_at: later(1) });
+    type Row = { listening_band: number | null; writing_band: number | null; overall_band: number | null; status: string; set_id: string };
+    let advanced = (await goldStudent.client.rpc("advance_my_mock_test")).data as Row;
     expect(advanced.set_id).toBe(gold!.id);
     expect(advanced.listening_band).toBeNull();
-    await db.from("test_attempts").insert({ user_id: goldStudent.id, test_id: parts.listening_test_id, module: "listening", mode: "exam", answers: {}, raw_score: 30, band: 7 });
-    advanced = (await goldStudent.client.rpc("advance_my_mock_test")).data as { listening_band: number | null; set_id: string };
-    expect(advanced.listening_band).toBe(7);
 
-    // Finished (marked done here): it can't be taken again.
-    await db.from("mock_tests").update({ status: "abandoned", finished_at: null }).eq("user_id", goldStudent.id);
-    const again = await start(goldStudent, gold!.id);
-    expect(again.ok).toBe(true); // given up: may restart
-    await db
-      .from("mock_tests")
-      .update({ status: "completed", listening_band: 7, reading_band: 7, writing_band: 7, speaking_band: 7, overall_band: 7, finished_at: new Date().toISOString() })
-      .eq("user_id", goldStudent.id)
-      .eq("status", "in_progress");
+    // Listening, Reading, Writing: then it's finished (no Speaking); overall = their average.
+    await db.from("test_attempts").insert({ user_id: goldStudent.id, test_id: a.listening_test_id, module: "listening", mode: "exam", answers: {}, raw_score: 30, band: 7, created_at: later(2) });
+    await db.from("test_attempts").insert({ user_id: goldStudent.id, test_id: a.reading_test_id, module: "reading", answers: {}, raw_score: 30, band: 6.5, created_at: later(3) });
+    const essay = { user_id: goldStudent.id, input_mode: "typed" as const, text: "My answer.", word_count: 2, scores: { ta: 6, cc: 6, lr: 6, gra: 6 }, feedback: { detail: "summary", summary: "Ok.", corrections_count: 0 } };
+    await db.from("writing_submissions").insert([
+      { ...essay, task_id: a.writing_t1_task_id, band: 6, created_at: later(4) },
+      { ...essay, task_id: a.writing_t2_task_id, band: 6, created_at: later(5) },
+    ]).throwOnError();
+    advanced = (await goldStudent.client.rpc("advance_my_mock_test")).data as Row;
+    expect(advanced.status).toBe("completed");
+    expect((await goldStudent.client.rpc("advance_my_mock_test")).data).toBeNull(); // nothing in progress any more
+    const { data: done } = await db.from("mock_tests").select("status, listening_band, reading_band, writing_band, speaking_band, overall_band").eq("user_id", goldStudent.id).eq("set_id", gold!.id).single();
+    expect(done).toEqual({ status: "completed", listening_band: 7, reading_band: 6.5, writing_band: 6, speaking_band: null, overall_band: 6.5 });
+
+    // Taken: it can't be taken again (a given-up one could be restarted).
     expect(await start(goldStudent, gold!.id)).toEqual({ ok: false, code: "already_taken" });
   });
 });

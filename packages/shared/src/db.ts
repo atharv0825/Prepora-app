@@ -575,6 +575,7 @@ export type Database = {
         Row: {
           created_at: string
           created_by: string | null
+          for_mock: boolean
           id: string
           min_plan: Database["public"]["Enums"]["plan_tier"]
           plan_override: Database["public"]["Enums"]["plan_tier"] | null
@@ -588,6 +589,7 @@ export type Database = {
         Insert: {
           created_at?: string
           created_by?: string | null
+          for_mock?: boolean
           id?: string
           min_plan?: Database["public"]["Enums"]["plan_tier"]
           plan_override?: Database["public"]["Enums"]["plan_tier"] | null
@@ -601,6 +603,7 @@ export type Database = {
         Update: {
           created_at?: string
           created_by?: string | null
+          for_mock?: boolean
           id?: string
           min_plan?: Database["public"]["Enums"]["plan_tier"]
           plan_override?: Database["public"]["Enums"]["plan_tier"] | null
@@ -620,10 +623,10 @@ export type Database = {
           id: string
           listening_test_id: string | null
           min_plan: Database["public"]["Enums"]["plan_tier"]
+          publish_on: string | null
           published_at: string | null
           reading_test_id: string | null
           sort_order: number
-          speaking_card_id: string | null
           status: Database["public"]["Enums"]["content_status"]
           test_type: Database["public"]["Enums"]["ielts_test_type"]
           title: string
@@ -637,10 +640,10 @@ export type Database = {
           id?: string
           listening_test_id?: string | null
           min_plan?: Database["public"]["Enums"]["plan_tier"]
+          publish_on?: string | null
           published_at?: string | null
           reading_test_id?: string | null
           sort_order?: number
-          speaking_card_id?: string | null
           status?: Database["public"]["Enums"]["content_status"]
           test_type?: Database["public"]["Enums"]["ielts_test_type"]
           title: string
@@ -654,10 +657,10 @@ export type Database = {
           id?: string
           listening_test_id?: string | null
           min_plan?: Database["public"]["Enums"]["plan_tier"]
+          publish_on?: string | null
           published_at?: string | null
           reading_test_id?: string | null
           sort_order?: number
-          speaking_card_id?: string | null
           status?: Database["public"]["Enums"]["content_status"]
           test_type?: Database["public"]["Enums"]["ielts_test_type"]
           title?: string
@@ -678,13 +681,6 @@ export type Database = {
             columns: ["reading_test_id"]
             isOneToOne: false
             referencedRelation: "reading_tests"
-            referencedColumns: ["id"]
-          },
-          {
-            foreignKeyName: "mock_test_sets_speaking_card_id_fkey"
-            columns: ["speaking_card_id"]
-            isOneToOne: false
-            referencedRelation: "speaking_topics"
             referencedColumns: ["id"]
           },
           {
@@ -1248,6 +1244,7 @@ export type Database = {
         Row: {
           created_at: string
           created_by: string | null
+          for_mock: boolean
           id: string
           min_plan: Database["public"]["Enums"]["plan_tier"]
           plan_override: Database["public"]["Enums"]["plan_tier"] | null
@@ -1262,6 +1259,7 @@ export type Database = {
         Insert: {
           created_at?: string
           created_by?: string | null
+          for_mock?: boolean
           id?: string
           min_plan?: Database["public"]["Enums"]["plan_tier"]
           plan_override?: Database["public"]["Enums"]["plan_tier"] | null
@@ -1276,6 +1274,7 @@ export type Database = {
         Update: {
           created_at?: string
           created_by?: string | null
+          for_mock?: boolean
           id?: string
           min_plan?: Database["public"]["Enums"]["plan_tier"]
           plan_override?: Database["public"]["Enums"]["plan_tier"] | null
@@ -1989,6 +1988,7 @@ export type Database = {
         Row: {
           created_at: string
           created_by: string | null
+          for_mock: boolean
           id: string
           image_alt: string | null
           image_url: string | null
@@ -2004,6 +2004,7 @@ export type Database = {
         Insert: {
           created_at?: string
           created_by?: string | null
+          for_mock?: boolean
           id?: string
           image_alt?: string | null
           image_url?: string | null
@@ -2019,6 +2020,7 @@ export type Database = {
         Update: {
           created_at?: string
           created_by?: string | null
+          for_mock?: boolean
           id?: string
           image_alt?: string | null
           image_url?: string | null
@@ -2466,7 +2468,10 @@ export type Database = {
       lock_user_credits: { Args: { p_user_id: string }; Returns: undefined }
       mock_tests_this_week: { Args: { p_user_id: string }; Returns: number }
       next_reading_test_no: {
-        Args: { p_type: Database["public"]["Enums"]["ielts_test_type"] }
+        Args: {
+          p_mock: boolean
+          p_type: Database["public"]["Enums"]["ielts_test_type"]
+        }
         Returns: number
       }
       normalized_email: { Args: { p_email: string }; Returns: string }
@@ -2545,6 +2550,7 @@ export type Database = {
         Returns: undefined
       }
       provider_minimum_minor: { Args: { p_currency: string }; Returns: number }
+      publish_due_mock_sets: { Args: never; Returns: number }
       quote_promo_code: {
         Args: { p_code: string; p_price_id: string }
         Returns: Json
@@ -2561,6 +2567,7 @@ export type Database = {
       }
       reading_test_title: {
         Args: {
+          p_mock: boolean
           p_no: number
           p_type: Database["public"]["Enums"]["ielts_test_type"]
         }

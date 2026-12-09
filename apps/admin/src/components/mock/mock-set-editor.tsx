@@ -2,14 +2,14 @@
 
 import { useActionState, useState, useTransition } from "react";
 import { Plus } from "lucide-react";
-import { type AdminMockSet, MOCK_PARTS, type MockPartOptions, mockPlanLabels, mockSetPublishProblems } from "@prepora/shared/api/admin-mock";
+import { type AdminMockSet, MOCK_PARTS, type MockPartOptions, mockPlanLabels, mockSetPublishProblems, nextFreeSunday, sundayLabel, upcomingSundays } from "@prepora/shared/api/admin-mock";
 import { type ContentStatus, contentStatusLabels } from "@prepora/shared/api/admin-reading";
 import { Badge } from "@prepora/ui/components/badge";
 import { Button } from "@prepora/ui/components/button";
 import { Input } from "@prepora/ui/components/input";
 import { toast } from "@prepora/ui/components/sonner";
 import type { BuilderState } from "@/lib/builder-server";
-import { createMockSet, deleteMockSet, saveMockSet, setMockSetStatus } from "@/lib/mock-set-actions";
+import { createMockSet, deleteMockSet, queueMockSet, saveMockSet, setMockSetStatus } from "@/lib/mock-set-actions";
 import { selectClass, statusBadge } from "../reading/status";
 import { submitKeepingInput } from "../form-submit";
 
@@ -32,8 +32,12 @@ export function NewMockSetButton() {
   );
 }
 
-/** One mock test: name, plan, order, the five parts, and its status buttons. */
-export function MockSetEditor({ set, options }: { set: AdminMockSet; options: MockPartOptions }) {
+/**
+ * One mock test: name, plan, order, the four parts (mock-only content no other mock test has),
+ * its status buttons, and the queue (a draft published on a Sunday at 06:00 India time).
+ * `today` is India's date; `queued` the Sundays other mock tests are queued for.
+ */
+export function MockSetEditor({ set, options, today, queued }: { set: AdminMockSet; options: MockPartOptions; today: string; queued: string[] }) {
   const [state, action, saving] = useActionState(async (prev: BuilderState, form: FormData) => {
     const result = await saveMockSet(prev, form);
     if (result.ok) toast.success(result.message);
@@ -48,6 +52,15 @@ export function MockSetEditor({ set, options }: { set: AdminMockSet; options: Mo
   const problems = mockSetPublishProblems(set, options);
   const [pending, start] = useTransition();
   const id = (name: string) => `mock-${set.id}-${name}`;
+  const [sunday, setSunday] = useState(() => nextFreeSunday(today, queued));
+
+  function queue(date: string | null) {
+    start(async () => {
+      const r = await queueMockSet(set.id, date);
+      if (r.ok) toast.success(r.message);
+      else toast.error(r.message);
+    });
+  }
 
   function changeStatus(to: ContentStatus) {
     start(async () => {
@@ -73,6 +86,11 @@ export function MockSetEditor({ set, options }: { set: AdminMockSet; options: Mo
           {set.title}
           <Badge variant={statusBadge(set.status)}>{contentStatusLabels[set.status]}</Badge>
           <Badge variant="outline">{mockPlanLabels[set.min_plan]}</Badge>
+          {set.publish_on && (
+            <Badge variant="secondary" data-testid="mock-set-queued">
+              Queued for {sundayLabel(set.publish_on)}
+            </Badge>
+          )}
         </h2>
         <div className="flex flex-wrap gap-2">
           {set.status !== "published" && (
@@ -142,19 +160,21 @@ export function MockSetEditor({ set, options }: { set: AdminMockSet; options: Mo
               data-testid={`mock-${part.options}`}
             >
               <option value="">Choose…</option>
-              {options[part.options].map((o) => (
-                <option key={o.id} value={o.id}>
-                  {o.title}
-                  {o.published ? "" : o.note ? ` (${o.note})` : " (not published)"}
-                </option>
-              ))}
+              {options[part.options]
+                .filter((o) => !o.usedBy || o.usedBy === set.id)
+                .map((o) => (
+                  <option key={o.id} value={o.id}>
+                    {o.title}
+                    {o.published ? "" : " (not published)"}
+                  </option>
+                ))}
             </select>
           </label>
         ))}
 
         <div className="flex flex-col gap-2 sm:col-span-2">
           <p className="text-xs text-muted-foreground">
-            Speaking: Part 1 is any question set; Part 3 is a discussion of this card. Platinum students take all three with the voice examiner.
+            No Speaking. Choose from the mock tests made in Listening, Reading and Writing (their Mock tests tab): students never see those in practice, and each is used in one mock test only.
           </p>
           {set.status !== "published" && problems.length > 0 && !dirty && (
             <ul className="list-disc pl-5 text-sm text-amber-700" data-testid="mock-set-problems">
@@ -173,6 +193,45 @@ export function MockSetEditor({ set, options }: { set: AdminMockSet; options: Mo
           </div>
         </div>
       </form>
+
+      {set.status === "draft" && (
+        <div className="flex flex-wrap items-end gap-3 border-t border-border pt-4" data-testid="mock-set-queue">
+          {set.publish_on ? (
+            <>
+              <p className="text-sm">
+                Publishes by itself on <span className="font-medium">{sundayLabel(set.publish_on)}</span> at 06:00 (India time).
+              </p>
+              <Button size="sm" variant="outline" onClick={() => queue(null)} disabled={pending}>
+                Take off the queue
+              </Button>
+            </>
+          ) : (
+            <>
+              <label className="flex flex-col gap-1.5 text-sm">
+                <span className="font-medium">Publish automatically on</span>
+                <select value={sunday} onChange={(e) => setSunday(e.target.value)} className={selectClass} data-testid="mock-set-sunday">
+                  {upcomingSundays(today, 12).map((d) => (
+                    <option key={d} value={d}>
+                      {sundayLabel(d)}
+                      {queued.includes(d) ? " (another is queued)" : ""}
+                    </option>
+                  ))}
+                </select>
+              </label>
+              <Button
+                size="sm"
+                variant="outline"
+                onClick={() => queue(sunday)}
+                disabled={pending || dirty || problems.length > 0}
+                title={dirty ? "Save first" : problems[0]}
+                data-testid="queue-mock-set"
+              >
+                Queue for Sunday 06:00
+              </Button>
+            </>
+          )}
+        </div>
+      )}
     </section>
   );
 }

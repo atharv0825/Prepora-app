@@ -31,7 +31,7 @@ export default async function ListeningListPage() {
   const supabase = await createClient();
 
   const [{ data: tests }, { data: attempts }, credits] = await Promise.all([
-    supabase.from("listening_tests").select("id, title, min_plan").eq("status", "published").order("created_at"),
+    supabase.from("listening_tests").select("id, title, min_plan").eq("status", "published").eq("for_mock", false).order("created_at"),
     supabase
       .from("test_attempts")
       .select("id, test_id, band, raw_score, created_at, mode")

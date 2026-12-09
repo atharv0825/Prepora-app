@@ -4,46 +4,28 @@ import { Check } from "lucide-react";
 import { cn } from "cn";
 import { buttonVariants } from "@prepora/ui/components/button";
 import { MockSets, type MockSetSummary, mockSetState, MockTest } from "@prepora/shared/api/mock-test";
-import { MOCK_MINUTES, type MockModule, mockModules } from "@prepora/shared/ielts/mock-test";
+import { MOCK_MINUTES } from "@prepora/shared/ielts/mock-test";
 import { AbandonMockTest, MockElapsed, StartMockSet } from "@/components/mock/mock-controls";
 import { formatDate } from "@/lib/credits";
 import { testTypeLabel } from "@/lib/dashboard";
 import { validTimeZone } from "@/lib/onboarding";
-import { listeningTestPath, pickPath, readingTestPath, routes, speakingPartPath, speakingTopicPath, writingTaskPath } from "@/lib/routes";
+import { listeningTestPath, readingTestPath, routes, writingTaskPath } from "@/lib/routes";
 import { createClient } from "@/lib/supabase/server";
 import { getAccount, getMyCredits } from "@/lib/supabase/session";
 
 export const metadata: Metadata = { title: "Mock test · Prepora", robots: { index: false } };
 
-const TITLES: Record<MockModule, string> = { listening: "Listening", reading: "Reading", writing: "Writing", speaking: "Speaking" };
+// A mock test has no Speaking (2026-12): Listening, Reading and Writing, back to back.
+const SECTIONS = ["listening", "reading", "writing"] as const;
+type Section = (typeof SECTIONS)[number];
+const TITLES: Record<Section, string> = { listening: "Listening", reading: "Reading", writing: "Writing" };
+const TOTAL_MINUTES = SECTIONS.reduce((sum, m) => sum + MOCK_MINUTES[m], 0);
+const TOTAL = `${Math.floor(TOTAL_MINUTES / 60)} h ${String(TOTAL_MINUTES % 60).padStart(2, "0")} min`;
 
 type Step = { label: string; href: string; note?: string };
 
-/** What to open for a section. Each opens a test the student hasn't done (Pick for me). */
-function stepsFor(module: MockModule, opts: { testType: string; platinum: boolean }): Step[] {
-  switch (module) {
-    case "listening":
-      return [{ label: "Take a Listening test", href: pickPath("listening_test"), note: "Choose exam mode: each recording plays once." }];
-    case "reading":
-      return [{ label: `Take a ${opts.testType} Reading test`, href: pickPath("reading_test") }];
-    case "writing":
-      return [
-        { label: "Task 1 (20 minutes)", href: pickPath("writing_t1") },
-        { label: "Task 2 (40 minutes)", href: pickPath("writing_t2") },
-      ];
-    case "speaking":
-      return opts.platinum
-        ? [{ label: "Full test with the AI voice examiner", href: routes.speakingLive }]
-        : [
-            { label: "Part 1", href: pickPath("speaking_p1") },
-            { label: "Part 2", href: pickPath("speaking_p2") },
-            { label: "Part 3", href: speakingPartPath(2), note: "Open the card you just answered and choose Part 3." },
-          ];
-  }
-}
-
-/** What to open for a section of an admin-built mock test: its own tests. */
-function setStepsFor(module: MockModule, set: MockSetSummary, platinum: boolean): Step[] {
+/** What to open for a section: the mock test's own tests. */
+function stepsFor(module: Section, set: MockSetSummary): Step[] {
   switch (module) {
     case "listening":
       return [{ label: `Listening: ${set.listening.title}`, href: listeningTestPath(set.listening.id), note: "Choose exam mode: each part plays once." }];
@@ -54,22 +36,14 @@ function setStepsFor(module: MockModule, set: MockSetSummary, platinum: boolean)
         { label: "Task 1 (20 minutes)", href: writingTaskPath(set.writing_t1.id) },
         { label: "Task 2 (40 minutes)", href: writingTaskPath(set.writing_t2.id) },
       ];
-    case "speaking":
-      return platinum
-        ? [{ label: "Full test with the AI voice examiner", href: routes.speakingLive, note: `Part 2 is this mock test's cue card: ${set.speaking_card.title}.` }]
-        : [
-            { label: "Part 1", href: pickPath("speaking_p1") },
-            { label: "Part 2", href: speakingTopicPath(set.speaking_card.id), note: `Part 2 cue card: ${set.speaking_card.title}.` },
-            { label: "Part 3", href: speakingTopicPath(set.speaking_card.id), note: "After Part 2, choose Part 3 on the same card." },
-          ];
   }
 }
 
-// M10-F3: the full mock test. Mock tests are built in the admin panel (mock_test_sets): each has
-// its own Listening and Reading tests, Writing tasks and Speaking cue card, and needs Gold or
-// Platinum. Listening → Reading → Writing → Speaking, each taken on its usual page, back to back;
-// this page picks up finished sections by itself (advance_my_mock_test, only the mock test's own
-// content) and shows the overall band at the end. Each mock test is taken once.
+// M10-F3: the full mock test. Mock tests are built in the admin panel (mock_test_sets) from
+// content made only for mock tests, and need Gold or Platinum. Listening → Reading → Writing, each
+// taken on its usual page, back to back; this page picks up finished sections by itself
+// (advance_my_mock_test, only the mock test's own content) and shows the overall band at the end.
+// Each mock test is taken once; a student starts one from its card.
 export default async function MockTestPage() {
   const account = await getAccount();
   if (!account) return null;
@@ -81,7 +55,7 @@ export default async function MockTestPage() {
     getMyCredits(),
     supabase
       .from("mock_tests")
-      .select("id, set_id, test_type, listening_band, reading_band, writing_band, speaking_band, overall_band, finished_at")
+      .select("id, set_id, test_type, listening_band, reading_band, writing_band, overall_band, finished_at")
       .eq("status", "completed")
       .order("finished_at", { ascending: false })
       .limit(10),
@@ -93,9 +67,8 @@ export default async function MockTestPage() {
   const sets = MockSets.safeParse(setsData).data ?? [];
 
   const plan = credits?.plan ?? account.profile?.plan ?? "free";
-  const platinum = plan === "platinum";
-  const bandOf = (m: MockModule) => (current ? current[`${m}_band`] : null);
-  const stage = current ? mockModules.find((m) => bandOf(m) === null) ?? null : null;
+  const bandOf = (m: Section) => (current ? current[`${m}_band`] : null);
+  const stage = current ? SECTIONS.find((m) => bandOf(m) === null) ?? null : null;
   const currentSet = current?.set_id ? sets.find((x) => x.id === current.set_id) ?? null : null;
   const setTitle = (id: string | null) => sets.find((x) => x.id === id)?.title ?? null;
   const anyOpen = sets.some((x) => x.open);
@@ -110,7 +83,7 @@ export default async function MockTestPage() {
           <h2 id="mock-sets-heading" className="text-sm text-muted-foreground">
             Your mock tests
           </h2>
-          <ol className="grid grid-cols-2 gap-3 sm:grid-cols-4" data-testid="mock-sets">
+          <ol className="grid gap-3 sm:grid-cols-2" data-testid="mock-sets">
             {sets.map((set) => {
               const state = mockSetState(set);
               const isNow = current?.set_id === set.id;
@@ -119,12 +92,17 @@ export default async function MockTestPage() {
                   key={set.id}
                   data-state={state}
                   className={cn(
-                    "flex flex-col gap-2 rounded-2xl border p-4",
+                    "flex flex-col gap-3 rounded-2xl border p-5",
                     isNow ? "border-primary bg-secondary/40" : "border-foreground/5 bg-card/40 backdrop-blur-md",
                     state === "locked" && "opacity-70",
                   )}
                 >
-                  <span className="text-sm font-medium">{set.title}</span>
+                  <div className="flex flex-col gap-1">
+                    <span className="font-medium">{set.title}</span>
+                    <span className="text-sm text-muted-foreground">
+                      Listening · Reading · Writing · about {TOTAL}
+                    </span>
+                  </div>
                   {state === "completed" && set.mine?.overall_band != null ? (
                     <span className="flex items-center gap-1.5 text-lg font-semibold tabular-nums">
                       <Check className="size-4 text-primary" aria-hidden />
@@ -137,7 +115,7 @@ export default async function MockTestPage() {
                       {set.min_plan === "platinum" ? "Platinum" : "Gold and Platinum"}
                     </Link>
                   ) : current ? (
-                    <span className="text-sm text-muted-foreground">Available</span>
+                    <span className="text-sm text-muted-foreground">Finish your mock test in progress first.</span>
                   ) : (
                     <StartMockSet setId={set.id} title={set.title} />
                   )}
@@ -157,15 +135,13 @@ export default async function MockTestPage() {
             </p>
           </div>
           <p className="text-sm text-muted-foreground">
-            Take the sections one after another, as on exam day: about 2 h 45 min in all. After each one, come back here (or use the banner at the top) for the next.
+            Take the sections one after another, as on exam day: about {TOTAL} in all. After each one, come back here (or use the banner at the top) for the next.
           </p>
           <ol className="flex flex-col gap-3">
-            {mockModules.map((m, i) => {
+            {SECTIONS.map((m, i) => {
               const band = bandOf(m);
               const now = stage === m;
-              const steps = currentSet
-                ? setStepsFor(m, currentSet, platinum)
-                : stepsFor(m, { testType: testTypeLabel(current.test_type) ?? "", platinum });
+              const steps = currentSet ? stepsFor(m, currentSet) : [];
               return (
                 <li
                   key={m}
@@ -209,13 +185,13 @@ export default async function MockTestPage() {
               );
             })}
           </ol>
-          <AbandonMockTest id={current.id} restartable={!!current.set_id} />
+          <AbandonMockTest id={current.id} restartable />
         </section>
       ) : !anyOpen ? (
         <section aria-label="Start" className="flex flex-col gap-4 rounded-3xl border border-foreground/5 bg-card/40 p-6 backdrop-blur-md sm:p-8" data-testid="mock-none">
           <h2 className="text-h3">Full mock tests</h2>
           <p className="text-sm text-muted-foreground">
-            All four sections back to back, as on exam day: about 2 h 45 min. You get a band for each section and an overall band.
+            Listening, Reading and Writing back to back, as on exam day: about {TOTAL}. You get a band for each section and an overall band.
           </p>
           {plan === "free" || sets.length > 0 ? (
             <p className="text-sm">
@@ -230,7 +206,7 @@ export default async function MockTestPage() {
         </section>
       ) : (
         <p className="text-sm text-muted-foreground">
-          Pick a mock test to start. All four sections back to back, as on exam day: about 2 h 45 min. You can take each mock test once.
+          Start a mock test from its card. Listening, Reading and Writing back to back, as on exam day: about {TOTAL}. You can take each mock test once.
         </p>
       )}
 
@@ -245,8 +221,7 @@ export default async function MockTestPage() {
                     {setTitle(t.set_id) ?? testTypeLabel(t.test_type)} · {t.finished_at ? formatDate(new Date(t.finished_at), timeZone) : ""}
                   </span>
                   <span className="text-muted-foreground">
-                    Listening {Number(t.listening_band).toFixed(1)} · Reading {Number(t.reading_band).toFixed(1)} · Writing {Number(t.writing_band).toFixed(1)} ·
-                    Speaking {Number(t.speaking_band).toFixed(1)}
+                    Listening {Number(t.listening_band).toFixed(1)} · Reading {Number(t.reading_band).toFixed(1)} · Writing {Number(t.writing_band).toFixed(1)}
                   </span>
                 </span>
                 <span className="flex flex-col items-end">
@@ -257,7 +232,7 @@ export default async function MockTestPage() {
             ))}
           </ul>
           <p className="text-sm text-muted-foreground">
-            The overall band is the average of the four sections, rounded as IELTS does. Writing counts Task 2 twice as much as Task 1.
+            The overall band is the average of the three sections, rounded as IELTS does. Writing counts Task 2 twice as much as Task 1.
           </p>
         </section>
       )}

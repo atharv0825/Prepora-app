@@ -54,6 +54,7 @@ export async function createReadingTest(_prev: BuilderState, form: FormData): Pr
   const input = ReadingTestCreate.safeParse({
     test_type: form.get("test_type"),
     plan_override: form.get("plan_override"),
+    for_mock: form.get("for_mock"),
   });
   if (!input.success) return { ok: false, message: "Check the highlighted fields.", fieldErrors: fieldErrors(input.error.issues) };
 

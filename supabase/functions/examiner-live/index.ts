@@ -37,14 +37,6 @@ function pick<T extends { id: string }>(items: T[], done: Set<string>): T | unde
   return from[Math.floor(Math.random() * from.length)];
 }
 
-/** The cue card of the student's staff-built mock test in progress, if any. */
-async function mockTestCard(db: DbClient, userId: string): Promise<string | null> {
-  const { data: mock } = await db.from("mock_tests").select("set_id").eq("user_id", userId).eq("status", "in_progress").maybeSingle();
-  if (!mock?.set_id) return null;
-  const { data: set } = await db.from("mock_test_sets").select("speaking_card_id").eq("id", mock.set_id).maybeSingle();
-  return set?.speaking_card_id ?? null;
-}
-
 async function chooseTopics(db: DbClient, userId: string) {
   const { data: topics, error } = await db
     .from("speaking_topics")
@@ -58,9 +50,7 @@ async function chooseTopics(db: DbClient, userId: string) {
   const part1 = pick(all.filter((t) => t.part === 1 && t.questions?.length), done);
   const discussions = all.filter((t) => t.part === 3 && t.questions?.length);
   const cards = all.filter((t) => t.part === 2 && t.cue_card_points?.length && discussions.some((d) => d.parent_topic_id === t.id));
-  // A staff-built mock test in progress fixes the cue card (mock_test_sets.speaking_card_id).
-  const mockCard = await mockTestCard(db, userId);
-  const part2 = (mockCard && cards.find((c) => c.id === mockCard)) || pick(cards, done);
+  const part2 = pick(cards, done);
   const part3 = part2 ? pick(discussions.filter((d) => d.parent_topic_id === part2.id), done) : undefined;
   if (!part1 || !part2 || !part3) throw errors.notFound("There aren't enough published Speaking topics for a full test yet");
   return { part1, part2, part3 };

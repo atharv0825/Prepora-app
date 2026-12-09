@@ -1,13 +1,16 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
-import { MockSetInput } from "@prepora/shared/api/admin-mock";
+import { z } from "zod";
+import { MockSetInput, sundayLabel } from "@prepora/shared/api/admin-mock";
 import { ContentId, ContentStatus } from "@prepora/shared/api/admin-reading";
 import { type BuilderState, failure, fieldErrors, SESSION_ENDED, signedIn } from "./builder-server";
 
-// Mock tests built by staff (migration 20270113090000_mock_test_sets.sql). Each Server Function
-// validates its input and writes with the editor's own session (staff policies); the database
-// checks each part's kind on save and that every part is published on publish.
+// Mock tests built by staff (migrations 20270113090000_mock_test_sets.sql and
+// 20270114090000_mock_only_content.sql). Each Server Function validates its input and writes with
+// the editor's own session (staff policies); the database checks each part (mock-only content of
+// the right kind, in no other mock test) on save, and that every part is published on queue and
+// publish. A queued draft is published by the database's hourly job on its Sunday at 06:00 IST.
 
 const PATH = "/mock-tests";
 
@@ -62,4 +65,23 @@ export async function deleteMockSet(setId: string): Promise<BuilderState> {
   if (!data?.length) return { ok: false, message: "Only drafts can be deleted: archive a published mock test instead." };
   revalidatePath(PATH);
   return { ok: true, message: "Deleted." };
+}
+
+const QueueDate = z.iso.date().nullable();
+
+/** Queue a draft for a Sunday (YYYY-MM-DD), or take it off the queue (null). */
+export async function queueMockSet(setId: string, date: string | null): Promise<BuilderState> {
+  const session = await signedIn();
+  if (!session) return SESSION_ENDED;
+  const id = ContentId.safeParse(setId);
+  const on = QueueDate.safeParse(date);
+  if (!id.success || !on.success) return { ok: false, message: "Couldn't queue it: pick a Sunday." };
+  const { data, error } = await session.supabase.from("mock_test_sets").update({ publish_on: on.data }).eq("id", id.data).eq("status", "draft").select("id");
+  if (error) {
+    if (error.code === "23514" && error.message.includes("publish_on")) return { ok: false, message: "Pick a Sunday." };
+    return failure("queue mock test", error);
+  }
+  if (!data?.length) return { ok: false, message: "Only drafts can be queued." };
+  revalidatePath(PATH);
+  return { ok: true, message: on.data ? `Queued: published on ${sundayLabel(on.data)} at 06:00 (India).` : "Taken off the queue." };
 }

@@ -5,6 +5,7 @@ import { type ContentStatus, contentStatusLabels } from "@prepora/shared/api/adm
 import { writingTaskKind, writingTaskKindLabels, writingTaskKinds } from "@prepora/shared/api/admin-writing";
 import { Badge } from "@prepora/ui/components/badge";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@prepora/ui/components/card";
+import { ContentTabs, contentTab } from "@/components/content-tabs";
 import { statusBadge } from "@/components/reading/status";
 import { TaskForm } from "@/components/writing/task-form";
 import { createClient } from "@/lib/supabase/server";
@@ -14,13 +15,17 @@ export const metadata: Metadata = { title: "Writing" };
 
 // M6-A1: Writing tasks, every status, grouped by kind (Task 1 Academic, Task 1 General, Task 2),
 // with a form to start a new one. Staff only (the layout checks; RLS lets staff read drafts).
-export default async function WritingTasksPage() {
+export default async function WritingTasksPage({ searchParams }: PageProps<"/writing">) {
+  const tab = contentTab((await searchParams).tab);
   const supabase = await createClient();
   const { data: tasks, error } = await supabase
     .from("writing_tasks")
-    .select("id, task_no, test_type, title, status, source, image_url, updated_at")
+    .select("id, task_no, test_type, title, status, source, image_url, updated_at, for_mock")
     .order("updated_at", { ascending: false });
   if (error) throw new Error(`writing_tasks failed: ${error.code}`);
+  // Practice tasks, or those made for mock tests (?tab=mock; migration 20270114090000).
+  const all = tasks ?? [];
+  const shown = all.filter((t) => t.for_mock === (tab === "mock"));
 
   return (
     <div className="flex flex-col gap-8">
@@ -34,18 +39,24 @@ export default async function WritingTasksPage() {
         </div>
       </div>
 
+      <ContentTabs base="/writing" tab={tab} counts={{ practice: all.filter((t) => !t.for_mock).length, mock: all.filter((t) => t.for_mock).length }} />
+
       <Card>
         <CardHeader>
-          <CardTitle>New task</CardTitle>
-          <CardDescription>It starts as a draft. Students see it only once you publish it.</CardDescription>
+          <CardTitle>{tab === "mock" ? "New mock test task" : "New task"}</CardTitle>
+          <CardDescription>
+            {tab === "mock"
+              ? "For mock tests only (Academic Task 1 or Task 2): students never see it in practice. Publish it here, then choose it on the Mock tests page."
+              : "It starts as a draft. Students see it only once you publish it."}
+          </CardDescription>
         </CardHeader>
         <CardContent>
-          <TaskForm />
+          <TaskForm key={tab} forMock={tab === "mock"} />
         </CardContent>
       </Card>
 
       {writingTaskKinds.map((kind) => {
-        const list = (tasks ?? []).filter((t) => writingTaskKind(t) === kind);
+        const list = shown.filter((t) => writingTaskKind(t) === kind);
         return (
           <section key={kind} aria-label={writingTaskKindLabels[kind]} className="flex flex-col gap-4">
             <h2 className="text-h3">{writingTaskKindLabels[kind]}</h2>

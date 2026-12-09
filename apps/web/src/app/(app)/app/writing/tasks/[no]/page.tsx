@@ -36,7 +36,7 @@ export default async function WritingTaskListPage({ params, searchParams }: Page
   const supabase = await createClient();
 
   const [{ data: tasks }, { data: submissions }] = await Promise.all([
-    supabase.from("writing_tasks").select("id, task_no, test_type, title").eq("status", "published").eq("task_no", taskNo).order("created_at"),
+    supabase.from("writing_tasks").select("id, task_no, test_type, title").eq("status", "published").eq("for_mock", false).eq("task_no", taskNo).order("created_at"),
     supabase.from("writing_submissions").select("id, task_id, band, created_at").order("created_at", { ascending: false }).limit(200),
   ]);
   const { task1, task2 } = tasksFor((tasks ?? []) as TaskRow[], filter);

@@ -23,7 +23,7 @@ export default async function WritingTaskPage({ params }: PageProps<"/writing/[t
   const supabase = await createClient();
   const { data: task, error } = await supabase
     .from("writing_tasks")
-    .select("id, task_no, test_type, title, prompt, image_url, image_alt, status, updated_at")
+    .select("id, task_no, test_type, title, prompt, image_url, image_alt, status, updated_at, for_mock")
     .eq("id", taskId)
     .maybeSingle();
   if (error) throw new Error(`writing_tasks failed: ${error.code}`);
@@ -36,7 +36,7 @@ export default async function WritingTaskPage({ params }: PageProps<"/writing/[t
   return (
     <div className="flex flex-col gap-8 pb-16">
       <div className="flex flex-col gap-3">
-        <Link href="/writing" className="self-start text-sm text-muted-foreground underline-offset-4 hover:underline">
+        <Link href={task.for_mock ? "/writing?tab=mock" : "/writing"} className="self-start text-sm text-muted-foreground underline-offset-4 hover:underline">
           ← Writing tasks
         </Link>
         <div className="flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between">

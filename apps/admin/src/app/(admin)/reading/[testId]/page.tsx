@@ -27,7 +27,7 @@ export default async function ReadingBuilderPage({ params }: PageProps<"/reading
   const supabase = await createClient();
   const [{ data, error }, { data: access }] = await Promise.all([
     supabase.rpc("admin_get_reading_test", { p_test_id: testId }),
-    supabase.from("reading_tests").select("plan_override").eq("id", testId).maybeSingle(),
+    supabase.from("reading_tests").select("plan_override, for_mock").eq("id", testId).maybeSingle(),
   ]);
   if (error?.code === "P0002") notFound();
   if (error) throw new Error(`admin_get_reading_test failed: ${error.code}`);
@@ -38,7 +38,7 @@ export default async function ReadingBuilderPage({ params }: PageProps<"/reading
   return (
     <div className="flex flex-col gap-8 pb-16">
       <div className="flex flex-col gap-3">
-        <Link href="/reading" className="self-start text-sm text-muted-foreground underline-offset-4 hover:underline">
+        <Link href={access?.for_mock ? "/reading?tab=mock" : "/reading"} className="self-start text-sm text-muted-foreground underline-offset-4 hover:underline">
           ← Reading tests
         </Link>
         <div className="flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between">
@@ -99,7 +99,7 @@ export default async function ReadingBuilderPage({ params }: PageProps<"/reading
           <CardDescription>Everyone sees the test in the list; it opens for the plan its number gives, unless you pick a plan for this test.</CardDescription>
         </CardHeader>
         <CardContent>
-          <TestDetailsForm testId={test.id} details={{ title: test.title, test_type: test.test_type, min_plan: test.min_plan, plan_override: access?.plan_override ?? null }} />
+          <TestDetailsForm testId={test.id} details={{ title: test.title, test_type: test.test_type, min_plan: test.min_plan, plan_override: access?.plan_override ?? null }} forMock={access?.for_mock ?? false} />
         </CardContent>
       </Card>
 

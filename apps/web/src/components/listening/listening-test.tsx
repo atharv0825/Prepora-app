@@ -169,17 +169,25 @@ export function ListeningTest({ payload, grade }: { payload: ListeningTestPayloa
 
   return (
     <div className="flex flex-col gap-6">
-      {/* No background of its own: the player card is solid, so no square box shows around it. */}
-      <div className="sticky top-16 z-30 -mx-1 px-1 pt-2 pb-1">
-        <AudioPlayer sections={payload.sections} mode={mode} onProgress={onProgress} />
-        {checkLeft !== null && (
-          <p className="mt-2 rounded-2xl bg-secondary px-4 py-2 text-sm" role="status" data-testid="check-time">
-            The recording has finished. Check your answers: they&apos;re sent in {formatTime(checkLeft)}.
-          </p>
-        )}
-      </div>
-
-      <AnswerSheet questions={payload.questions} answers={answers} onAnswer={answer} part={part} onPartChange={setPart} />
+      <AnswerSheet
+        questions={payload.questions}
+        answers={answers}
+        onAnswer={answer}
+        part={part}
+        onPartChange={setPart}
+        player={
+          // Phones: pinned under the header. Desktop: top of the left column. No background of
+          // its own: the player card is solid, so no square box shows around it.
+          <div className="sticky top-16 z-30 -mx-1 px-1 pt-2 pb-1 lg:static lg:m-0 lg:p-0">
+            <AudioPlayer sections={payload.sections} mode={mode} onProgress={onProgress} />
+            {checkLeft !== null && (
+              <p className="mt-2 rounded-2xl bg-secondary px-4 py-2 text-sm" role="status" data-testid="check-time">
+                The recording has finished. Check your answers: they&apos;re sent in {formatTime(checkLeft)}.
+              </p>
+            )}
+          </div>
+        }
+      />
 
       {error && (
         <p role="alert" className="text-sm text-destructive">

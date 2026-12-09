@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo } from "react";
+import { type ReactNode, useMemo } from "react";
 import { cn } from "cn";
 import type { PublicListeningQuestion } from "@prepora/shared/api/listening-test";
 import { LISTENING_SECTIONS, sectionOfQuestion } from "@prepora/shared/ielts/listening";
@@ -13,8 +13,9 @@ import { QuestionField } from "@prepora/ui/components/ielts/question-field";
  * navigator of all 40 numbers, and the current part's questions: labelling questions that share
  * a picture are laid out together (labelling.tsx); everything else is one QuestionField each.
  *
- * Desktop: questions on the left in their own scrolling pane, parts and numbers on the right
- * (like the computer-delivered test). Phones: parts and numbers first, then the questions.
+ * Desktop: the recording (`player`), parts and numbers on the left, the questions on the right in
+ * their own scrolling pane. Phones: stacked, with the player pinned under the header (the left
+ * column is display: contents there, so the player's sticky spans the whole sheet).
  */
 export function AnswerSheet({
   questions,
@@ -22,12 +23,15 @@ export function AnswerSheet({
   onAnswer,
   part,
   onPartChange,
+  player,
 }: {
   questions: readonly PublicListeningQuestion[];
   answers: Answers;
   onAnswer: (qNo: number, value: string | string[]) => void;
   part: number;
   onPartChange: (part: number) => void;
+  /** The audio player, shown above the parts. */
+  player?: ReactNode;
 }) {
   const bySection = useMemo(() => questionsBySection(questions), [questions]);
   const parts = Array.from({ length: LISTENING_SECTIONS }, (_, i) => i + 1).filter((p) => (bySection.get(p)?.length ?? 0) > 0);
@@ -46,8 +50,9 @@ export function AnswerSheet({
   }
 
   return (
-    <div className="grid gap-6 lg:h-[calc(100dvh-16rem)] lg:min-h-[28rem] lg:grid-cols-[minmax(0,1fr)_19rem] lg:gap-8" data-testid="answer-sheet">
-      <aside className="flex flex-col gap-4 lg:order-last lg:min-h-0 lg:overflow-y-auto">
+    <div className="grid gap-6 lg:h-[calc(100dvh-6rem)] lg:min-h-[32rem] lg:grid-cols-[24rem_minmax(0,1fr)] lg:gap-8" data-testid="answer-sheet">
+      <aside className="max-lg:contents lg:flex lg:min-h-0 lg:flex-col lg:gap-4 lg:overflow-y-auto lg:pr-1 lg:pb-2">
+        {player}
         <div role="tablist" aria-label="Parts" className="grid grid-cols-2 gap-2 sm:grid-cols-4 lg:grid-cols-2">
           {parts.map((p) => {
             const nos = (bySection.get(p) ?? []).map((q) => q.q_no);

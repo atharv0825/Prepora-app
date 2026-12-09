@@ -12,6 +12,9 @@ import { QuestionField } from "@prepora/ui/components/ielts/question-field";
  * M5-F2: the 40-question answer sheet. Four parts (tabs, with how many are answered), a
  * navigator of all 40 numbers, and the current part's questions: labelling questions that share
  * a picture are laid out together (labelling.tsx); everything else is one QuestionField each.
+ *
+ * Desktop: questions on the left in their own scrolling pane, parts and numbers on the right
+ * (like the computer-delivered test). Phones: parts and numbers first, then the questions.
  */
 export function AnswerSheet({
   questions,
@@ -43,50 +46,52 @@ export function AnswerSheet({
   }
 
   return (
-    <div className="flex flex-col gap-6" data-testid="answer-sheet">
-      <div role="tablist" aria-label="Parts" className="grid grid-cols-2 gap-2 sm:grid-cols-4">
-        {parts.map((p) => {
-          const nos = (bySection.get(p) ?? []).map((q) => q.q_no);
-          return (
+    <div className="grid gap-6 lg:h-[calc(100dvh-16rem)] lg:min-h-[28rem] lg:grid-cols-[minmax(0,1fr)_19rem] lg:gap-8" data-testid="answer-sheet">
+      <aside className="flex flex-col gap-4 lg:order-last lg:min-h-0 lg:overflow-y-auto">
+        <div role="tablist" aria-label="Parts" className="grid grid-cols-2 gap-2 sm:grid-cols-4 lg:grid-cols-2">
+          {parts.map((p) => {
+            const nos = (bySection.get(p) ?? []).map((q) => q.q_no);
+            return (
+              <button
+                key={p}
+                role="tab"
+                type="button"
+                aria-selected={p === part}
+                onClick={() => onPartChange(p)}
+                className={cn(
+                  "flex flex-col items-start rounded-2xl border px-4 py-2.5 text-left transition-colors",
+                  p === part ? "border-primary bg-primary/10" : "border-foreground/10 hover:border-primary/60",
+                )}
+              >
+                <span className="font-medium">Part {p}</span>
+                <span className="text-xs text-muted-foreground">
+                  {answeredCount(answers, nos)} of {nos.length} answered
+                </span>
+              </button>
+            );
+          })}
+        </div>
+
+        <nav aria-label="Questions" className="flex flex-wrap gap-1.5">
+          {allNos.map((n) => (
             <button
-              key={p}
-              role="tab"
+              key={n}
               type="button"
-              aria-selected={p === part}
-              onClick={() => onPartChange(p)}
+              onClick={() => jump(n)}
+              aria-label={`Question ${n}${isAnswered(answers[String(n)]) ? ", answered" : ""}`}
               className={cn(
-                "flex flex-col items-start rounded-2xl border px-4 py-2.5 text-left transition-colors",
-                p === part ? "border-primary bg-primary/10" : "border-foreground/10 hover:border-primary/60",
+                "grid size-8 place-items-center rounded-full border text-xs font-medium transition-colors",
+                isAnswered(answers[String(n)]) ? "border-primary bg-primary text-primary-foreground" : "border-foreground/15 hover:border-primary",
+                sectionOfQuestion(n) === part && !isAnswered(answers[String(n)]) && "border-foreground/40",
               )}
             >
-              <span className="font-medium">Part {p}</span>
-              <span className="text-xs text-muted-foreground">
-                {answeredCount(answers, nos)} of {nos.length} answered
-              </span>
+              {n}
             </button>
-          );
-        })}
-      </div>
+          ))}
+        </nav>
+      </aside>
 
-      <nav aria-label="Questions" className="flex flex-wrap gap-1.5">
-        {allNos.map((n) => (
-          <button
-            key={n}
-            type="button"
-            onClick={() => jump(n)}
-            aria-label={`Question ${n}${isAnswered(answers[String(n)]) ? ", answered" : ""}`}
-            className={cn(
-              "grid size-8 place-items-center rounded-full border text-xs font-medium transition-colors",
-              isAnswered(answers[String(n)]) ? "border-primary bg-primary text-primary-foreground" : "border-foreground/15 hover:border-primary",
-              sectionOfQuestion(n) === part && !isAnswered(answers[String(n)]) && "border-foreground/40",
-            )}
-          >
-            {n}
-          </button>
-        ))}
-      </nav>
-
-      <div role="tabpanel" aria-label={`Part ${part}`} className="flex flex-col gap-7">
+      <div key={part} role="tabpanel" aria-label={`Part ${part}`} className="flex flex-col gap-7 lg:min-h-0 lg:overflow-y-auto lg:pr-3 lg:pb-6" data-testid="questions-pane">
         <p className="text-sm text-muted-foreground">
           Questions {current[0]?.q_no}–{current.at(-1)?.q_no}
         </p>

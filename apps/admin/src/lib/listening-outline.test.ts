@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { clock, recordingOutline, ssmlText } from "./listening-outline";
+import { clock, previewStop, recordingOutline, ssmlText, stopsBefore } from "./listening-outline";
 
 const SPLIT = `Man: Good morning, Riverside Hotel.
 Woman: Hi, it's Sarah Jones. (Q1)
@@ -47,5 +47,26 @@ describe("recording outline (section builder)", () => {
     expect(ssmlText('<speak>It&apos;s &quot;A&quot; &amp; B<break time="800ms"/></speak>')).toBe('It\'s "A" & B');
     expect(clock(12.4)).toBe("0:12");
     expect(clock(75)).toBe("1:15");
+  });
+});
+
+describe("builder preview stops like the student's player", () => {
+  const pauses = [{ at_sec: 8.2 }, { at_sec: 109.4 }];
+
+  it("stops once at each point as playback reaches it", () => {
+    const done = new Set<number>();
+    expect(previewStop(pauses, done, 8.0)).toBeNull();
+    expect(previewStop(pauses, done, 8.4)).toBe(0);
+    done.add(0);
+    expect(previewStop(pauses, done, 8.6)).toBeNull();
+    expect(previewStop(pauses, done, 109.5)).toBe(1);
+  });
+
+  it("a drag past a stop doesn't trigger it; seeking back re-arms it", () => {
+    expect(previewStop(pauses, new Set(), 116)).toBeNull();
+    expect(stopsBefore(pauses, 116)).toEqual(new Set([0, 1]));
+    const back = stopsBefore(pauses, 105.4); // "Hear it": 4 s before the second stop
+    expect(back).toEqual(new Set([0]));
+    expect(previewStop(pauses, back, 109.6)).toBe(1);
   });
 });

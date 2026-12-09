@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { LiveVoiceUsage } from "@prepora/shared/api/examiner-live";
-import { MockWeek } from "@prepora/shared/api/mock-test";
+import { MockSets } from "@prepora/shared/api/mock-test";
 import { AllowanceList, BalanceCard, BucketList, CreditsUnavailable, HistoryList } from "@/components/credits/credits-usage";
 import { fetchLedger, historyRows, liveExtraMinutes, liveSessionMinutes } from "@/lib/credits";
 import { validTimeZone } from "@/lib/onboarding";
@@ -33,10 +33,11 @@ export default async function CreditsPage() {
       .order("live_started_at", { ascending: false })
       .limit(100)
       .then((r) => r.data ?? []),
-    // Full mock tests are counted per week.
-    supabase.rpc("get_my_mock_week").then((r) => r.data),
+    // Mock tests built in the admin panel: how many of the student's are taken.
+    supabase.rpc("get_my_mock_sets").then((r) => r.data),
   ]);
-  const mockWeek = MockWeek.safeParse(mockData).data ?? null;
+  const sets = MockSets.safeParse(mockData).data?.filter((s) => s.open) ?? null;
+  const mockTaken = sets ? { taken: sets.filter((s) => s.mine?.status === "completed").length, total: sets.length } : null;
   const live = LiveVoiceUsage.safeParse(liveData).data ?? null;
 
   return (
@@ -50,7 +51,7 @@ export default async function CreditsPage() {
           <div className="cu-row">
             <BalanceCard credits={credits} />
             <BucketList credits={credits} timeZone={timeZone} />
-            <AllowanceList credits={credits} live={live} extraMinutes={liveExtraMinutes(liveSessions, credits.period_start)} mockWeek={mockWeek} />
+            <AllowanceList credits={credits} live={live} extraMinutes={liveExtraMinutes(liveSessions, credits.period_start)} mockTaken={mockTaken} />
           </div>
           <HistoryList rows={ledger ? historyRows(ledger, costs, liveSessionMinutes(liveSessions)) : []} timeZone={timeZone} />
         </>

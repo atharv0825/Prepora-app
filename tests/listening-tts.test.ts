@@ -4,6 +4,7 @@
 // is called.
 import { describe, expect, it, vi } from "vitest";
 import {
+  ANNOUNCER_KEY,
   audioHash,
   cachedAudio,
   charCount,
@@ -22,6 +23,8 @@ import {
   silentMp3,
   speakableText,
   speakerLabel,
+  pausePositions,
+  READING_PAUSE_SEC,
   splitText,
   stripId3,
   TTS_MAX_SEGMENT_BYTES,
@@ -102,23 +105,86 @@ describe("voices", () => {
 });
 
 describe("the plan and the character estimate", () => {
-  it("one request per turn, labels stripped, a 0.5 s pause between turns (SSML)", () => {
+  it("one request per turn, labels stripped, a 0.5 s pause after each turn (SSML)", () => {
+    const r = planSectionAudio({ transcript: CONVERSATION, section: 1 });
+    if (!r.ok) throw new Error(r.error);
+    const turns = r.plan.segments.filter((x) => x.key !== ANNOUNCER_KEY);
+    expect(turns).toHaveLength(5);
+    expect(turns[1]!.input).toBe('<speak>Good morning, Riverside Hotel. How can I help?<break time="500ms"/></speak>');
+    expect(turns[4]!.input).toBe('<speak>Yes, it&apos;s Sarah Jones. That&apos;s J-O-N-E-S.<break time="500ms"/></speak>');
+    expect(r.plan.chars).toBe(r.plan.segments.reduce((n, x) => n + charCount(x.input), 0));
+  });
+
+  it("an announcer opens and closes the part, with the reading time as a pause, not as audio", () => {
     const r = planSectionAudio({ transcript: CONVERSATION, section: 1 });
     if (!r.ok) throw new Error(r.error);
     const s = r.plan.segments;
-    expect(s).toHaveLength(5);
-    expect(s[1]!.input).toBe('<speak>Good morning, Riverside Hotel. How can I help?<break time="500ms"/></speak>');
-    expect(s[4]!.input).toBe("<speak>Yes, it&apos;s Sarah Jones. That&apos;s J-O-N-E-S.</speak>"); // no pause after the last
-    expect(r.plan.chars).toBe(s.reduce((n, x) => n + charCount(x.input), 0));
+    expect(s).toHaveLength(8); // intro, "now listen", 5 turns, end
+    expect(s[0]!.key).toBe(ANNOUNCER_KEY);
+    expect(s[0]!.input).toContain("Part 1. You will hear a conversation between two people. First, you have 30 seconds to look at questions 1 to 10.");
+    expect(s[1]!.input).toContain("Now listen carefully and answer questions 1 to 10.");
+    expect(s[7]!.input).toBe("<speak>That is the end of Part 1. You now have 30 seconds to check your answers.</speak>");
+    expect(r.plan.pauses).toEqual([{ afterSegment: 0, seconds: READING_PAUSE_SEC, kind: "preview", from_q: 1, to_q: 10 }]);
+    // Its own voice, not one of the speakers'.
+    const speakerVoices = new Set(s.filter((x) => x.key !== ANNOUNCER_KEY).map((x) => x.voice));
+    expect(speakerVoices.has(s[0]!.voice)).toBe(false);
+  });
+
+  it("[PAUSE] splits the part: questions up to the last one marked, then the rest", () => {
+    const t = `Man: Good morning. (Q1)
+Woman: Hi, it's about the room. (Q3)
+[PAUSE]
+Man: And the dates? (Q7)
+Woman: June.`;
+    const p = parseSpeakerTurns(t);
+    expect(p.pauseAt).toBe(2);
+    expect(p.questionsBeforePause).toEqual([1, 3]);
+    expect(p.turns.some((x) => /pause/i.test(x.text))).toBe(false);
+    const r = planSectionAudio({ transcript: t, section: 1 });
+    if (!r.ok) throw new Error(r.error);
+    expect(r.plan.pauses).toEqual([
+      { afterSegment: 0, seconds: 30, kind: "preview", from_q: 1, to_q: 3 },
+      { afterSegment: 4, seconds: 30, kind: "mid", from_q: 4, to_q: 10 },
+    ]);
+    expect(r.plan.segments[4]!.input).toContain("Before you hear the rest of the conversation, you have 30 seconds to look at questions 4 to 10.");
+    expect(r.plan.segments[5]!.input).toContain("Now listen and answer questions 4 to 10.");
+  });
+
+  it("part 4: a talk, numbered 31–40, the split defaults to five questions, the test ends", () => {
+    const r = planSectionAudio({ transcript: "Today we look at bees.\n[PAUSE]\nNow, honey.", section: 4 });
+    if (!r.ok) throw new Error(r.error);
+    expect(r.plan.segments[0]!.input).toContain("Part 4. You will hear one person speaking. First, you have 30 seconds to look at questions 31 to 35.");
+    expect(r.plan.pauses.map((x) => [x.kind, x.from_q, x.to_q])).toEqual([
+      ["preview", 31, 35],
+      ["mid", 36, 40],
+    ]);
+    expect(r.plan.segments.at(-1)!.input).toBe("<speak>That is the end of the Listening test.</speak>");
+  });
+
+  it("where the player stops: the end of the announcer line, less the trailing break", () => {
+    const r = planSectionAudio({ transcript: "Today we look at bees.\n[PAUSE]\nNow, honey.", section: 4 });
+    if (!r.ok) throw new Error(r.error);
+    const secs = r.plan.segments.map(() => 2);
+    expect(pausePositions(r.plan, secs)).toEqual([
+      { at_sec: 1.6, seconds: 30, kind: "preview", from_q: 31, to_q: 35 },
+      { at_sec: 7.6, seconds: 30, kind: "mid", from_q: 36, to_q: 40 },
+    ]);
+  });
+
+  it("the pauses are part of the hash (a new split means new audio)", () => {
+    const a = planSectionAudio({ transcript: "Today we look at bees.\nNow, honey.", section: 2 });
+    const b = planSectionAudio({ transcript: "Today we look at bees.\n[PAUSE]\nNow, honey.", section: 2 });
+    if (!a.ok || !b.ok) throw new Error("plan failed");
+    expect(audioHash(a.plan)).not.toBe(audioHash(b.plan));
   });
 
   it("without SSML: plain text, fewer characters", () => {
     const withSsml = planSectionAudio({ transcript: CONVERSATION, section: 1 });
     const plain = planSectionAudio({ transcript: CONVERSATION, section: 1, ssml: false });
     if (!withSsml.ok || !plain.ok) throw new Error("plan failed");
-    expect(plain.plan.segments[1]!.input).toBe("Good morning, Riverside Hotel. How can I help?");
+    expect(plain.plan.segments[3]!.input).toBe("Good morning, Riverside Hotel. How can I help?");
     expect(plain.plan.chars).toBeLessThan(withSsml.plan.chars);
-    expect(plain.plan.chars).toBe(parseSpeakerTurns(CONVERSATION).turns.reduce((n, t) => n + t.text.length, 0));
+    expect(plain.plan.chars).toBe(plain.plan.segments.reduce((n, x) => n + x.input.length, 0));
   });
 
   it("sections 1 and 3 need speaker labels; 2 and 4 don't", () => {
@@ -243,7 +309,14 @@ describe("runGeneration (TTS and R2 mocked)", () => {
     expect(deps.putObject).toHaveBeenCalledTimes(1);
     expect(deps.putObject.mock.calls[0]![0]).toBe("listening/t1/section-1-cccccccccccccccc.mp3");
     expect(mp3Info(deps.putObject.mock.calls[0]![1] as Uint8Array).frames).toBe(40 * p.segments.length);
-    expect(deps.saveSection).toHaveBeenCalledWith({ audio_url: out.audio_url, duration_sec: Math.round((40 * 5 * 1152) / 44100), audio_hash: ctx.hash, audio_chars: p.chars });
+    expect(deps.saveSection).toHaveBeenCalledWith({
+      audio_url: out.audio_url,
+      duration_sec: Math.round((40 * p.segments.length * 1152) / 44100),
+      audio_hash: ctx.hash,
+      audio_chars: p.chars,
+      // After the intro (40 frames ≈ 1.04 s), less the 0.4 s of its trailing break.
+      pauses: [{ at_sec: 0.6, seconds: 30, kind: "preview", from_q: 1, to_q: 10 }],
+    });
     expect(deps.deleteObject).toHaveBeenCalledWith("listening/t1/section-1-old.mp3");
     const logged = deps.log.mock.calls.map((c) => c[0]).find((e) => e.event === "tts_generated")!;
     expect(logged).toMatchObject({ chars: p.chars, requests: p.segments.length, test_id: "t1", section: 1 });

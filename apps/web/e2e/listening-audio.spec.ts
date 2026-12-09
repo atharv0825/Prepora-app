@@ -3,6 +3,7 @@ import { join } from "node:path";
 import { expect, test } from "@playwright/test";
 import { AdminListeningTest, listeningPublishCheck } from "@prepora/shared/api/admin-listening";
 import { AudioJob, GenerateAudioResponse } from "@prepora/shared/api/listening-audio";
+import { ListeningTestPayload } from "@prepora/shared/api/listening-test";
 import { checkImported, parseReadingDraft } from "../../admin/src/lib/reading-import";
 import { mp3Info } from "../../../supabase/functions/_shared/listening_tts";
 import { adminClient, createTestUser, deleteTestUser, localSupabase, type TestUser } from "./support/local-supabase";
@@ -99,6 +100,17 @@ test.describe("Listening audio generation and question import", () => {
     expect(s.audio_hash).toMatch(/^[0-9a-f]{64}$/);
     expect(s.duration_sec).toBeGreaterThanOrEqual(1);
     expect((await load()).tts_chars_used).toBe(started.chars);
+
+    // The player gets where to stop for reading time: after the announcer's intro (part 1, no
+    // [PAUSE] in this transcript: questions 1 to 10), inside the recording.
+    const forPlayer = await editor.client.rpc("get_listening_test", { p_test_id: testId! });
+    expect(forPlayer.error).toBeNull();
+    const pauses = ListeningTestPayload.parse(forPlayer.data).sections[0]!.pauses;
+    expect(pauses).toHaveLength(1);
+    expect(pauses![0]).toMatchObject({ kind: "preview", seconds: 30, from_q: 1, to_q: 10 });
+    expect(pauses![0]!.at_sec).toBeGreaterThan(1);
+    expect(pauses![0]!.at_sec).toBeLessThan(s.duration_sec!);
+    expect(s.pauses).toEqual(pauses); // the builder shows the same stops
 
     // Play it back: an MP3 at the saved URL.
     const audio = await fetch(s.audio_url!);

@@ -9,6 +9,7 @@
 // A section holds questions 10n−9 … 10n (section 2: 11–20), up to 10.
 import { z } from "zod";
 import { PlanTier } from "./credits";
+import { SectionPause } from "./listening-test";
 import { ContentStatus, PlanOverride } from "./admin-reading";
 import { ListeningQuestionTypeSchema, LISTENING_SECTIONS, parseListeningQuestion, QUESTIONS_PER_SECTION } from "../ielts/listening";
 import { readingQuestionTypeLabels } from "../ielts/reading";
@@ -50,6 +51,8 @@ export const AdminListeningSection = z.object({
   audio_generated_at: z.string().nullable().default(null),
   /** The admin's voice per speaker for generated audio. */
   tts_voices: z.record(z.string(), z.string()).default({}),
+  /** Generated audio: where the student's player stops for reading time. */
+  pauses: z.array(SectionPause).default([]),
 });
 export type AdminListeningSection = z.infer<typeof AdminListeningSection>;
 

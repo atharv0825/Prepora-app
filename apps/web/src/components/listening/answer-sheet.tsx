@@ -53,7 +53,7 @@ export function AnswerSheet({
   }
 
   return (
-    <div className="grid gap-6 lg:h-[calc(100dvh-6rem)] lg:min-h-[32rem] lg:grid-cols-[24rem_minmax(0,1fr)] lg:gap-8" data-testid="answer-sheet">
+    <div className="grid gap-6 lg:min-h-0 lg:flex-1 lg:grid-cols-[24rem_minmax(0,1fr)] lg:gap-8" data-testid="answer-sheet">
       <aside className="max-lg:contents lg:flex lg:min-h-0 lg:flex-col lg:gap-4 lg:overflow-y-auto lg:pr-1 lg:pb-2">
         {player}
         <div role="tablist" aria-label="Parts" className="grid grid-cols-2 gap-2 sm:grid-cols-4 lg:grid-cols-2">
@@ -102,10 +102,11 @@ export function AnswerSheet({
         </nav>
       </aside>
 
-      <div key={part} role="tabpanel" aria-label={`Part ${part}`} className="flex flex-col gap-7 lg:min-h-0 lg:overflow-y-auto lg:pr-3 lg:pb-6" data-testid="questions-pane">
+      <div className="flex flex-col gap-4 lg:min-h-0">
         <p className="text-sm text-muted-foreground">
           Questions {current[0]?.q_no}–{current.at(-1)?.q_no}
         </p>
+        <div key={part} role="tabpanel" aria-label={`Part ${part}`} className="flex flex-col gap-7 lg:min-h-0 lg:flex-1 lg:overflow-y-auto lg:pr-3 lg:pb-6" data-testid="questions-pane">
         {blocks.map((b) =>
           b.kind === "labelling" ? (
             <LabellingBlock key={`img-${b.questions[0]!.q_no}`} image={b.image} questions={b.questions} answers={answers} onAnswer={onAnswer} />
@@ -113,6 +114,7 @@ export function AnswerSheet({
             <QuestionField key={b.question.q_no} question={b.question} value={answers[String(b.question.q_no)]} onChange={(v) => onAnswer(b.question.q_no, v)} />
           ),
         )}
+        </div>
       </div>
     </div>
   );

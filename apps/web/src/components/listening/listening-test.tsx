@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState, useTransition } from "react";
 import Link from "next/link";
-import { ArrowRight, CalendarCheck, Headphones, Repeat } from "lucide-react";
+import { ArrowLeft, ArrowRight, CalendarCheck, Headphones, Repeat } from "lucide-react";
 import { cn } from "cn";
 import { Button } from "@prepora/ui/components/button";
 import { useCredits } from "@/components/credits/credits-provider";
@@ -169,7 +169,29 @@ export function ListeningTest({ payload, grade }: { payload: ListeningTestPayloa
   const unanswered = payload.questions.filter((q) => !(String(q.q_no) in toGradeAnswers(answers))).length;
 
   return (
-    <div className="flex flex-col gap-6">
+    // Desktop: like the Reading test, fixed below the 4rem app header; the page doesn't scroll,
+    // only the question pane does. Phones: a normal page.
+    <div className="flex flex-col gap-6 lg:fixed lg:inset-x-0 lg:top-16 lg:bottom-0 lg:z-30 lg:bg-background" data-testid="listening-player">
+      <div className="flex flex-col gap-4 lg:mx-auto lg:min-h-0 lg:w-full lg:max-w-7xl lg:flex-1 lg:px-6 lg:pt-3 lg:pb-4">
+      {/* Top bar: back and title, submit on the right. */}
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div className="hidden min-w-0 items-center gap-4 lg:flex">
+          <Link href={routes.listening} className="inline-flex shrink-0 items-center gap-1 text-sm text-muted-foreground underline-offset-4 hover:underline">
+            <ArrowLeft className="size-4" aria-hidden /> Listening tests
+          </Link>
+          <p className="truncate font-medium">{payload.test.title}</p>
+        </div>
+        <div className="ml-auto flex flex-col items-end gap-1">
+          <Button onClick={() => (unanswered > 0 ? setConfirming(true) : submit())} disabled={pending}>
+            {pending ? "Marking…" : "Submit answers"}
+          </Button>
+          {error && (
+            <p role="alert" className="text-sm text-destructive">
+              {error}
+            </p>
+          )}
+        </div>
+      </div>
       <AnswerSheet
         questions={payload.questions}
         answers={answers}
@@ -190,16 +212,6 @@ export function ListeningTest({ payload, grade }: { payload: ListeningTestPayloa
           </div>
         }
       />
-
-      {error && (
-        <p role="alert" className="text-sm text-destructive">
-          {error}
-        </p>
-      )}
-      <div className="flex justify-end border-t border-foreground/5 pt-6">
-        <Button size="lg" onClick={() => (unanswered > 0 ? setConfirming(true) : submit())} disabled={pending}>
-          {pending ? "Marking…" : "Submit answers"}
-        </Button>
       </div>
 
       <Dialog open={confirming} onOpenChange={setConfirming}>

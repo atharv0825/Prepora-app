@@ -3,7 +3,7 @@ import Link from "next/link";
 import { Check } from "lucide-react";
 import { cn } from "cn";
 import { buttonVariants } from "@prepora/ui/components/button";
-import { MockSets, type MockSetSummary, mockSetState, MockTest } from "@prepora/shared/api/mock-test";
+import { MockSets, type MockSetSummary, mockSetState, MockTest, NextMockRelease } from "@prepora/shared/api/mock-test";
 import { MOCK_MINUTES } from "@prepora/shared/ielts/mock-test";
 import { AbandonMockTest, MockElapsed, StartMockSet } from "@/components/mock/mock-controls";
 import { formatDate } from "@/lib/credits";
@@ -39,6 +39,20 @@ function stepsFor(module: Section, set: MockSetSummary): Step[] {
   }
 }
 
+/** "Sunday 13 Dec, 6:00 am" in the student's time zone (releases are at 06:00 India time). */
+function releaseTime(at: string, timeZone: string | null): string {
+  return new Intl.DateTimeFormat("en-GB", { weekday: "long", day: "numeric", month: "short", hour: "numeric", minute: "2-digit", hour12: true, timeZone: timeZone ?? "Asia/Kolkata" }).format(new Date(at));
+}
+
+/** "in 3 days", "tomorrow", "in 5 hours", "very soon". */
+function releaseIn(at: string): string {
+  const hours = (new Date(at).getTime() - Date.now()) / 3_600_000;
+  if (hours <= 1) return "very soon";
+  if (hours < 24) return `in ${Math.round(hours)} hours`;
+  const days = Math.round(hours / 24);
+  return days === 1 ? "tomorrow" : `in ${days} days`;
+}
+
 // M10-F3: the full mock test. Mock tests are built in the admin panel (mock_test_sets) from
 // content made only for mock tests, and need Gold or Platinum. Listening → Reading → Writing, each
 // taken on its usual page, back to back; this page picks up finished sections by itself
@@ -50,7 +64,7 @@ export default async function MockTestPage() {
   const timeZone = validTimeZone(account.profile?.timezone);
   const supabase = await createClient();
 
-  const [{ data: advanced, error }, credits, { data: past }, { data: setsData }] = await Promise.all([
+  const [{ data: advanced, error }, credits, { data: past }, { data: setsData }, { data: nextData }] = await Promise.all([
     supabase.rpc("advance_my_mock_test"),
     getMyCredits(),
     supabase
@@ -60,11 +74,19 @@ export default async function MockTestPage() {
       .order("finished_at", { ascending: false })
       .limit(10),
     supabase.rpc("get_my_mock_sets"),
+    supabase.rpc("next_mock_set_release"),
   ]);
   if (error) console.error("advance_my_mock_test failed", error.code, error.message);
   const parsed = advanced ? MockTest.safeParse(advanced) : null;
   const current = parsed?.success ? parsed.data : null;
   const sets = MockSets.safeParse(setsData).data ?? [];
+  const next = NextMockRelease.safeParse(nextData ?? null).data ?? null;
+  const nextLine = next && (
+    <p className="text-sm" data-testid="mock-next">
+      {next.count > 1 ? `${next.count} new mock tests` : "Next mock test"}: <span className="font-medium">{releaseTime(next.at, timeZone)}</span>
+      <span className="text-muted-foreground"> · {releaseIn(next.at)}</span>
+    </p>
+  );
 
   const plan = credits?.plan ?? account.profile?.plan ?? "free";
   const bandOf = (m: Section) => (current ? current[`${m}_band`] : null);
@@ -123,6 +145,7 @@ export default async function MockTestPage() {
               );
             })}
           </ol>
+          {nextLine}
         </section>
       )}
 
@@ -201,7 +224,7 @@ export default async function MockTestPage() {
               </Link>
             </p>
           ) : (
-            <p className="text-sm text-muted-foreground">New mock tests are on their way. Check back soon.</p>
+            nextLine ?? <p className="text-sm text-muted-foreground">New mock tests are on their way. Check back soon.</p>
           )}
         </section>
       ) : (

@@ -520,6 +520,7 @@ export type Database = {
           duration_sec: number | null
           id: string
           order_no: number
+          pauses: Json
           test_id: string
           title: string
           transcript: string | null
@@ -536,6 +537,7 @@ export type Database = {
           duration_sec?: number | null
           id?: string
           order_no: number
+          pauses?: Json
           test_id: string
           title: string
           transcript?: string | null
@@ -552,6 +554,7 @@ export type Database = {
           duration_sec?: number | null
           id?: string
           order_no?: number
+          pauses?: Json
           test_id?: string
           title?: string
           transcript?: string | null

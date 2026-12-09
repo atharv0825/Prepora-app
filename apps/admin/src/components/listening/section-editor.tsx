@@ -113,7 +113,7 @@ export function SectionEditor({
             {errors.transcript ??
               `Everything said in the recording. Students see it only after they submit the test. ${
                 conversation ? 'A conversation: start each turn with the speaker, e.g. "Man:", "Woman:", "Speaker 1:".' : "A monologue: no speaker labels needed."
-              }`}
+              } Put [PAUSE] on its own line where the recording stops halfway for 30 seconds of reading. A generated recording adds the announcer ("Part 1… you have 30 seconds to look at questions 1 to 5") by itself: don't type it.`}
           </span>
         </div>
 

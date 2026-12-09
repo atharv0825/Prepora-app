@@ -11,6 +11,21 @@ import { DailyTestUsage } from "./daily-tests";
 import { ListeningQuestionTypeSchema } from "../ielts/listening";
 import { ReadingResponse } from "../ielts/reading";
 
+/**
+ * Where the player stops a generated recording for reading time (the silence isn't in the file).
+ * preview: "you have 30 seconds to look at questions 1 to 5"; mid: the same halfway through.
+ */
+export const SectionPause = z
+  .object({
+    at_sec: z.number().min(0).max(3600),
+    seconds: z.number().int().min(1).max(120),
+    kind: z.enum(["preview", "mid"]),
+    from_q: z.number().int().min(1).max(40),
+    to_q: z.number().int().min(1).max(40),
+  })
+  .strict();
+export type SectionPause = z.infer<typeof SectionPause>;
+
 export const ListeningSection = z
   .object({
     id: z.uuid(),
@@ -20,6 +35,8 @@ export const ListeningSection = z
     audio_url: z.url(),
     /** Length in seconds when known (the builder stores it on upload); the player reads it from the file otherwise. */
     duration_sec: z.number().int().min(1).max(3600).nullable(),
+    /** Reading pauses of a generated recording, in order; empty for an uploaded one. */
+    pauses: z.array(SectionPause).max(10).optional(),
   })
   .strict();
 export type ListeningSection = z.infer<typeof ListeningSection>;

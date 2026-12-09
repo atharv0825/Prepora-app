@@ -71,3 +71,27 @@ export function clock(seconds: number): string {
   const s = Math.max(0, Math.floor(seconds));
   return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`;
 }
+
+// ── The builder's preview player: stops where the student's player does ────────────────────
+type Stop = { at_sec: number };
+
+/**
+ * The stop to make now: reached within the last moment and not yet taken. The window keeps a
+ * drag past a stop from triggering it (seeking also marks the stops behind as taken).
+ */
+export function previewStop(pauses: readonly Stop[], done: ReadonlySet<number>, time: number, windowSec = 1.5): number | null {
+  for (let i = 0; i < pauses.length; i++) {
+    const at = pauses[i]!.at_sec;
+    if (!done.has(i) && time >= at && time < at + windowSec) return i;
+  }
+  return null;
+}
+
+/** Stops already behind a position (after a seek they don't fire; the ones ahead do again). */
+export function stopsBefore(pauses: readonly Stop[], time: number): Set<number> {
+  const done = new Set<number>();
+  pauses.forEach((p, i) => {
+    if (p.at_sec < time) done.add(i);
+  });
+  return done;
+}

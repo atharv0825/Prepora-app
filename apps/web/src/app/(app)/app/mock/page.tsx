@@ -3,13 +3,13 @@ import Link from "next/link";
 import { Check } from "lucide-react";
 import { cn } from "cn";
 import { buttonVariants } from "@prepora/ui/components/button";
-import { MockTest, MockWeek } from "@prepora/shared/api/mock-test";
+import { MockSets, type MockSetSummary, mockSetState, MockTest } from "@prepora/shared/api/mock-test";
 import { MOCK_MINUTES, type MockModule, mockModules } from "@prepora/shared/ielts/mock-test";
-import { AbandonMockTest, MockElapsed, StartMockStep } from "@/components/mock/mock-controls";
+import { AbandonMockTest, MockElapsed, StartMockSet } from "@/components/mock/mock-controls";
 import { formatDate } from "@/lib/credits";
 import { testTypeLabel } from "@/lib/dashboard";
 import { validTimeZone } from "@/lib/onboarding";
-import { pickPath, routes, speakingPartPath } from "@/lib/routes";
+import { listeningTestPath, pickPath, readingTestPath, routes, speakingPartPath, speakingTopicPath, writingTaskPath } from "@/lib/routes";
 import { createClient } from "@/lib/supabase/server";
 import { getAccount, getMyCredits } from "@/lib/supabase/session";
 
@@ -42,87 +42,104 @@ function stepsFor(module: MockModule, opts: { testType: string; platinum: boolea
   }
 }
 
-// M10-F3: the full mock test. Listening → Reading → Writing → Speaking, each taken on its usual
-// page; this page picks up finished sections by itself (advance_my_mock_test, in order, only
-// results from after the start) and shows the overall band at the end. Uses one of the week's
-// mock tests (Gold 2, Platinum 4; the week starts Monday in the student's time zone).
+/** What to open for a section of an admin-built mock test: its own tests. */
+function setStepsFor(module: MockModule, set: MockSetSummary, platinum: boolean): Step[] {
+  switch (module) {
+    case "listening":
+      return [{ label: `Listening: ${set.listening.title}`, href: listeningTestPath(set.listening.id), note: "Choose exam mode: each part plays once." }];
+    case "reading":
+      return [{ label: `Reading: ${set.reading.title}`, href: readingTestPath(set.reading.id), note: "60 minutes for three passages." }];
+    case "writing":
+      return [
+        { label: "Task 1 (20 minutes)", href: writingTaskPath(set.writing_t1.id) },
+        { label: "Task 2 (40 minutes)", href: writingTaskPath(set.writing_t2.id) },
+      ];
+    case "speaking":
+      return platinum
+        ? [{ label: "Full test with the AI voice examiner", href: routes.speakingLive, note: `Part 2 is this mock test's cue card: ${set.speaking_card.title}.` }]
+        : [
+            { label: "Part 1", href: pickPath("speaking_p1") },
+            { label: "Part 2", href: speakingTopicPath(set.speaking_card.id), note: `Part 2 cue card: ${set.speaking_card.title}.` },
+            { label: "Part 3", href: speakingTopicPath(set.speaking_card.id), note: "After Part 2, choose Part 3 on the same card." },
+          ];
+  }
+}
+
+// M10-F3: the full mock test. Mock tests are built in the admin panel (mock_test_sets): each has
+// its own Listening and Reading tests, Writing tasks and Speaking cue card, and needs Gold or
+// Platinum. Listening → Reading → Writing → Speaking, each taken on its usual page, back to back;
+// this page picks up finished sections by itself (advance_my_mock_test, only the mock test's own
+// content) and shows the overall band at the end. Each mock test is taken once.
 export default async function MockTestPage() {
   const account = await getAccount();
   if (!account) return null;
   const timeZone = validTimeZone(account.profile?.timezone);
-  const testType = account.profile?.test_type === "general" ? "general" : "academic";
   const supabase = await createClient();
 
-  // This week's mock tests (plans.limits.mock_tests per week; Monday in the student's time zone).
-  const { data: weekData } = await supabase.rpc("get_my_mock_week");
-  const week = MockWeek.safeParse(weekData).data ?? null;
-  const [{ data: advanced, error }, credits, { data: past }, { data: thisWeekRows }] = await Promise.all([
+  const [{ data: advanced, error }, credits, { data: past }, { data: setsData }] = await Promise.all([
     supabase.rpc("advance_my_mock_test"),
     getMyCredits(),
     supabase
       .from("mock_tests")
-      .select("id, test_type, listening_band, reading_band, writing_band, speaking_band, overall_band, finished_at")
+      .select("id, set_id, test_type, listening_band, reading_band, writing_band, speaking_band, overall_band, finished_at")
       .eq("status", "completed")
       .order("finished_at", { ascending: false })
       .limit(10),
-    week
-      ? supabase.from("mock_tests").select("id, status, overall_band").gte("started_at", week.week_start).order("started_at", { ascending: true })
-      : Promise.resolve({ data: [] }),
+    supabase.rpc("get_my_mock_sets"),
   ]);
   if (error) console.error("advance_my_mock_test failed", error.code, error.message);
   const parsed = advanced ? MockTest.safeParse(advanced) : null;
   const current = parsed?.success ? parsed.data : null;
+  const sets = MockSets.safeParse(setsData).data ?? [];
 
   const plan = credits?.plan ?? account.profile?.plan ?? "free";
-  const limit = week?.limit ?? 0;
-  const left = week ? Math.max(0, week.limit - week.used) : 0;
-  const nextWeek = week ? new Date(week.resets_at).toLocaleDateString("en-GB", { weekday: "long", day: "numeric", month: "long", timeZone: timeZone ?? "UTC" }) : "";
-  const latest = past?.[0];
+  const platinum = plan === "platinum";
   const bandOf = (m: MockModule) => (current ? current[`${m}_band`] : null);
   const stage = current ? mockModules.find((m) => bandOf(m) === null) ?? null : null;
-  // Gold and Platinum see the sections straight away; the first one's button starts the test.
-  const canStart = !current && limit > 0;
-  const shownType = current ? current.test_type : testType;
-  // Slot n = the n-th mock test started this week; the rest are still available.
-  const thisWeek = thisWeekRows ?? [];
-  const slots = limit > 0 ? Math.max(limit, thisWeek.length) : 0;
-  const currentNo = current ? thisWeek.findIndex((t) => t.id === current.id) + 1 : thisWeek.length + 1;
+  const currentSet = current?.set_id ? sets.find((x) => x.id === current.set_id) ?? null : null;
+  const setTitle = (id: string | null) => sets.find((x) => x.id === id)?.title ?? null;
+  const anyOpen = sets.some((x) => x.open);
 
   return (
     // Centred in the window (like the voice examiner's start screen); longer content just grows.
     <div className="mx-auto flex min-h-[calc(100dvh-13rem)] w-full max-w-4xl flex-col justify-center gap-8 pb-16 sm:min-h-[calc(100dvh-15rem)]">
-      <h1 className="sr-only">Full mock test</h1>
+      <h1 className="sr-only">Full mock tests</h1>
 
-      {slots > 0 && (
-        <section aria-labelledby="mock-slots-heading" className="flex flex-col gap-3">
-          <h2 id="mock-slots-heading" className="text-sm text-muted-foreground">
-            This week&apos;s mock tests
+      {sets.length > 0 && (
+        <section aria-labelledby="mock-sets-heading" className="flex flex-col gap-3">
+          <h2 id="mock-sets-heading" className="text-sm text-muted-foreground">
+            Your mock tests
           </h2>
-          <ol className="grid grid-cols-2 gap-3 sm:grid-cols-4" data-testid="mock-slots">
-            {Array.from({ length: slots }, (_, i) => {
-              const t = thisWeek[i];
-              const isNow = (current && t?.id === current.id) || (!current && canStart && i === thisWeek.length);
-              const state = t ? (t.status === "completed" ? "done" : t.status === "in_progress" ? "current" : "stopped") : isNow ? "next" : "available";
+          <ol className="grid grid-cols-2 gap-3 sm:grid-cols-4" data-testid="mock-sets">
+            {sets.map((set) => {
+              const state = mockSetState(set);
+              const isNow = current?.set_id === set.id;
               return (
                 <li
-                  key={i}
+                  key={set.id}
                   data-state={state}
                   className={cn(
-                    "flex flex-col gap-1 rounded-2xl border p-4",
+                    "flex flex-col gap-2 rounded-2xl border p-4",
                     isNow ? "border-primary bg-secondary/40" : "border-foreground/5 bg-card/40 backdrop-blur-md",
-                    state === "stopped" && "opacity-60",
+                    state === "locked" && "opacity-70",
                   )}
                 >
-                  <span className="text-sm font-medium">Mock test {i + 1}</span>
-                  {t?.status === "completed" && t.overall_band !== null ? (
+                  <span className="text-sm font-medium">{set.title}</span>
+                  {state === "completed" && set.mine?.overall_band != null ? (
                     <span className="flex items-center gap-1.5 text-lg font-semibold tabular-nums">
                       <Check className="size-4 text-primary" aria-hidden />
-                      {Number(t.overall_band).toFixed(1)}
+                      {Number(set.mine.overall_band).toFixed(1)}
                     </span>
+                  ) : state === "in_progress" ? (
+                    <span className="text-sm text-muted-foreground">In progress</span>
+                  ) : state === "locked" ? (
+                    <Link href={routes.upgrade} className="text-sm underline underline-offset-4">
+                      {set.min_plan === "platinum" ? "Platinum" : "Gold and Platinum"}
+                    </Link>
+                  ) : current ? (
+                    <span className="text-sm text-muted-foreground">Available</span>
                   ) : (
-                    <span className="text-sm text-muted-foreground">
-                      {t?.status === "in_progress" ? "In progress" : t ? "Stopped" : isNow ? "Up next" : "Available"}
-                    </span>
+                    <StartMockSet setId={set.id} title={set.title} />
                   )}
                 </li>
               );
@@ -131,32 +148,24 @@ export default async function MockTestPage() {
         </section>
       )}
 
-      {current || canStart ? (
+      {current ? (
         <section aria-label="Your mock test" className="flex flex-col gap-4 rounded-3xl border border-foreground/5 bg-card/40 p-6 backdrop-blur-md sm:p-8" data-testid="mock-current">
           <div className="flex flex-wrap items-baseline justify-between gap-3">
-            <h2 className="text-h3">
-              {testTypeLabel(shownType)} mock test {slots > 0 && currentNo <= slots ? `${currentNo} of ${slots}` : ""}
-            </h2>
-            {current ? (
-              <p className="text-sm text-muted-foreground">
-                Started {formatDate(new Date(current.started_at), timeZone)} · <MockElapsed since={current.started_at} />
-              </p>
-            ) : (
-              <p className="text-sm text-muted-foreground" data-testid="mock-allowance">
-                {left} of {limit} mock tests left this week{left === 0 ? `. More on ${nextWeek}` : ""}
-              </p>
-            )}
-          </div>
-          {!current && (
+            <h2 className="text-h3">{currentSet?.title ?? `${testTypeLabel(current.test_type)} mock test`}</h2>
             <p className="text-sm text-muted-foreground">
-              About 2 h 45 min in all. Take it in one sitting if you can, as on exam day. Starting Listening uses one of this week&apos;s mock tests.
+              Started {formatDate(new Date(current.started_at), timeZone)} · <MockElapsed since={current.started_at} />
             </p>
-          )}
+          </div>
+          <p className="text-sm text-muted-foreground">
+            Take the sections one after another, as on exam day: about 2 h 45 min in all. After each one, come back here (or use the banner at the top) for the next.
+          </p>
           <ol className="flex flex-col gap-3">
             {mockModules.map((m, i) => {
               const band = bandOf(m);
-              const now = current ? stage === m : i === 0;
-              const steps = stepsFor(m, { testType: testTypeLabel(shownType) ?? "", platinum: plan === "platinum" });
+              const now = stage === m;
+              const steps = currentSet
+                ? setStepsFor(m, currentSet, platinum)
+                : stepsFor(m, { testType: testTypeLabel(current.test_type) ?? "", platinum });
               return (
                 <li
                   key={m}
@@ -180,21 +189,17 @@ export default async function MockTestPage() {
                   {now && (
                     <div className="flex flex-col gap-2">
                       <div className="flex flex-wrap gap-2">
-                        {steps.map((s) =>
-                          current ? (
-                            <Link key={s.label} href={s.href} className={buttonVariants({ size: "sm" })}>
-                              {s.label}
-                            </Link>
-                          ) : (
-                            <StartMockStep key={s.label} testType={testType} label={s.label} href={s.href} disabled={left === 0} />
-                          ),
-                        )}
+                        {steps.map((step) => (
+                          <Link key={step.label} href={step.href} className={buttonVariants({ size: "sm" })}>
+                            {step.label}
+                          </Link>
+                        ))}
                       </div>
                       {steps
-                        .filter((s) => s.note)
-                        .map((s) => (
-                          <p key={s.label} className="text-sm text-muted-foreground">
-                            {s.note}
+                        .filter((step) => step.note)
+                        .map((step) => (
+                          <p key={step.label} className="text-sm text-muted-foreground">
+                            {step.note}
                           </p>
                         ))}
                       <p className="text-sm text-muted-foreground">When you finish, come back to this page: it picks up your result.</p>
@@ -204,32 +209,40 @@ export default async function MockTestPage() {
               );
             })}
           </ol>
-          {current && <AbandonMockTest id={current.id} />}
+          <AbandonMockTest id={current.id} restartable={!!current.set_id} />
+        </section>
+      ) : !anyOpen ? (
+        <section aria-label="Start" className="flex flex-col gap-4 rounded-3xl border border-foreground/5 bg-card/40 p-6 backdrop-blur-md sm:p-8" data-testid="mock-none">
+          <h2 className="text-h3">Full mock tests</h2>
+          <p className="text-sm text-muted-foreground">
+            All four sections back to back, as on exam day: about 2 h 45 min. You get a band for each section and an overall band.
+          </p>
+          {plan === "free" || sets.length > 0 ? (
+            <p className="text-sm">
+              Full mock tests are part of Gold and Platinum.{" "}
+              <Link href={routes.upgrade} className="text-accent-serif text-base underline underline-offset-4">
+                See plans
+              </Link>
+            </p>
+          ) : (
+            <p className="text-sm text-muted-foreground">New mock tests are on their way. Check back soon.</p>
+          )}
         </section>
       ) : (
-        <section aria-label="Start" className="flex flex-col gap-4 rounded-3xl border border-foreground/5 bg-card/40 p-6 backdrop-blur-md sm:p-8">
-          <h2 className="text-h3">{testTypeLabel(testType)} mock test</h2>
-          <p className="text-sm text-muted-foreground">
-            About 2 h 45 min in all. Take it in one sitting if you can, as on exam day. Each section is a new test you haven&apos;t done.
-          </p>
-          <p className="text-sm">
-            Full mock tests are part of Gold and Platinum.{" "}
-            <Link href={routes.upgrade} className="text-accent-serif text-base underline underline-offset-4">
-              See plans
-            </Link>
-          </p>
-        </section>
+        <p className="text-sm text-muted-foreground">
+          Pick a mock test to start. All four sections back to back, as on exam day: about 2 h 45 min. You can take each mock test once.
+        </p>
       )}
 
-      {latest && (
+      {past && past.length > 0 && (
         <section aria-label="Results" className="flex flex-col gap-3">
           <h2 className="text-h3">Your results</h2>
           <ul className="flex flex-col divide-y divide-foreground/5 rounded-2xl border border-foreground/5 bg-card/40 backdrop-blur-md">
-            {(past ?? []).map((t) => (
+            {past.map((t) => (
               <li key={t.id} className="flex flex-wrap items-center justify-between gap-3 p-4 text-sm" data-testid="mock-result">
                 <span className="flex flex-col">
                   <span className="font-medium">
-                    {testTypeLabel(t.test_type)} · {t.finished_at ? formatDate(new Date(t.finished_at), timeZone) : ""}
+                    {setTitle(t.set_id) ?? testTypeLabel(t.test_type)} · {t.finished_at ? formatDate(new Date(t.finished_at), timeZone) : ""}
                   </span>
                   <span className="text-muted-foreground">
                     Listening {Number(t.listening_band).toFixed(1)} · Reading {Number(t.reading_band).toFixed(1)} · Writing {Number(t.writing_band).toFixed(1)} ·

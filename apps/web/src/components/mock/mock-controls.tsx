@@ -3,7 +3,7 @@
 import { useEffect, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { Button } from "@prepora/ui/components/button";
-import { abandonMockTest, startMockTest } from "@/lib/mock-actions";
+import { abandonMockTest, startMockSet, startMockTest } from "@/lib/mock-actions";
 
 // M10-F3 client pieces: start a mock test (from its first section), give one up, and the clock since it started.
 
@@ -37,7 +37,38 @@ export function StartMockStep({ testType, label, href, disabled }: { testType: "
   );
 }
 
-export function AbandonMockTest({ id }: { id: string }) {
+/** An admin-built mock test's start button: starts it, and the page shows its sections. */
+export function StartMockSet({ setId, title }: { setId: string; title: string }) {
+  const router = useRouter();
+  const [pending, start] = useTransition();
+  const [message, setMessage] = useState<string | null>(null);
+  return (
+    <div className="flex flex-col gap-2">
+      <Button
+        size="sm"
+        className="self-start"
+        disabled={pending}
+        aria-label={`Start ${title}`}
+        onClick={() =>
+          start(async () => {
+            const r = await startMockSet(setId);
+            setMessage(r.ok ? null : r.message);
+            if (r.ok) router.refresh();
+          })
+        }
+      >
+        {pending ? "Starting…" : "Start"}
+      </Button>
+      {message && (
+        <p role="alert" className="text-sm text-destructive">
+          {message}
+        </p>
+      )}
+    </div>
+  );
+}
+
+export function AbandonMockTest({ id, restartable = false }: { id: string; restartable?: boolean }) {
   const router = useRouter();
   const [pending, start] = useTransition();
   const [confirming, setConfirming] = useState(false);
@@ -50,7 +81,7 @@ export function AbandonMockTest({ id }: { id: string }) {
   }
   return (
     <div className="flex flex-wrap items-center gap-2 text-sm">
-      <span>Give up? It still counts as one of this week&apos;s mock tests.</span>
+      <span>{restartable ? "Give up? You can start this mock test again later." : "Give up? It still counts as one of this week’s mock tests."}</span>
       <Button
         variant="destructive"
         size="sm"

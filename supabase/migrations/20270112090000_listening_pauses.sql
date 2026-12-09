@@ -7,7 +7,8 @@
 --   pauses: [{ "at_sec": 12.4, "seconds": 30, "kind": "preview", "from_q": 1, "to_q": 5 }, …]
 --
 -- Uploaded recordings carry their own pauses, so their list is empty (as is a section without
--- audio). get_listening_test returns it to the player.
+-- audio). get_listening_test returns it to the player; admin_get_listening_test to the builder,
+-- which shows where the recording stops.
 
 alter table public.listening_sections
   add column pauses jsonb not null default '[]'::jsonb
@@ -98,3 +99,52 @@ comment on function public.get_listening_test(uuid) is
 
 revoke all on function public.get_listening_test(uuid) from public, anon;
 grant execute on function public.get_listening_test(uuid) to authenticated, service_role;
+
+-- The builder: the same as 20261203120000 plus pauses.
+create or replace function public.admin_get_listening_test(p_test_id uuid)
+returns jsonb
+language plpgsql
+stable
+security definer
+set search_path = ''
+as $$
+declare
+  v_test public.listening_tests%rowtype;
+begin
+  if not public.is_staff() then
+    raise exception 'staff only' using errcode = '42501';
+  end if;
+  select * into v_test from public.listening_tests where id = p_test_id;
+  if not found then
+    raise exception 'test not found' using errcode = 'P0002';
+  end if;
+
+  return jsonb_build_object(
+    'test', jsonb_build_object(
+      'id', v_test.id, 'title', v_test.title, 'source', v_test.source, 'status', v_test.status,
+      'min_plan', v_test.min_plan, 'published_at', v_test.published_at,
+      'created_at', v_test.created_at, 'updated_at', v_test.updated_at),
+    'sections', coalesce((
+      select jsonb_agg(jsonb_build_object('id', s.id, 'order_no', s.order_no, 'title', s.title,
+                                          'audio_url', s.audio_url, 'duration_sec', s.duration_sec,
+                                          'transcript', s.transcript, 'updated_at', s.updated_at,
+                                          'audio_source', s.audio_source, 'audio_hash', s.audio_hash,
+                                          'audio_chars', s.audio_chars, 'audio_generated_at', s.audio_generated_at,
+                                          'tts_voices', s.tts_voices, 'pauses', s.pauses)
+                       order by s.order_no)
+      from public.listening_sections s where s.test_id = p_test_id
+    ), '[]'::jsonb),
+    'questions', coalesce((
+      select jsonb_agg(jsonb_build_object(
+               'id', q.id, 'section_id', q.section_id, 'q_no', q.q_no, 'q_type', q.q_type,
+               'prompt', q.prompt, 'options', q.options, 'answer', q.answer, 'explanation', q.explanation)
+             order by q.q_no)
+      from public.listening_questions q where q.test_id = p_test_id
+    ), '[]'::jsonb),
+    'tts_chars_used', coalesce((select sum(j.chars) from public.listening_audio_jobs j where j.test_id = p_test_id), 0)
+  );
+end;
+$$;
+
+revoke all on function public.admin_get_listening_test(uuid) from public, anon;
+grant execute on function public.admin_get_listening_test(uuid) to authenticated, service_role;

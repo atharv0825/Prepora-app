@@ -110,6 +110,7 @@ test.describe("Listening audio generation and question import", () => {
     expect(pauses![0]).toMatchObject({ kind: "preview", seconds: 30, from_q: 1, to_q: 10 });
     expect(pauses![0]!.at_sec).toBeGreaterThan(1);
     expect(pauses![0]!.at_sec).toBeLessThan(s.duration_sec!);
+    expect(s.pauses).toEqual(pauses); // the builder shows the same stops
 
     // Play it back: an MP3 at the saved URL.
     const audio = await fetch(s.audio_url!);

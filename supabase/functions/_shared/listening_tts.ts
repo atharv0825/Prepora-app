@@ -65,7 +65,7 @@ export const ANNOUNCER_BREAK_MS = 800;
 /** The speaker key of the announcer lines (its voice is in AudioPlan.voices under this key). */
 export const ANNOUNCER_KEY = "announcer";
 /** A line on its own in the transcript: the halfway reading pause goes here. */
-const PAUSE_LINE = /^\s*\[\s*pause\s*\]\s*$/i;
+export const PAUSE_LINE = /^\s*\[\s*pause\s*\]\s*$/i;
 /** Section n holds questions (n − 1) × 10 + 1 … n × 10 (the builder fixes this). */
 export const sectionQuestions = (section: number) => ({ from: (section - 1) * 10 + 1, to: section * 10 });
 export const CONVERSATION_SECTIONS: readonly number[] = [1, 3];

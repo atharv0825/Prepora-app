@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { type Ref, useCallback, useEffect, useImperativeHandle, useMemo, useRef, useState } from "react";
 import { Loader2, Pause, Play, RotateCcw, Rewind, FastForward, SkipForward, Volume2 } from "lucide-react";
 import { cn } from "cn";
 import { Button } from "@prepora/ui/components/button";
@@ -24,6 +24,9 @@ import {
 
 export type PlayerProgress = { section: number; statuses: Record<number, SectionStatus> };
 
+/** Practice mode: the part cards of the answer sheet choose the part (no part buttons in the player). */
+export type PlayerControls = { playPart: (n: number) => void };
+
 /**
  * M5-F1: the Listening audio player (rules in lib/listening/player.ts).
  *
@@ -38,10 +41,12 @@ export function AudioPlayer({
   sections,
   mode,
   onProgress,
+  controls,
 }: {
   sections: readonly ListeningSection[];
   mode: ListeningMode;
   onProgress?: (progress: PlayerProgress) => void;
+  controls?: Ref<PlayerControls>;
 }) {
   const rules = playbackRules(mode);
   const audio = useRef<HTMLAudioElement>(null);
@@ -166,6 +171,20 @@ export function AudioPlayer({
       void preload(nextSection(n, ordered.length));
     },
     [ordered, pausesOf, preload, setHolding, setStatus, urlFor],
+  );
+
+  useImperativeHandle(
+    controls,
+    () => ({
+      playPart: (n: number) => {
+        if (!rules.canChooseSection) return;
+        // The part already loaded and started: leave it be.
+        const status = statusesRef.current[n];
+        if (n === sectionRef.current && (status === "playing" || status === "paused")) return;
+        start(n);
+      },
+    }),
+    [rules.canChooseSection, start],
   );
 
   // Exam: the gap between sections, then the next one starts by itself.
@@ -420,21 +439,6 @@ export function AudioPlayer({
       </div>
 
       <div className="flex flex-wrap items-center gap-2">
-        {rules.canChooseSection && (
-          <div role="group" aria-label="Parts" className="flex gap-1">
-            {ordered.map((s) => (
-              <Button
-                key={s.id}
-                size="sm"
-                variant={s.order_no === section ? "default" : "outline"}
-                aria-pressed={s.order_no === section}
-                onClick={() => start(s.order_no)}
-              >
-                Part {s.order_no}
-              </Button>
-            ))}
-          </div>
-        )}
         {rules.canSeek && (
           <>
             <Button size="icon-sm" variant="ghost" aria-label={`Back ${SKIP_SEC} seconds`} onClick={() => seek(time - SKIP_SEC)}>

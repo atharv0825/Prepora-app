@@ -613,6 +613,96 @@ export type Database = {
         }
         Relationships: []
       }
+      mock_test_sets: {
+        Row: {
+          created_at: string
+          created_by: string | null
+          id: string
+          listening_test_id: string | null
+          min_plan: Database["public"]["Enums"]["plan_tier"]
+          published_at: string | null
+          reading_test_id: string | null
+          sort_order: number
+          speaking_card_id: string | null
+          status: Database["public"]["Enums"]["content_status"]
+          test_type: Database["public"]["Enums"]["ielts_test_type"]
+          title: string
+          updated_at: string
+          writing_t1_task_id: string | null
+          writing_t2_task_id: string | null
+        }
+        Insert: {
+          created_at?: string
+          created_by?: string | null
+          id?: string
+          listening_test_id?: string | null
+          min_plan?: Database["public"]["Enums"]["plan_tier"]
+          published_at?: string | null
+          reading_test_id?: string | null
+          sort_order?: number
+          speaking_card_id?: string | null
+          status?: Database["public"]["Enums"]["content_status"]
+          test_type?: Database["public"]["Enums"]["ielts_test_type"]
+          title: string
+          updated_at?: string
+          writing_t1_task_id?: string | null
+          writing_t2_task_id?: string | null
+        }
+        Update: {
+          created_at?: string
+          created_by?: string | null
+          id?: string
+          listening_test_id?: string | null
+          min_plan?: Database["public"]["Enums"]["plan_tier"]
+          published_at?: string | null
+          reading_test_id?: string | null
+          sort_order?: number
+          speaking_card_id?: string | null
+          status?: Database["public"]["Enums"]["content_status"]
+          test_type?: Database["public"]["Enums"]["ielts_test_type"]
+          title?: string
+          updated_at?: string
+          writing_t1_task_id?: string | null
+          writing_t2_task_id?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "mock_test_sets_listening_test_id_fkey"
+            columns: ["listening_test_id"]
+            isOneToOne: false
+            referencedRelation: "listening_tests"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "mock_test_sets_reading_test_id_fkey"
+            columns: ["reading_test_id"]
+            isOneToOne: false
+            referencedRelation: "reading_tests"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "mock_test_sets_speaking_card_id_fkey"
+            columns: ["speaking_card_id"]
+            isOneToOne: false
+            referencedRelation: "speaking_topics"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "mock_test_sets_writing_t1_task_id_fkey"
+            columns: ["writing_t1_task_id"]
+            isOneToOne: false
+            referencedRelation: "writing_tasks"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "mock_test_sets_writing_t2_task_id_fkey"
+            columns: ["writing_t2_task_id"]
+            isOneToOne: false
+            referencedRelation: "writing_tasks"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       mock_tests: {
         Row: {
           finished_at: string | null
@@ -622,6 +712,7 @@ export type Database = {
           overall_band: number | null
           reading_attempt_id: string | null
           reading_band: number | null
+          set_id: string | null
           speaking_band: number | null
           speaking_part_session_ids: string[] | null
           speaking_session_id: string | null
@@ -642,6 +733,7 @@ export type Database = {
           overall_band?: number | null
           reading_attempt_id?: string | null
           reading_band?: number | null
+          set_id?: string | null
           speaking_band?: number | null
           speaking_part_session_ids?: string[] | null
           speaking_session_id?: string | null
@@ -662,6 +754,7 @@ export type Database = {
           overall_band?: number | null
           reading_attempt_id?: string | null
           reading_band?: number | null
+          set_id?: string | null
           speaking_band?: number | null
           speaking_part_session_ids?: string[] | null
           speaking_session_id?: string | null
@@ -687,6 +780,13 @@ export type Database = {
             columns: ["reading_attempt_id"]
             isOneToOne: false
             referencedRelation: "test_attempts"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "mock_tests_set_id_fkey"
+            columns: ["set_id"]
+            isOneToOne: false
+            referencedRelation: "mock_test_sets"
             referencedColumns: ["id"]
           },
           {
@@ -2327,6 +2427,7 @@ export type Database = {
       get_my_daily_tests: { Args: never; Returns: Json }
       get_my_dashboard: { Args: never; Returns: Json }
       get_my_live_voice: { Args: never; Returns: Json }
+      get_my_mock_sets: { Args: never; Returns: Json }
       get_my_mock_week: { Args: never; Returns: Json }
       get_my_referral: { Args: never; Returns: Json }
       get_my_streak: { Args: { p_days?: number }; Returns: Json }
@@ -2501,6 +2602,7 @@ export type Database = {
         Args: { p_action_key: string; p_ref_id?: string; p_user_id: string }
         Returns: Json
       }
+      start_mock_set: { Args: { p_set_id: string }; Returns: Json }
       start_mock_test: {
         Args: { p_test_type: Database["public"]["Enums"]["ielts_test_type"] }
         Returns: Json

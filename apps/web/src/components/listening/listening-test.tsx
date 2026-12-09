@@ -21,7 +21,7 @@ import { type Answers, draftKey, type ListeningResultsData, parseDraft, setAnswe
 import { formatTime } from "@/lib/listening/player";
 import { ModeOption } from "@/components/practice/mode-option";
 import { AnswerSheet } from "./answer-sheet";
-import { AudioPlayer, type PlayerProgress } from "./audio-player";
+import { AudioPlayer, type PlayerControls, type PlayerProgress } from "./audio-player";
 import { ListeningResults } from "./listening-results";
 import { useLeaveGuard } from "@/components/leave-guard";
 
@@ -54,6 +54,7 @@ export function ListeningTest({ payload, grade }: { payload: ListeningTestPayloa
   const [pending, startTransition] = useTransition();
   const startedAt = useRef(0);
   const lastPlayed = useRef(0);
+  const playerControls = useRef<PlayerControls>(null);
 
   function answer(qNo: number, value: string | string[]) {
     setAnswers((prev) => {
@@ -175,11 +176,12 @@ export function ListeningTest({ payload, grade }: { payload: ListeningTestPayloa
         onAnswer={answer}
         part={part}
         onPartChange={setPart}
+        onPartTab={(p) => playerControls.current?.playPart(p)}
         player={
           // Phones: pinned under the header. Desktop: top of the left column. No background of
           // its own: the player card is solid, so no square box shows around it.
           <div className="sticky top-16 z-30 -mx-1 px-1 pt-2 pb-1 lg:static lg:m-0 lg:p-0">
-            <AudioPlayer sections={payload.sections} mode={mode} onProgress={onProgress} />
+            <AudioPlayer sections={payload.sections} mode={mode} onProgress={onProgress} controls={playerControls} />
             {checkLeft !== null && (
               <p className="mt-2 rounded-2xl bg-secondary px-4 py-2 text-sm" role="status" data-testid="check-time">
                 The recording has finished. Check your answers: they&apos;re sent in {formatTime(checkLeft)}.

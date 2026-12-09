@@ -23,6 +23,7 @@ export function AnswerSheet({
   onAnswer,
   part,
   onPartChange,
+  onPartTab,
   player,
 }: {
   questions: readonly PublicListeningQuestion[];
@@ -30,6 +31,8 @@ export function AnswerSheet({
   onAnswer: (qNo: number, value: string | string[]) => void;
   part: number;
   onPartChange: (part: number) => void;
+  /** A part card was clicked (not a question number): practice mode plays that part. */
+  onPartTab?: (part: number) => void;
   /** The audio player, shown above the parts. */
   player?: ReactNode;
 }) {
@@ -62,7 +65,10 @@ export function AnswerSheet({
                 role="tab"
                 type="button"
                 aria-selected={p === part}
-                onClick={() => onPartChange(p)}
+                onClick={() => {
+                onPartChange(p);
+                onPartTab?.(p);
+              }}
                 className={cn(
                   "flex flex-col items-start rounded-2xl border px-4 py-2.5 text-left transition-colors",
                   p === part ? "border-primary bg-primary/10" : "border-foreground/10 hover:border-primary/60",

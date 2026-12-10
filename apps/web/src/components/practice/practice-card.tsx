@@ -146,8 +146,10 @@ export function PracticeCard({
         </span>
         <span
           aria-hidden
+          // pointer-events-none: on hover the nudge (a transform) lifts it above the card's link,
+          // which would swallow the click. Clicks go through to the link underneath.
           className={cn(
-            "grid size-8 shrink-0 place-items-center rounded-full transition-transform group-hover:translate-x-0.5",
+            "pointer-events-none grid size-8 shrink-0 place-items-center rounded-full transition-transform group-hover:translate-x-0.5",
             onGreen ? "bg-brand-ink text-white" : "bg-brand-ink text-white dark:bg-white/15",
           )}
         >

@@ -28,7 +28,9 @@ export async function GET(request: NextRequest, { params }: RouteContext<"/app/p
 
   const cookie = `prepora_pick_${kind.data}`;
   const last = request.cookies.get(cookie)?.value;
-  const pick = await fetchPick(supabase, kind.data, last ? [last] : []);
+  // Skip last time's pick, unless it's the only one left (then it opens again rather than
+  // sending the student back to the list as if nothing happened).
+  const pick = (last ? await fetchPick(supabase, kind.data, [last]) : null) ?? (await fetchPick(supabase, kind.data, []));
   if (!pick) return NextResponse.redirect(new URL(fallback[kind.data], request.url));
 
   const response = NextResponse.redirect(new URL(studyItemHref(pick.kind, pick.item_id, pick.extra), request.url));

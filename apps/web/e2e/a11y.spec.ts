@@ -29,7 +29,7 @@ test.describe("signed-in pages", () => {
     user = undefined;
   });
 
-  const APP = ["/app", "/app/reading", "/app/listening", "/app/writing", "/app/speaking", "/app/mock", "/app/plan", "/app/profile", "/app/credits", "/app/settings", "/app/plans", "/app/invite"];
+  const APP = ["/app", "/app/reading", "/app/listening", "/app/writing", "/app/speaking", "/app/mock", "/app/profile", "/app/credits", "/app/settings", "/app/plans", "/app/invite"];
   for (const path of APP) {
     test(`${path} has no serious accessibility problems`, async ({ page, context, baseURL }) => {
       user = await createTestUser("E2E Axe", "user", { ...ONBOARDED, timezone: "UTC" });

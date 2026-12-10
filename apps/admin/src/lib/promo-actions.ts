@@ -19,11 +19,9 @@ function failure(context: string, error: { code?: string; message: string }): Pr
   return { ok: false, message: "Couldn't save. Please try again." };
 }
 
-const list = (v: FormDataEntryValue | null) => {
-  const items = String(v ?? "")
-    .split(/[\s,]+/)
-    .map((s) => s.trim().toUpperCase())
-    .filter(Boolean);
+// The Countries dropdown sends one value per ticked country; none ticked = everywhere.
+const codes = (v: FormDataEntryValue[]) => {
+  const items = [...new Set(v.map((s) => String(s).trim().toUpperCase()).filter(Boolean))];
   return items.length ? items : null;
 };
 const num = (v: FormDataEntryValue | null) => (v === null || String(v).trim() === "" ? null : Number(v));
@@ -47,7 +45,7 @@ export async function promoFromForm(form: FormData) {
     currency: kind === "fixed" ? String(form.get("currency") ?? "").toUpperCase() || null : null,
     product_kinds: kinds.length ? kinds : null,
     plan_ids: plans.length ? plans : null,
-    countries: list(form.get("countries")),
+    countries: codes(form.getAll("countries")),
     starts_at: date(form.get("starts_at")),
     ends_at: date(form.get("ends_at")),
     max_uses: num(form.get("max_uses")),

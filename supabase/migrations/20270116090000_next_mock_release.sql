@@ -3,20 +3,26 @@
 -- queued Sunday (publish_on, 20270114090000) at 06:00 India time, and how many come out then.
 create function public.next_mock_set_release()
 returns jsonb
-language sql
+language plpgsql
 stable
 security definer
 set search_path = ''
 as $$
-  select jsonb_build_object(
-    'publish_on', s.publish_on,
-    'at', (s.publish_on + time '06:00') at time zone 'Asia/Kolkata',
-    'count', count(*)::integer)
-  from public.mock_test_sets s
-  where s.status = 'draft' and s.publish_on is not null
-  group by s.publish_on
-  order by s.publish_on
-  limit 1;
+begin
+  if auth.uid() is null then
+    raise exception 'sign in to see the next mock test' using errcode = '42501';
+  end if;
+  return (
+    select jsonb_build_object(
+      'publish_on', s.publish_on,
+      'at', (s.publish_on + time '06:00') at time zone 'Asia/Kolkata',
+      'count', count(*)::integer)
+    from public.mock_test_sets s
+    where s.status = 'draft' and s.publish_on is not null
+    group by s.publish_on
+    order by s.publish_on
+    limit 1);
+end;
 $$;
 
 comment on function public.next_mock_set_release() is

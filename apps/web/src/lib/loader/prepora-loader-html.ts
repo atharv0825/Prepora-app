@@ -33,6 +33,8 @@ export const preporaLoaderHtml = String.raw`<!DOCTYPE html>
 <style>
   /* Light (white) by default; data-theme="dark" for the monochrome dark version. */
   :root { --bg: #FFFFFF; --fg: #0A0A0A; --muted: #525252; --accent: #12A66A; color-scheme: light; }
+  /* In the app (data-transparent on the iframe): no background of its own, the page shows through. */
+  :root.transparent, :root.transparent body { background: transparent; }
   :root[data-theme="dark"] { --bg: #0A0A0A; --fg: #FFFFFF; --muted: #A3A3A3; color-scheme: dark; }
   :root[data-theme="light"] { --bg: #FFFFFF; --fg: #0A0A0A; --muted: #525252; color-scheme: light; }
 
@@ -417,6 +419,25 @@ export const preporaLoaderHtml = String.raw`<!DOCTYPE html>
     setTheme: function (theme) { if (theme) document.documentElement.setAttribute("data-theme", theme); else document.documentElement.removeAttribute("data-theme"); },
     setReducedMotion: function (v) { reducedForced = v === null || v === undefined ? null : !!v; }
   };
+
+  // Embedded (an iframe in the app): the iframe's data-theme="app" follows the app's light or
+  // dark mode (the html "dark" class, or the stored choice before the app has set it), and
+  // data-transparent drops the background so the page shows through.
+  try {
+    var host = window.frameElement;
+    if (host) {
+      if (host.hasAttribute("data-transparent")) document.documentElement.classList.add("transparent");
+      var want = host.getAttribute("data-theme");
+      if (want === "app") {
+        var stored = null;
+        try { stored = localStorage.getItem("prepora:theme"); } catch (e) {}
+        var dark = parent.document.documentElement.classList.contains("dark") || stored === "dark" ||
+          (stored === "system" && !!(window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches));
+        want = dark ? "dark" : "light";
+      }
+      if (want === "dark" || want === "light") window.PreporaLoader.setTheme(want);
+    }
+  } catch (e) {}
 
   // Start once the fonts are in, so the strips are measured on the real glyphs.
   var ready = document.fonts && document.fonts.ready ? document.fonts.ready : Promise.resolve();

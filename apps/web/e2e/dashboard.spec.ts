@@ -29,9 +29,10 @@ test.describe("home dashboard", () => {
     await page.goto("/app");
     await page.getByRole("banner").getByRole("button", { name: "Open menu" }).click();
     const menu = page.getByRole("dialog", { name: "Menu" });
-    for (const name of ["Plan", "Dashboard", "Reading", "Listening", "Writing", "Speaking", "Mock test"]) {
+    for (const name of ["Dashboard", "Reading", "Listening", "Writing", "Speaking", "Mock test"]) {
       await expect(menu.getByRole("link", { name, exact: true })).toBeVisible();
     }
+    await expect(menu.getByRole("link", { name: "Plan", exact: true })).toHaveCount(0); // no study plan any more
     await expect(menu.getByRole("link", { name: "Dashboard", exact: true })).toHaveAttribute("aria-current", "page");
     await menu.getByRole("link", { name: "Reading", exact: true }).click();
     await expect(page).toHaveURL(/\/app\/reading$/);

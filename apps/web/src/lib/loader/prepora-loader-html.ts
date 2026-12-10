@@ -4,7 +4,9 @@
 // Font: Hanken Grotesk, the project font (800 for the wordmark, 500 for the caption). The React Native twin is apps/mobile/src/components/PreporaLoader.tsx; both share
 // the same timeline (see CONFIG below).
 //
-//   1. 0–0.9 s   the letters, cut into horizontal strips, slide from a scrambled state into place
+//   1. 0–0.9 s   each letter is cut into horizontal strips: fixed windows over the letter's cap box
+//                that never move. Inside each, the glyph is shifted up or down (clipped by the window),
+//                then slides back into place. The word stays one clean block the whole time.
 //   2. 0.9–2.3 s the "O" becomes a 2px outline pill that stretches (pushing "RA" right), fills
 //                green left → right, then shrinks back into the "O"
 //   3. from 1 s  a caption reveals word by word (transparent → muted → full), rotating each loop
@@ -50,8 +52,8 @@ export const preporaLoaderHtml = String.raw`<!DOCTYPE html>
   .pl-letter { position: relative; display: block; will-change: transform; }
   /* The whole glyph: shown when the letter is at rest (no seams), hidden while the strips move. */
   .pl-spacer { display: block; visibility: hidden; }
-  .pl-strip { position: absolute; left: 0; right: 0; overflow: hidden; will-change: transform, opacity; }
-  .pl-strip > span { position: absolute; left: 0; display: block; }
+  .pl-strip { position: absolute; left: 0; right: 0; overflow: hidden; will-change: opacity; }
+  .pl-strip > span { position: absolute; left: 0; display: block; will-change: transform; }
   /* The "O" as a pill: a crisp 2px outline, the green fill inside. Sized to the cap height. */
   .pl-pill {
     position: absolute; left: 0; box-sizing: border-box; opacity: 0;
@@ -119,9 +121,9 @@ export const preporaLoaderHtml = String.raw`<!DOCTYPE html>
     loopMs: 3000,
     staggerMs: 40,            // per letter
     ease: [0.65, 0, 0.35, 1], // cubic-bezier
-    scrambleMin: 0.4,         // strip offset, as a share of the letter height
+    scrambleMin: 0,           // the glyph's offset inside a strip, as a share of the cap height
     scrambleMax: 1.0,
-    swapChance: 0.25,         // chance a strip starts over a neighbouring letter
+    swapChance: 0.25,         // chance a strip shows a neighbouring letter's glyph while scrambled
     // Timeline, ms into each loop.
     assembleEnd: 900,
     pillInStart: 900, pillInEnd: 1100,
@@ -198,8 +200,8 @@ export const preporaLoaderHtml = String.raw`<!DOCTYPE html>
     return { el: el, spacer: spacer, strips: strips, pill: pill, fill: fill, w: 0, h: 0, x: 0 };
   });
 
-  // ── Scrambled states: per strip, a vertical offset (± 40–100 % of the letter height) and
-  // sometimes a sideways one onto a neighbouring letter. ─────────────────────────────────────
+  // ── Scrambled states: per strip, a vertical offset of the glyph inside its window (± 0–100 %
+  // of the cap height) and sometimes a neighbouring letter's glyph in place of its own. ─────────
   function scramble() {
     return letters.map(function (_, i) {
       var out = [];
@@ -208,7 +210,7 @@ export const preporaLoaderHtml = String.raw`<!DOCTYPE html>
         var dx = 0;
         if (Math.random() < CONFIG.swapChance) {
           var j = i === 0 ? 1 : i === letters.length - 1 ? i - 1 : (Math.random() < 0.5 ? i - 1 : i + 1);
-          dx = j - i; // in letters; turned into px with the measured positions
+          dx = j - i; // which neighbour's glyph shows (the strip itself never moves sideways)
         }
         out.push({ dx: dx, dy: dy });
       }
@@ -218,19 +220,21 @@ export const preporaLoaderHtml = String.raw`<!DOCTYPE html>
 
   // The pill sits exactly over the "O": its ink box, measured from the font itself.
   var ruler = document.createElement("canvas").getContext("2d");
+  // The "O"'s ink box is also the letters' cap box: the strips are cut from it.
+  var cap = { top: 0, h: 0 };
   function fitPill() {
     var o = letters[CONFIG.pillLetter];
     var cs = getComputedStyle(o.spacer);
+    var line = o.spacer.offsetHeight || parseFloat(cs.fontSize);
+    cap = { top: line * 0.17, h: line * 0.72 }; // fallback when the font can't be measured
     if (!ruler) return;
     ruler.font = cs.fontWeight + " " + cs.fontSize + " " + cs.fontFamily;
     var m = ruler.measureText("O");
-    if (!m.fontBoundingBoxAscent) return; // old browsers: keep the CSS fallback
-    var size = parseFloat(cs.fontSize);
-    var line = o.spacer.offsetHeight || size;
+    if (!m.fontBoundingBoxAscent) return;
     var baseline = (line - (m.fontBoundingBoxAscent + m.fontBoundingBoxDescent)) / 2 + m.fontBoundingBoxAscent;
-    var top = baseline - m.actualBoundingBoxAscent;
-    o.pill.style.top = top.toFixed(2) + "px";
-    o.pill.style.height = (m.actualBoundingBoxAscent + m.actualBoundingBoxDescent).toFixed(2) + "px";
+    cap = { top: baseline - m.actualBoundingBoxAscent, h: m.actualBoundingBoxAscent + m.actualBoundingBoxDescent };
+    o.pill.style.top = cap.top.toFixed(2) + "px";
+    o.pill.style.height = cap.h.toFixed(2) + "px";
   }
 
   function measure() {
@@ -239,10 +243,13 @@ export const preporaLoaderHtml = String.raw`<!DOCTYPE html>
       l.w = l.spacer.offsetWidth;
       l.h = l.spacer.offsetHeight;
       l.x = l.el.offsetLeft;
-      // Whole-pixel strips that overlap by 1px, so no hairline shows between them.
+      // Fixed windows over the cap box (1px spare above and below for the round letters), in
+      // whole pixels that overlap by 1px so no hairline shows between them.
+      var boxTop = Math.floor(cap.top) - 1;
+      var boxBottom = Math.ceil(cap.top + cap.h) + 1;
       l.strips.forEach(function (s, k) {
-        var top = Math.round(k * l.h / N);
-        var bottom = Math.round((k + 1) * l.h / N);
+        var top = Math.round(boxTop + k * (boxBottom - boxTop) / N);
+        var bottom = Math.round(boxTop + (k + 1) * (boxBottom - boxTop) / N);
         s.style.top = top + "px";
         s.style.height = (bottom - top + (k < N - 1 ? 1 : 0)) + "px";
         s.firstChild.style.top = (-top) + "px";
@@ -273,9 +280,12 @@ export const preporaLoaderHtml = String.raw`<!DOCTYPE html>
   setCaption(CONFIG.captions[0]);
 
   // ── One frame ────────────────────────────────────────────────────────────────────────────
-  function offsetPx(l, i, o) {
-    var dxPx = o.dx ? (letters[i + o.dx].x - l.x) : 0;
-    return { x: dxPx, y: o.dy * l.h };
+  // Moves only the glyph inside its window; the window (the strip) stays put.
+  function setGlyph(l, i, k, y, swap) {
+    var g = l.strips[k].firstChild;
+    var ch = swap ? CONFIG.word.charAt(i + swap) : CONFIG.word.charAt(i);
+    if (g.textContent !== ch) g.textContent = ch;
+    g.style.transform = "translate3d(0," + y.toFixed(2) + "px,0)";
   }
 
   function renderLoop() {
@@ -298,11 +308,11 @@ export const preporaLoaderHtml = String.raw`<!DOCTYPE html>
       l.spacer.style.visibility = rest ? "visible" : "hidden";
       l.spacer.style.opacity = glyphOpacity;
       for (k = 0; k < N; k++) {
-        var a = offsetPx(l, i, from[i][k]);
-        var b = offsetPx(l, i, to[i][k]);
-        var x = a.x * (1 - assemble) + b.x * out;
-        var y = a.y * (1 - assemble) + b.y * out;
-        l.strips[k].style.transform = "translate3d(" + x.toFixed(2) + "px," + y.toFixed(2) + "px,0)";
+        var a = from[i][k], b = to[i][k];
+        var y = (a.dy * (1 - assemble) + b.dy * out) * cap.h;
+        // A swapped strip shows the neighbour's glyph while it is mostly scrambled.
+        var swap = out > 0 ? (out > 0.5 ? b.dx : 0) : (assemble < 0.5 ? a.dx : 0);
+        setGlyph(l, i, k, y, swap);
         l.strips[k].style.opacity = rest ? 0 : glyphOpacity;
       }
       l.el.style.transform = i > C.pillLetter ? "translate3d(" + extra.toFixed(2) + "px,0,0)" : "";
@@ -328,7 +338,7 @@ export const preporaLoaderHtml = String.raw`<!DOCTYPE html>
       l.el.style.transform = "";
       l.spacer.style.visibility = "visible";
       l.spacer.style.opacity = 1;
-      l.strips.forEach(function (s) { s.style.transform = ""; s.style.opacity = 0; });
+      l.strips.forEach(function (s) { s.style.opacity = 0; });
       if (l.pill) l.pill.style.opacity = 0;
     });
     var share = progress === null ? ((now % 3000) / 3000) : progress;
@@ -345,7 +355,7 @@ export const preporaLoaderHtml = String.raw`<!DOCTYPE html>
       l.spacer.style.visibility = "hidden";
       l.strips.forEach(function (s, k) {
         var dir = k % 2 === 0 ? -1 : 1;
-        s.style.transform = "translate3d(0," + (dir * slice * 0.6 * l.h).toFixed(2) + "px,0)";
+        setGlyph(l, letters.indexOf(l), k, dir * slice * 0.6 * cap.h, 0);
         s.style.opacity = (1 - slice).toFixed(3);
       });
       if (l.pill) l.pill.style.opacity = Math.min(parseFloat(l.pill.style.opacity || "0"), 1 - slice);

@@ -2,7 +2,8 @@
 // twin is apps/web/src/lib/loader/prepora-loader-html.ts (served at /loading); both run the same
 // timeline, set in CONFIG below.
 //
-//   1. 0–0.9 s   each letter is cut into horizontal strips that slide from a scrambled state into place
+//   1. 0–0.9 s   each letter is cut into horizontal strips: fixed windows over its cap box that never
+//                move. Inside each, the glyph is shifted up or down (clipped), then slides back into place.
 //   2. 0.9–2.3 s the "O" becomes a 2px outline pill that stretches (pushing "RA" right), fills
 //                green left → right, then shrinks back into the "O"
 //   3. from 1 s  a caption reveals word by word (transparent → muted → full), rotating each loop
@@ -45,9 +46,8 @@ export const CONFIG = {
   loopMs: 3000,
   staggerMs: 40, // per letter
   ease: [0.65, 0, 0.35, 1] as const, // cubic-bezier
-  scrambleMin: 0.4, // strip offset, as a share of the letter height
+  scrambleMin: 0, // the glyph's offset inside a strip (± 0–100 %), as a share of the cap height
   scrambleMax: 1.0,
-  swapChance: 0.25, // chance a strip starts over a neighbouring letter
   // Timeline, ms into each loop.
   assembleEnd: 900,
   pillInStart: 900,
@@ -116,13 +116,10 @@ function hash(loop: number, i: number, k: number, salt: number) {
   const s = Math.sin(loop * 127.1 + i * 311.7 + k * 74.7 + salt * 19.19) * 43758.5453;
   return s - Math.floor(s);
 }
-/** A strip's scrambled offset in loop `loop`: dy in letter heights, dx in letters (−1, 0, 1). */
-function scrambled(loop: number, i: number, k: number, count: number) {
+/** A strip's scrambled offset in loop `loop`: how far its glyph sits from place, in cap heights. */
+function scrambled(loop: number, i: number, k: number) {
   "worklet";
-  const dy = (CONFIG.scrambleMin + hash(loop, i, k, 1) * (CONFIG.scrambleMax - CONFIG.scrambleMin)) * (hash(loop, i, k, 2) < 0.5 ? -1 : 1);
-  let dx = 0;
-  if (hash(loop, i, k, 3) < CONFIG.swapChance) dx = i === 0 ? 1 : i === count - 1 ? -1 : hash(loop, i, k, 4) < 0.5 ? -1 : 1;
-  return { dx, dy };
+  return (CONFIG.scrambleMin + hash(loop, i, k, 1) * (CONFIG.scrambleMax - CONFIG.scrambleMin)) * (hash(loop, i, k, 2) < 0.5 ? -1 : 1);
 }
 
 export function PreporaLoader({
@@ -273,6 +270,8 @@ function Letter(props: {
   );
 }
 
+// A fixed window over one slice of the letter's cap box. It never moves: only the glyph inside it
+// shifts up or down, clipped by the window, so the word stays one clean block.
 function Strip({
   i,
   k,
@@ -295,33 +294,36 @@ function Strip({
   textStyle: object;
 }) {
   const m = metrics[i];
-  const h = m.h / strips;
   const count = metrics.length;
-  const xs = metrics.map((x) => x.x);
+  const capTop = Math.floor(m.h * CONFIG.pillTop) - 1;
+  const capBottom = Math.ceil(m.h * (CONFIG.pillTop + CONFIG.pillHeight)) + 1;
+  const top = Math.round(capTop + (k * (capBottom - capTop)) / strips);
+  const bottom = Math.round(capTop + ((k + 1) * (capBottom - capTop)) / strips);
+  const capH = m.h * CONFIG.pillHeight;
 
-  const style = useAnimatedStyle(() => {
+  const windowStyle = useAnimatedStyle(() => {
+    if (exitT.value >= 0) return { opacity: 1 - ease(clamp01(exitT.value / CONFIG.exitSliceMs)) };
+    const pillIn = ease(span(t.value, CONFIG.pillInStart, CONFIG.pillInEnd)) * (1 - ease(span(t.value, CONFIG.pillOutStart, CONFIG.pillOutEnd)));
+    return { opacity: i === CONFIG.pillLetter ? 1 - pillIn : 1 };
+  });
+
+  const glyphStyle = useAnimatedStyle(() => {
     if (exitT.value >= 0) {
       const slice = ease(clamp01(exitT.value / CONFIG.exitSliceMs));
-      return { opacity: 1 - slice, transform: [{ translateX: 0 }, { translateY: (k % 2 === 0 ? -1 : 1) * slice * 0.6 * m.h }] };
+      return { transform: [{ translateY: (k % 2 === 0 ? -1 : 1) * slice * 0.6 * capH }] };
     }
     const time = t.value;
     const delay = i * CONFIG.staggerMs;
     const assemble = ease(clamp01((time - delay) / (CONFIG.assembleEnd - (count - 1) * CONFIG.staggerMs)));
     const out = ease(clamp01((time - CONFIG.scrambleStart - delay) / (CONFIG.scrambleEnd - CONFIG.scrambleStart - (count - 1) * CONFIG.staggerMs)));
-    const a = scrambled(loop.value, i, k, count);
-    const b = scrambled(loop.value + 1, i, k, count);
-    const ax = a.dx ? xs[i + a.dx] - xs[i] : 0;
-    const bx = b.dx ? xs[i + b.dx] - xs[i] : 0;
-    const pillIn = ease(span(time, CONFIG.pillInStart, CONFIG.pillInEnd)) * (1 - ease(span(time, CONFIG.pillOutStart, CONFIG.pillOutEnd)));
-    return {
-      opacity: i === CONFIG.pillLetter ? 1 - pillIn : 1,
-      transform: [{ translateX: ax * (1 - assemble) + bx * out }, { translateY: a.dy * m.h * (1 - assemble) + b.dy * m.h * out }],
-    };
+    const a = scrambled(loop.value, i, k);
+    const b = scrambled(loop.value + 1, i, k);
+    return { transform: [{ translateY: (a * (1 - assemble) + b * out) * capH }] };
   });
 
   return (
-    <Animated.View style={[styles.strip, { top: k * h, height: h }, style]}>
-      <Text style={[textStyle, { position: "absolute", left: 0, top: -k * h }]}>{ch}</Text>
+    <Animated.View style={[styles.strip, { top, height: bottom - top + (k < strips - 1 ? 1 : 0) }, windowStyle]}>
+      <Animated.Text style={[textStyle, { position: "absolute", left: 0, top: -top }, glyphStyle]}>{ch}</Animated.Text>
     </Animated.View>
   );
 }

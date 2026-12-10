@@ -25,17 +25,20 @@ export const metadata: Metadata = {
 
 export default function HomePage() {
   return (
-    // The app's soft green glow behind every section except the two with background videos
-    // (hero, final CTA), which cover it. isolate: the glow sits above the body colour.
-    <div className="relative isolate flex flex-col">
+    <>
+      {/* Outside the isolate wrapper so it covers the site header too. */}
       <IntroSplash />
-      <AppGlow strength={1.6} />
-      <Hero />
-      <ModulesGrid />
-      <HowItWorks />
-      <SampleFeedback />
-      <Pricing />
-      <FinalCta />
-    </div>
+      {/* The app's soft green glow behind every section except the two with background videos
+          (hero, final CTA), which cover it. isolate: the glow sits above the body colour. */}
+      <div className="relative isolate flex flex-col">
+        <AppGlow strength={1.6} />
+        <Hero />
+        <ModulesGrid />
+        <HowItWorks />
+        <SampleFeedback />
+        <Pricing />
+        <FinalCta />
+      </div>
+    </>
   );
 }

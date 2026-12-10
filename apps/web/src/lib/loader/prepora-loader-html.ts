@@ -1,6 +1,6 @@
 // The Prepora loading / splash animation, web version: one self-contained HTML document (CSS and
-// vanilla JS, no build step), served at /loading (app/loading/route.ts) and ready to drop into the
-// landing page. The React Native twin is apps/mobile/src/components/PreporaLoader.tsx; both share
+// vanilla JS, no build step), shown as the landing page intro
+// (components/landing/intro-splash.tsx, in an iframe). The React Native twin is apps/mobile/src/components/PreporaLoader.tsx; both share
 // the same timeline (see CONFIG below).
 //
 //   1. 0–0.9 s   the letters, cut into horizontal strips, slide from a scrambled state into place
@@ -28,10 +28,8 @@ export const preporaLoaderHtml = String.raw`<!DOCTYPE html>
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@800&family=Inter:wght@500&display=swap">
 <style>
-  :root { --bg: #0A0A0A; --fg: #FFFFFF; --muted: #A3A3A3; --accent: #12A66A; color-scheme: dark; }
-  @media (prefers-color-scheme: light) {
-    :root:not([data-theme]) { --bg: #FFFFFF; --fg: #0A0A0A; --muted: #525252; color-scheme: light; }
-  }
+  /* Light (white) by default; data-theme="dark" for the monochrome dark version. */
+  :root { --bg: #FFFFFF; --fg: #0A0A0A; --muted: #525252; --accent: #12A66A; color-scheme: light; }
   :root[data-theme="dark"] { --bg: #0A0A0A; --fg: #FFFFFF; --muted: #A3A3A3; color-scheme: dark; }
   :root[data-theme="light"] { --bg: #FFFFFF; --fg: #0A0A0A; --muted: #525252; color-scheme: light; }
 
@@ -49,6 +47,7 @@ export const preporaLoaderHtml = String.raw`<!DOCTYPE html>
     font-weight: 800; line-height: 1; letter-spacing: -0.01em; text-transform: uppercase;
   }
   .pl-letter { position: relative; display: block; will-change: transform; }
+  /* The whole glyph: shown when the letter is at rest (no seams), hidden while the strips move. */
   .pl-spacer { display: block; visibility: hidden; }
   .pl-strip { position: absolute; left: 0; right: 0; overflow: hidden; will-change: transform, opacity; }
   .pl-strip > span { position: absolute; left: 0; display: block; }
@@ -179,11 +178,8 @@ export const preporaLoaderHtml = String.raw`<!DOCTYPE html>
     for (var k = 0; k < N; k++) {
       var s = document.createElement("span");
       s.className = "pl-strip";
-      s.style.top = (k * 100 / N) + "%";
-      s.style.height = (100 / N) + "%";
       var g = document.createElement("span");
       g.textContent = ch;
-      g.style.top = (-k * 100) + "%";
       s.appendChild(g);
       el.appendChild(s);
       strips.push(s);
@@ -224,6 +220,14 @@ export const preporaLoaderHtml = String.raw`<!DOCTYPE html>
       l.w = l.spacer.offsetWidth;
       l.h = l.spacer.offsetHeight;
       l.x = l.el.offsetLeft;
+      // Whole-pixel strips that overlap by 1px, so no hairline shows between them.
+      l.strips.forEach(function (s, k) {
+        var top = Math.round(k * l.h / N);
+        var bottom = Math.round((k + 1) * l.h / N);
+        s.style.top = top + "px";
+        s.style.height = (bottom - top + (k < N - 1 ? 1 : 0)) + "px";
+        s.firstChild.style.top = (-top) + "px";
+      });
     });
   }
 
@@ -270,13 +274,17 @@ export const preporaLoaderHtml = String.raw`<!DOCTYPE html>
       var assemble = ease(clamp01((t - delay) / (C.assembleEnd - (letters.length - 1) * C.staggerMs)));
       var out = ease(clamp01((t - C.scrambleStart - delay) / (C.scrambleEnd - C.scrambleStart - (letters.length - 1) * C.staggerMs)));
       var glyphOpacity = i === C.pillLetter ? 1 - pillIn : 1;
+      // At rest the whole glyph shows instead of the strips, so the letter is one clean piece.
+      var rest = assemble >= 1 && out <= 0;
+      l.spacer.style.visibility = rest ? "visible" : "hidden";
+      l.spacer.style.opacity = glyphOpacity;
       for (k = 0; k < N; k++) {
         var a = offsetPx(l, i, from[i][k]);
         var b = offsetPx(l, i, to[i][k]);
         var x = a.x * (1 - assemble) + b.x * out;
         var y = a.y * (1 - assemble) + b.y * out;
         l.strips[k].style.transform = "translate3d(" + x.toFixed(2) + "px," + y.toFixed(2) + "px,0)";
-        l.strips[k].style.opacity = glyphOpacity;
+        l.strips[k].style.opacity = rest ? 0 : glyphOpacity;
       }
       l.el.style.transform = i > C.pillLetter ? "translate3d(" + extra.toFixed(2) + "px,0,0)" : "";
     }
@@ -299,7 +307,9 @@ export const preporaLoaderHtml = String.raw`<!DOCTYPE html>
   function renderReduced(now) {
     letters.forEach(function (l) {
       l.el.style.transform = "";
-      l.strips.forEach(function (s) { s.style.transform = ""; s.style.opacity = 1; });
+      l.spacer.style.visibility = "visible";
+      l.spacer.style.opacity = 1;
+      l.strips.forEach(function (s) { s.style.transform = ""; s.style.opacity = 0; });
       if (l.pill) l.pill.style.opacity = 0;
     });
     var share = progress === null ? ((now % 3000) / 3000) : progress;
@@ -313,6 +323,7 @@ export const preporaLoaderHtml = String.raw`<!DOCTYPE html>
     var e = now - exitAt;
     var slice = ease(clamp01(e / C.exitSliceMs));
     letters.forEach(function (l) {
+      l.spacer.style.visibility = "hidden";
       l.strips.forEach(function (s, k) {
         var dir = k % 2 === 0 ? -1 : 1;
         s.style.transform = "translate3d(0," + (dir * slice * 0.6 * l.h).toFixed(2) + "px,0)";
@@ -417,7 +428,7 @@ export const preporaLoaderHtml = String.raw`<!DOCTYPE html>
       } else if (act === "finish") {
         clearInterval(timer); PreporaLoader.setProgress(1); PreporaLoader.finish();
       } else if (act === "theme") {
-        var dark = getComputedStyle(document.documentElement).getPropertyValue("--bg").trim().toUpperCase() === "#0A0A0A";
+        var dark = document.documentElement.getAttribute("data-theme") === "dark";
         PreporaLoader.setTheme(dark ? "light" : "dark");
       } else if (act === "reduced") {
         var on = btn.getAttribute("aria-pressed") !== "true";

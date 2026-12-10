@@ -3,6 +3,7 @@ import { OPEN_GRAPH } from "@/lib/site";
 import { AppGlow } from "@/components/layout/app-glow";
 import { FinalCta } from "@/components/landing/final-cta";
 import { Hero } from "@/components/landing/hero";
+import { IntroSplash } from "@/components/landing/intro-splash";
 import { HowItWorks } from "@/components/landing/how-it-works";
 import { ModulesGrid } from "@/components/landing/modules-grid";
 import { Pricing } from "@/components/landing/pricing";
@@ -27,6 +28,7 @@ export default function HomePage() {
     // The app's soft green glow behind every section except the two with background videos
     // (hero, final CTA), which cover it. isolate: the glow sits above the body colour.
     <div className="relative isolate flex flex-col">
+      <IntroSplash />
       <AppGlow strength={1.6} />
       <Hero />
       <ModulesGrid />

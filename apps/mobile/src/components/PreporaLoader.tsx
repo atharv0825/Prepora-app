@@ -128,7 +128,7 @@ function scrambled(loop: number, i: number, k: number, count: number) {
 export function PreporaLoader({
   progress,
   onFinish,
-  theme = "dark",
+  theme = "light",
   captions = CONFIG.captions,
   strips = CONFIG.strips,
   fontSize = CONFIG.fontSize,

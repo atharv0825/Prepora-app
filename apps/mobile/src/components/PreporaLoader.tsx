@@ -18,8 +18,8 @@
 // pill and the caption words derive their styles from it. Scrambles are a deterministic hash of
 // (loop, letter, strip), so every loop has a new one without crossing to JS.
 //
-// Fonts: load "Barlow Condensed" 800 and Inter 500 in the app (e.g. @expo-google-fonts/barlow-condensed
-// BarlowCondensed_800ExtraBold, @expo-google-fonts/inter Inter_500Medium) before showing this.
+// Fonts: Hanken Grotesk, the project font. Load 800 and 500 in the app (@expo-google-fonts/hanken-grotesk
+// HankenGrotesk_800ExtraBold, HankenGrotesk_500Medium) before showing this.
 
 import { useEffect, useMemo, useState } from "react";
 import { type LayoutChangeEvent, StyleSheet, Text, View } from "react-native";
@@ -68,7 +68,7 @@ export const CONFIG = {
   scrambleStart: 2400,
   scrambleEnd: 3000,
   pillStretch: 2.6, // the pill's widest, in "O" widths
-  pillTop: 0.14, // the pill against the letter box (cap height of Barlow Condensed)
+  pillTop: 0.17, // the pill against the letter box (the "O" of Hanken Grotesk 800)
   pillHeight: 0.72,
   exitSliceMs: 400,
   exitIconInMs: 250,
@@ -80,7 +80,7 @@ export const CONFIG = {
     light: { bg: "#FFFFFF", fg: "#0A0A0A", muted: "#525252" },
     accent: "#12A66A",
   },
-  fonts: { word: "BarlowCondensed_800ExtraBold", caption: "Inter_500Medium" },
+  fonts: { word: "HankenGrotesk_800ExtraBold", caption: "HankenGrotesk_500Medium" }, // the project font
 };
 
 type Theme = "dark" | "light";

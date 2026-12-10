@@ -1,6 +1,7 @@
 // The Prepora loading / splash animation, web version: one self-contained HTML document (CSS and
 // vanilla JS, no build step), shown as the landing page intro
-// (components/landing/intro-splash.tsx, in an iframe). The React Native twin is apps/mobile/src/components/PreporaLoader.tsx; both share
+// (components/landing/intro-splash.tsx, in an iframe) and at /loading for checking (?demo=1).
+// Font: Hanken Grotesk, the project font (800 for the wordmark, 500 for the caption). The React Native twin is apps/mobile/src/components/PreporaLoader.tsx; both share
 // the same timeline (see CONFIG below).
 //
 //   1. 0–0.9 s   the letters, cut into horizontal strips, slide from a scrambled state into place
@@ -26,7 +27,7 @@ export const preporaLoaderHtml = String.raw`<!DOCTYPE html>
 <title>Prepora · Loading</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@800&family=Inter:wght@500&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@500;800&display=swap">
 <style>
   /* Light (white) by default; data-theme="dark" for the monochrome dark version. */
   :root { --bg: #FFFFFF; --fg: #0A0A0A; --muted: #525252; --accent: #12A66A; color-scheme: light; }
@@ -37,13 +38,13 @@ export const preporaLoaderHtml = String.raw`<!DOCTYPE html>
   body {
     background: var(--bg); color: var(--fg);
     display: grid; place-items: center; overflow: hidden;
-    font-family: Inter, system-ui, -apple-system, "Segoe UI", sans-serif;
+    font-family: "Hanken Grotesk", system-ui, -apple-system, "Segoe UI", sans-serif;
     -webkit-font-smoothing: antialiased;
   }
   .pl { display: flex; flex-direction: column; align-items: center; gap: 0.5em; font-size: clamp(56px, 10vw, 120px); }
   .pl-word {
     display: flex; position: relative;
-    font-family: "Barlow Condensed", "Bebas Neue", Impact, "Arial Narrow", sans-serif;
+    font-family: "Hanken Grotesk", system-ui, -apple-system, "Segoe UI", sans-serif;
     font-weight: 800; line-height: 1; letter-spacing: -0.01em; text-transform: uppercase;
   }
   .pl-letter { position: relative; display: block; will-change: transform; }
@@ -59,7 +60,7 @@ export const preporaLoaderHtml = String.raw`<!DOCTYPE html>
   }
   .pl-fill { position: absolute; left: 0; top: 0; bottom: 0; width: 0; background: var(--accent); }
   .pl-caption {
-    font: 500 13px/1.4 Inter, system-ui, sans-serif; min-height: 1.4em; margin: 0;
+    font: 500 13px/1.4 "Hanken Grotesk", system-ui, sans-serif; min-height: 1.4em; margin: 0;
     display: flex; gap: 0.3em; white-space: nowrap;
   }
   .pl-caption span { color: var(--fg); opacity: 0; }
@@ -73,12 +74,12 @@ export const preporaLoaderHtml = String.raw`<!DOCTYPE html>
     position: fixed; left: 50%; top: 50%; width: 96px; height: 96px; margin: -48px 0 0 -48px;
     border-radius: 24px; background: var(--accent); color: #FFFFFF; opacity: 0; transform: scale(0.6);
     display: grid; place-items: center; pointer-events: none;
-    font: 800 72px/1 "Barlow Condensed", "Bebas Neue", Impact, sans-serif;
+    font: 800 64px/1 "Hanken Grotesk", system-ui, sans-serif;
   }
   .demo {
     position: fixed; left: 50%; bottom: max(16px, env(safe-area-inset-bottom)); transform: translateX(-50%);
     display: none; flex-wrap: wrap; justify-content: center; gap: 8px; width: min(92vw, 640px);
-    font: 500 13px/1 Inter, system-ui, sans-serif;
+    font: 500 13px/1 "Hanken Grotesk", system-ui, sans-serif;
   }
   .demo.on { display: flex; }
   .demo button {
@@ -215,7 +216,25 @@ export const preporaLoaderHtml = String.raw`<!DOCTYPE html>
     });
   }
 
+  // The pill sits exactly over the "O": its ink box, measured from the font itself.
+  var ruler = document.createElement("canvas").getContext("2d");
+  function fitPill() {
+    var o = letters[CONFIG.pillLetter];
+    var cs = getComputedStyle(o.spacer);
+    if (!ruler) return;
+    ruler.font = cs.fontWeight + " " + cs.fontSize + " " + cs.fontFamily;
+    var m = ruler.measureText("O");
+    if (!m.fontBoundingBoxAscent) return; // old browsers: keep the CSS fallback
+    var size = parseFloat(cs.fontSize);
+    var line = o.spacer.offsetHeight || size;
+    var baseline = (line - (m.fontBoundingBoxAscent + m.fontBoundingBoxDescent)) / 2 + m.fontBoundingBoxAscent;
+    var top = baseline - m.actualBoundingBoxAscent;
+    o.pill.style.top = top.toFixed(2) + "px";
+    o.pill.style.height = (m.actualBoundingBoxAscent + m.actualBoundingBoxDescent).toFixed(2) + "px";
+  }
+
   function measure() {
+    fitPill();
     letters.forEach(function (l) {
       l.w = l.spacer.offsetWidth;
       l.h = l.spacer.offsetHeight;

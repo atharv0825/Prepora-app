@@ -1,5 +1,5 @@
 // The Prepora loading / splash animation (Expo + React Native, react-native-reanimated v3). The web
-// twin is apps/web/src/lib/loader/prepora-loader-html.ts (served at /loading); both run the same
+// twin is apps/web/src/lib/loader/prepora-loader-html.ts (the landing page intro); both run the same
 // timeline, set in CONFIG below.
 //
 //   1. 0–0.9 s   each letter is cut into horizontal strips: fixed windows over its cap box that never

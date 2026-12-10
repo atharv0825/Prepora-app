@@ -1,6 +1,6 @@
 // The Prepora loading / splash animation, web version: one self-contained HTML document (CSS and
 // vanilla JS, no build step), shown as the landing page intro
-// (components/landing/intro-splash.tsx, in an iframe) and at /loading for checking (?demo=1).
+// (components/landing/intro-splash.tsx, in an iframe). ?demo=1 on the document shows test controls.
 // Font: Hanken Grotesk, the project font (800 for the wordmark, 500 for the caption). The React Native twin is apps/mobile/src/components/PreporaLoader.tsx; both share
 // the same timeline (see CONFIG below).
 //

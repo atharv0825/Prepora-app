@@ -110,6 +110,9 @@ test.describe("Mock tests built in the admin panel (API)", () => {
     await editor.client.from("mock_test_sets").update(c).eq("id", queued!.id);
     expect((await editor.client.from("mock_test_sets").update({ publish_on: "2099-01-05" }).eq("id", queued!.id)).error?.code).toBe("23514"); // a Monday
     expect((await editor.client.from("mock_test_sets").update({ publish_on: "2099-01-04" }).eq("id", queued!.id)).error).toBeNull();
+    // Students see when it comes out (not the draft itself): 06:00 India time = 00:30 UTC.
+    expect((await pupil.client.rpc("next_mock_set_release")).data).toEqual({ publish_on: "2099-01-04", at: "2099-01-04T00:30:00+00:00", count: 1 });
+    expect((await pupil.client.from("mock_test_sets").select("id").eq("id", queued!.id)).data).toEqual([]);
     const db = adminClient();
     expect((await editor.client.rpc("publish_due_mock_sets")).error?.code).toBe("42501"); // the job's, not staff's
     await db.rpc("publish_due_mock_sets").throwOnError();

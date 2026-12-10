@@ -2467,6 +2467,7 @@ export type Database = {
       live_voice_seconds_used: { Args: { p_user_id: string }; Returns: number }
       lock_user_credits: { Args: { p_user_id: string }; Returns: undefined }
       mock_tests_this_week: { Args: { p_user_id: string }; Returns: number }
+      next_mock_set_release: { Args: never; Returns: Json }
       next_reading_test_no: {
         Args: {
           p_mock: boolean

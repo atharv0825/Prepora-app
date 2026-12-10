@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { MockSetInput, type MockPartOptions, mockSetPublishProblems, nextFreeSunday, sundayLabel, upcomingSundays } from "./admin-mock";
-import { MockSetSummary, MockTest, mockSetState } from "./mock-test";
+import { MockSetSummary, MockTest, mockSetState, NextMockRelease } from "./mock-test";
 
 const id = (n: number) => `00000000-0000-4000-8000-${String(n).padStart(12, "0")}`;
 
@@ -67,5 +67,14 @@ describe("student mock tests", () => {
     expect(mockSetState({ ...base, open: true, mine: { mock_test_id: id(10), status: "in_progress", overall_band: null, finished_at: null } })).toBe("in_progress");
     expect(mockSetState({ ...base, open: true, mine: { mock_test_id: id(10), status: "abandoned", overall_band: null, finished_at: null } })).toBe("available");
     expect(mockSetState({ ...base, open: true, mine: { mock_test_id: id(10), status: "completed", overall_band: 7, finished_at: "2026-12-09T12:00:00+00:00" } })).toBe("completed");
+  });
+
+  it("the next release, as the database sends it", () => {
+    expect(NextMockRelease.parse(null)).toBeNull();
+    expect(NextMockRelease.parse({ publish_on: "2026-12-13", at: "2026-12-13T00:30:00+00:00", count: 1 })).toEqual({
+      publish_on: "2026-12-13",
+      at: "2026-12-13T00:30:00+00:00",
+      count: 1,
+    });
   });
 });

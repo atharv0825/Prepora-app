@@ -82,6 +82,20 @@ export const MockSetSummary = z
 export type MockSetSummary = z.infer<typeof MockSetSummary>;
 export const MockSets = z.array(MockSetSummary);
 
+/** next_mock_set_release(): the next queued mock test release, or null (none queued). */
+export const NextMockRelease = z
+  .object({
+    /** The Sunday (YYYY-MM-DD). */
+    publish_on: z.iso.date(),
+    /** 06:00 India time that day. */
+    at: timestamp,
+    /** How many mock tests come out then. */
+    count: z.number().int().min(1),
+  })
+  .strict()
+  .nullable();
+export type NextMockRelease = z.infer<typeof NextMockRelease>;
+
 /** start_mock_set(set_id). */
 export const StartMockSetResult = z.union([
   z.object({ ok: z.literal(true), mock_test_id: z.uuid() }).strict(),

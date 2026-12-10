@@ -1,8 +1,8 @@
 import { expect, test } from "@playwright/test";
 import { adminClient, createTestUser, deleteTestUser, type TestUser } from "./support/local-supabase";
 
-// M8.7-F1…F3: "Pick for me", the Plan page and the dashboard's "Today's plan" card, against the
-// real database functions (pick_next, assign_my_study_plan, get_my_study_plan).
+// M8.7-F1: "Pick for me", against the real database function (pick_next). The Plan page was
+// removed (2026-12): /app/plan now goes to the dashboard.
 
 let user: TestUser | undefined;
 test.afterEach(async () => {
@@ -16,44 +16,13 @@ async function signIn(context: import("@playwright/test").BrowserContext, baseUR
   return user;
 }
 
-test("Plan page → get a plan → today's checklist → start a new plan", async ({ page, context, baseURL }, info) => {
+test("No Plan in the student app: not in the nav, /app/plan goes to the dashboard", async ({ page, context, baseURL }, info) => {
   await signIn(context, baseURL!);
-
-  // The dashboard no longer has a plan card; the plan lives on the Plan page.
-  await page.goto("/app");
-  await expect(page.getByTestId("plan-card")).toHaveCount(0);
-  await expect(page.getByTestId("plan-invite")).toHaveCount(0);
   await page.goto("/app/plan");
+  await expect(page).toHaveURL(/\/app$/);
   if (!info.project.name.match(/mobile|ios/)) {
-    await expect(page.getByRole("navigation", { name: "Main" }).getByRole("link", { name: "Plan" })).toHaveAttribute("aria-current", "page");
+    await expect(page.getByRole("navigation", { name: "Main" }).getByRole("link", { name: "Plan" })).toHaveCount(0);
   }
-
-  await page.getByRole("button", { name: "Get my study plan" }).click();
-  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Your study plan");
-  await expect(page.getByTestId("plan-day")).toContainText(/^Day 1 of \d+/);
-  const items = page.getByTestId("plan-item");
-  expect(await items.count()).toBeGreaterThan(0);
-  // Every item either has Start (content exists) or says there's nothing yet; none is done.
-  for (const item of await items.all()) {
-    const start = item.getByRole("link", { name: /^Start/ });
-    if (await start.count()) await expect(start).toHaveAttribute("href", /^\/app\//);
-    else await expect(item).toContainText("Nothing to practise here yet");
-  }
-  await expect(page.getByTestId("plan-progress")).toContainText(/^0 of \d+ plan tasks completed · 0%$/);
-  // The plan never shows its name or the other plans.
-  for (const name of ["Balanced", "Steady", "Exam week", "Full coverage", "focus"]) await expect(page.getByRole("main")).not.toContainText(name);
-
-  // Reload: the same picks (fixed for the day).
-  const before = await items.allTextContents();
-  await page.reload();
-  expect(await page.getByTestId("plan-item").allTextContents()).toEqual(before);
-
-  // Start a new plan: asks first.
-  page.once("dialog", (d) => d.accept());
-  await page.getByRole("button", { name: "Start a new plan" }).click();
-  await expect(page.getByText("You have a new study plan.")).toBeVisible();
-  await expect(page.getByTestId("plan-day")).toContainText(/^Day 1 of \d+/);
-
 });
 
 test("Pick for me opens a test the student hasn't done; all done → still a test", async ({ page, context, baseURL }) => {

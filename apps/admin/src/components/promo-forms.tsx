@@ -54,8 +54,51 @@ function Field({ label, error, children, hint }: { label: string; error?: string
   );
 }
 
+/** A country for the Countries dropdown: `open` = students there can sign up now. */
+export type PromoCountry = { code: string; name: string; open: boolean };
+
+/**
+ * Countries as a dropdown of checkboxes (one `countries` value per ticked country). None ticked =
+ * everywhere. Countries students can sign up in come first.
+ */
+function CountryPicker({ countries, initial }: { countries: PromoCountry[]; initial: string[] | null }) {
+  const [picked, setPicked] = useState<string[]>(initial ?? []);
+  const name = (code: string) => countries.find((c) => c.code === code)?.name ?? code;
+  const summary = picked.length === 0 ? "Everywhere" : picked.length <= 3 ? picked.map(name).join(", ") : `${picked.length} countries`;
+  const toggle = (code: string, on: boolean) => setPicked((p) => (on ? [...p, code] : p.filter((c) => c !== code)));
+  const group = (title: string, list: PromoCountry[]) =>
+    list.length > 0 && (
+      <div className="flex flex-col gap-1">
+        <span className="px-1 text-xs text-muted-foreground">{title}</span>
+        {list.map((c) => (
+          <label key={c.code} className="flex items-center gap-2 rounded-md px-1 py-1 hover:bg-secondary/40">
+            <input type="checkbox" name="countries" value={c.code} checked={picked.includes(c.code)} onChange={(e) => toggle(c.code, e.target.checked)} />
+            {c.name} <span className="text-xs text-muted-foreground">{c.code}</span>
+          </label>
+        ))}
+      </div>
+    );
+  return (
+    <details className="group relative" data-testid="promo-countries">
+      <summary className="flex h-11 cursor-pointer list-none items-center justify-between rounded-full border border-input bg-background px-4 text-sm">
+        <span className={picked.length ? "" : "text-muted-foreground"}>{summary}</span>
+        <span aria-hidden className="text-muted-foreground group-open:rotate-180">▾</span>
+      </summary>
+      <div className="absolute z-20 mt-1 flex max-h-72 w-full flex-col gap-3 overflow-y-auto rounded-2xl border border-border bg-background p-3 shadow-lg">
+        {picked.length > 0 && (
+          <button type="button" className="self-start text-xs underline underline-offset-4" onClick={() => setPicked([])}>
+            Clear (everywhere)
+          </button>
+        )}
+        {group("Open now", countries.filter((c) => c.open))}
+        {group("Not open yet", countries.filter((c) => !c.open))}
+      </div>
+    </details>
+  );
+}
+
 /** Create a code (no `initial`) or edit one. */
-export function PromoCodeForm({ initial, plans }: { initial?: PromoFormValues; plans: { id: string; name: string }[] }) {
+export function PromoCodeForm({ initial, plans, countries }: { initial?: PromoFormValues; plans: { id: string; name: string }[]; countries: PromoCountry[] }) {
   const v = initial ?? EMPTY;
   const [kind, setKind] = useState(v.kind);
   const [state, action, pending] = useToastAction(savePromoCode);
@@ -122,9 +165,11 @@ export function PromoCodeForm({ initial, plans }: { initial?: PromoFormValues; p
           </div>
         </fieldset>
       )}
-      <Field label="Countries" error={e.countries} hint="Two-letter codes, e.g. IN, NP. Empty = everywhere.">
-        <Input name="countries" defaultValue={v.countries?.join(", ") ?? ""} />
-      </Field>
+      <div className="flex flex-col gap-1 text-sm">
+        <span className="font-medium">Countries</span>
+        <CountryPicker countries={countries} initial={v.countries} />
+        {e.countries ? <span className="text-xs text-destructive">{e.countries}</span> : <span className="text-xs text-muted-foreground">None ticked = everywhere.</span>}
+      </div>
       <div className="grid grid-cols-2 gap-3">
         <Field label="Uses in total" error={e.max_uses} hint="Empty = no limit">
           <Input name="max_uses" type="number" min={1} defaultValue={v.max_uses ?? ""} />

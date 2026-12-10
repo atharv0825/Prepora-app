@@ -1,13 +1,11 @@
 import { type BrowserContext, expect, test } from "@playwright/test";
-import { MyStudyPlan, NextPick } from "@prepora/shared/api/study-plan";
+import { NextPick } from "@prepora/shared/api/study-plan";
 import { adminClient, createTestUser, deleteTestUser, type TestUser } from "./support/local-supabase";
 
 // M8.7-I1, against the real database functions (pick_next, assign_my_study_plan,
 // get_my_study_plan) and the app:
 //   * random picks never return a done item (until everything is done) or a locked one
-//   * the assigned plan is stable across reloads and never shows other templates
-//   * completing real practice ticks the plan's item
-//   * "Start a new plan" gives a different template
+// (The Plan page and its tests were removed in 2026-12.)
 //
 // Practice is recorded as the grading functions record it (a test_attempts row), so this needs no
 // AI. Content here is our own: two Free Academic Reading tests and one Gold one, all published.
@@ -125,110 +123,4 @@ test("random picks: never a locked item, never a done one until all are done", a
   expect(again!.item_id).not.toBe(freeA);
   if (done.includes(again!.item_id)) expect(again!.done_before).toBe(true);
   else expect(again!.done_before).toBe(false);
-});
-
-test("the plan is stable across reloads and never shows a template", async ({ page, context, baseURL }) => {
-  const me = await student("Sam Stable", context, baseURL);
-  const db = adminClient();
-  const { data: templates } = await db.from("study_plan_templates").select("id, name");
-  expect(templates?.length).toBeGreaterThan(1);
-
-  await page.goto("/app/plan");
-  await page.getByRole("button", { name: "Get my study plan" }).click();
-  await expect(page.getByTestId("plan-day")).toContainText(/^Day 1 of \d+/);
-  const day = await page.getByTestId("plan-day").textContent();
-  const items = await page.getByTestId("plan-item").allTextContents();
-  expect(items.length).toBeGreaterThan(0);
-  const { data: assigned } = await db.from("user_study_plans").select("id, template_id").eq("user_id", me.id).eq("status", "active");
-  expect(assigned).toHaveLength(1);
-
-  // Reloads (and a fresh RPC call): the same plan, the same picks.
-  for (let i = 0; i < 2; i++) {
-    await page.reload();
-    await expect(page.getByTestId("plan-day")).toHaveText(day!);
-    expect(await page.getByTestId("plan-item").allTextContents()).toEqual(items);
-  }
-  const { data: again } = await db.from("user_study_plans").select("id, template_id").eq("user_id", me.id).eq("status", "active");
-  expect(again).toEqual(assigned);
-
-  // Nothing about any template reaches the student: not on the page, not in the RPC's answer,
-  // and the template tables are closed to them.
-  const main = (await page.getByRole("main").textContent()) ?? "";
-  for (const t of templates!) expect(main).not.toContain(t.name);
-  const { data: plan, error } = await me.client.rpc("get_my_study_plan");
-  expect(error).toBeNull();
-  MyStudyPlan.parse(plan);
-  const raw = JSON.stringify(plan);
-  for (const t of templates!) {
-    expect(raw).not.toContain(t.id);
-    expect(raw).not.toContain(t.name);
-  }
-  expect((await me.client.from("study_plan_templates").select("id")).data).toEqual([]);
-  expect((await me.client.from("study_plan_items").select("template_id")).data).toEqual([]);
-});
-
-test("completing real practice ticks the plan's item", async ({ page, context, baseURL }) => {
-  const me = await student("Tia Ticks", context, baseURL);
-  const db = adminClient();
-  // A plan whose first day has a Reading test (set directly, so the day is known).
-  const { data: firsts } = await db.from("study_plan_items").select("template_id, study_plan_templates!inner(active, test_type, replaced_by)").eq("day", 1).eq("kind", "reading_test");
-  const template = firsts!.find((r) => {
-    const t = r.study_plan_templates as unknown as { active: boolean; test_type: string | null; replaced_by: string | null };
-    return t.active && !t.replaced_by && (t.test_type === null || t.test_type === "academic");
-  })?.template_id;
-  expect(template, "an active template with a Reading test on day 1").toBeTruthy();
-  const { error } = await db.from("user_study_plans").insert({ user_id: me.id, template_id: template!, started_on: new Date().toISOString().slice(0, 10) });
-  expect(error).toBeNull();
-
-  await page.goto("/app/plan");
-  const reading = page.getByTestId("plan-item").filter({ hasText: "Reading test" }).first();
-  await expect(reading).not.toHaveAttribute("data-done", "true");
-  const href = await reading.getByRole("link", { name: /^Start/ }).getAttribute("href");
-  const testId = href!.match(/\/app\/reading\/([0-9a-f-]{36})$/)![1]!;
-  await expect(page.getByTestId("plan-progress")).toContainText(/^0 of \d+/);
-
-  // The student takes that test.
-  await didReading(me.id, [testId]);
-
-  await page.reload();
-  const ticked = page.getByTestId("plan-item").filter({ hasText: "Reading test" }).first();
-  await expect(ticked).toHaveAttribute("data-done", "true");
-  await expect(ticked).toContainText("Done");
-  await expect(page.getByTestId("plan-progress")).toContainText(/^1 of \d+/);
-  const { data: plan } = await me.client.rpc("get_my_study_plan");
-  const parsed = MyStudyPlan.parse(plan);
-  expect(parsed.active && parsed.items.find((i) => i.item_id === testId)?.done).toBe(true);
-});
-
-test("Start a new plan gives a different template", async ({ page, context, baseURL }) => {
-  const me = await student("Uma Anew", context, baseURL);
-  const db = adminClient();
-  const { count } = await db
-    .from("study_plan_templates")
-    .select("id", { count: "exact", head: true })
-    .eq("active", true)
-    .or("test_type.is.null,test_type.eq.academic");
-  expect(count, "at least two active templates for Academic students").toBeGreaterThan(1);
-
-  await page.goto("/app/plan");
-  await page.getByRole("button", { name: "Get my study plan" }).click();
-  await expect(page.getByTestId("plan-day")).toContainText(/^Day 1 of \d+/);
-  const current = async () => (await db.from("user_study_plans").select("id, template_id").eq("user_id", me.id).eq("status", "active").single()).data!;
-  let before = await current();
-
-  page.on("dialog", (d) => d.accept());
-  for (let i = 0; i < 3; i++) {
-    await page.getByRole("button", { name: "Start a new plan" }).click();
-    await expect(page.getByText("You have a new study plan.")).toBeVisible();
-    const after = await current();
-    expect(after.id).not.toBe(before.id);
-    expect(after.template_id).not.toBe(before.template_id);
-    const { data: old } = await db.from("user_study_plans").select("status").eq("id", before.id).single();
-    expect(old!.status).toBe("restarted");
-    before = after;
-    await page.reload();
-  }
-  // Still one active plan.
-  const { count: active } = await db.from("user_study_plans").select("id", { count: "exact", head: true }).eq("user_id", me.id).eq("status", "active");
-  expect(active).toBe(1);
 });

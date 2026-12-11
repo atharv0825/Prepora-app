@@ -25,7 +25,7 @@ export function PassageText({
 } & Omit<React.HTMLAttributes<HTMLDivElement>, "children">) {
   const pieces = passagePieces(parsePassage(body).runs, highlights);
   return (
-    <div ref={ref} className={cn("leading-relaxed whitespace-pre-line", className)} {...rest}>
+    <div ref={ref} className={cn("font-medium leading-relaxed whitespace-pre-line", className)} {...rest}>
       {pieces.map((p) =>
         p.marked ? (
           <mark
@@ -48,7 +48,7 @@ export function PassageText({
 function styled(p: PassagePiece): ReactNode {
   let node: ReactNode = p.text;
   if (p.italic) node = <em>{node}</em>;
-  if (p.bold) node = <strong className="font-semibold">{node}</strong>;
-  if (p.heading) node = <span className="text-[1.1em] font-semibold">{node}</span>;
+  if (p.bold) node = <strong className="font-bold">{node}</strong>;
+  if (p.heading) node = <span className="text-[1.1em] font-bold">{node}</span>;
   return node;
 }

@@ -66,9 +66,9 @@ export function QuestionField({ question: q, value, onChange, compact = false }:
   }
 
   const legend = (
-    <span>
+    <span className="font-medium">
       {q.prompt}
-      {select > 1 && <span className="ml-1 text-sm text-muted-foreground">(choose {select})</span>}
+      {select > 1 && <span className="ml-1 text-sm font-normal text-muted-foreground">(choose {select})</span>}
     </span>
   );
 

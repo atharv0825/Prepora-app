@@ -50,5 +50,5 @@ Deno.serve(createHandler({ name: "daily-checks", auth: "none" }, async ({ req, a
       extra: { ...report, deepseek_balance_usd: balance },
     });
   }
-  return { day, ...report, deepseek_balance_usd: balance, problems: found };
+  return { ...report, day, deepseek_balance_usd: balance, problems: found };
 }));

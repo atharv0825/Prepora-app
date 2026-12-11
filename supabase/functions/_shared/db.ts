@@ -2125,6 +2125,7 @@ export type Database = {
         }
         Returns: Json
       }
+      admin_beta_review: { Args: { p_days?: number }; Returns: Json }
       admin_billing_summary: { Args: never; Returns: Json }
       admin_dashboard_metrics: { Args: never; Returns: Json }
       admin_get_app_config: { Args: never; Returns: Json }

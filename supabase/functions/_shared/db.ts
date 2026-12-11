@@ -2228,6 +2228,10 @@ export type Database = {
         Args: { p_free_tests: number; p_gold_tests: number; p_module: string }
         Returns: undefined
       }
+      admin_storage_usage: {
+        Args: { p_db_limit_bytes?: number; p_storage_limit_bytes?: number }
+        Returns: Json
+      }
       admin_update_app_config: { Args: { p: Json }; Returns: undefined }
       admin_update_credit_cost: {
         Args: { p_action_key: string; p_credits: number }

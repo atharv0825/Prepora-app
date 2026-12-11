@@ -35,7 +35,7 @@ function webUrl(): string {
   try {
     return (getCloudflareContext().env as CloudflareEnv).WEB_URL;
   } catch {
-    return process.env.NEXT_PUBLIC_WEB_URL || "http://localhost:3000";
+    return "http://localhost:3000"; // next dev / next start: no Cloudflare context
   }
 }
 

@@ -32,7 +32,7 @@ export const metadata: Metadata = { title: "Home · Prepora", robots: { index: f
 // layout provides the header and the session check.
 export default async function AppHome() {
   const account = await getAccount();
-  if (!account) redirect(routes.login);
+  if (!account) redirect(routes.endSession);
   const { profile } = account;
   // M2-F2: new users answer the 3 onboarding questions first. Only when the profile row exists:
   // without it (sign-up trigger M1-B2 not live yet) the answers couldn't be saved anyway.

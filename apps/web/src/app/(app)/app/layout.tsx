@@ -28,7 +28,7 @@ export default async function AppLayout({ children }: LayoutProps<"/app">) {
   // All at once: costs, config and access don't need the user, and credits shares getAccount's
   // cached Auth check, so a page waits for two database round trips here instead of three.
   const [account, credits, costs, config, access] = await Promise.all([getAccount(), getMyCredits(), getCreditCosts(), getAppConfig(), getMyAppAccess()]);
-  if (!account) redirect(routes.login);
+  if (!account) redirect(routes.endSession);
   // M11-A1: maintenance mode and beta mode keep students out (staff always get in).
   if (access?.maintenance) return <MaintenanceScreen message={access.message} />;
   if (access?.beta_waiting) return <BetaWaitingScreen />;

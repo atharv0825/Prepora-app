@@ -64,3 +64,21 @@ test.describe("signed in", () => {
     await expect(page).toHaveURL(/\/login$/);
   });
 });
+
+// M12-F2: a session Auth no longer accepts (here: the user was deleted) must end at /login, with
+// the auth cookies cleared, instead of bouncing between /app and /login.
+test("a dead session ends at /login instead of looping", async ({ context, baseURL, page }) => {
+  const user = await createTestUser("Dev Loop", "user", ONBOARDED);
+  await context.addCookies(user.cookies.map((c) => ({ ...c, url: baseURL! })));
+  await deleteTestUser(user);
+
+  await page.goto("/app");
+  await expect(page).toHaveURL(/\/login$/);
+  await expect(page.getByRole("button", { name: /continue with google/i })).toBeVisible();
+
+  // The old cookies don't come back to haunt the next visit.
+  await page.goto("/login");
+  await expect(page).toHaveURL(/\/login$/);
+  const left = (await context.cookies()).filter((c) => c.name.startsWith("sb-") && c.value);
+  expect(left).toEqual([]);
+});

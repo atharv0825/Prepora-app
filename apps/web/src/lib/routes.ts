@@ -19,6 +19,8 @@ export const routes = {
   signup: "/signup", // M1-F1
   waitlistPage: "/waitlist", // M2-F1: where /signup sends visitors from countries not launched yet
   authCallback: "/auth/callback", // M1-F1, Google OAuth return (docs/auth.md)
+  /** M12-F2: clears a session Auth no longer accepts, then /login (ends the /app ↔ /login loop). */
+  endSession: "/auth/end-session",
   app: "/app", // signed-in home (M1-F1 placeholder)
   profile: "/app/profile", // M1-F3
   settings: "/app/settings", // M11-F5: notifications, export data, delete account

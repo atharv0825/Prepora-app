@@ -10,6 +10,8 @@ import { SpeakingFeedbackView } from "@/components/speaking/speaking-feedback";
 import { formatDate } from "@/lib/credits";
 import { validTimeZone } from "@/lib/onboarding";
 import { routes, speakingExaminerPath, speakingSessionPath, speakingTopicPath } from "@/lib/routes";
+import { RateResult } from "@/components/feedback/rate-result";
+import { savedRating } from "@/lib/result-feedback";
 import { createClient } from "@/lib/supabase/server";
 import { getAccount } from "@/lib/supabase/session";
 
@@ -36,10 +38,11 @@ export default async function SpeakingResponsePage({ params }: PageProps<"/app/s
   const signals = SpeakingSignals.safeParse(r.signals);
   if (!feedback.success || !signals.success) notFound();
   const part = r.part as 1 | 2 | 3;
-  const [{ data: topic }, { data: session }, audio] = await Promise.all([
+  const [{ data: topic }, { data: session }, audio, rating] = await Promise.all([
     supabase.from("speaking_topics").select("id, title, status").eq("id", r.topic_id).maybeSingle(),
     supabase.from("speaking_sessions").select("id, mode").eq("id", r.session_id).maybeSingle(),
     part === 2 && r.audio_paths[0] ? supabase.storage.from("speaking-audio").createSignedUrl(r.audio_paths[0], 3600) : Promise.resolve({ data: null }),
+    savedRating(supabase, "speaking_response", r.id),
   ]);
   const inTest = session?.mode === "full_test";
   const fillers = countFillers(r.transcript).filter((f) => FillerCountSchema.safeParse(f).success);
@@ -70,6 +73,7 @@ export default async function SpeakingResponsePage({ params }: PageProps<"/app/s
           audioUrl: audio.data?.signedUrl ?? null,
         }}
       />
+      <RateResult kind="speaking_response" targetId={r.id} band={Number(r.band)} initial={rating} />
       <div className="flex flex-wrap gap-3">
         {inTest && session && (
           <Link href={speakingSessionPath(session.id)} className={cn(buttonVariants(), "self-start")}>

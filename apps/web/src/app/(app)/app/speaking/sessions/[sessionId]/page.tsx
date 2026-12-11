@@ -10,6 +10,8 @@ import { partsOf, type SessionMode, sessionOverallBand } from "@prepora/shared/i
 import { formatDate } from "@/lib/credits";
 import { validTimeZone } from "@/lib/onboarding";
 import { routes, speakingExaminerPath, speakingResponsePath } from "@/lib/routes";
+import { RateResult } from "@/components/feedback/rate-result";
+import { savedRating } from "@/lib/result-feedback";
 import { createClient } from "@/lib/supabase/server";
 import { getAccount } from "@/lib/supabase/session";
 
@@ -56,6 +58,9 @@ export default async function SpeakingSessionPage({ params, searchParams }: Page
   }
 
   const timeZone = validTimeZone(account.profile?.timezone);
+  // Rated once the overall band is stored (rate_result reads it from the session).
+  const rateable = finished && session.overall_band !== null;
+  const rating = rateable ? await savedRating(supabase, "speaking_session", session.id) : null;
   return (
     <div className="mx-auto flex w-full max-w-4xl flex-col gap-6 pb-16">
       <Link href={routes.speaking} className="flex items-center gap-1 self-start text-sm font-medium underline-offset-4 hover:underline">
@@ -84,6 +89,8 @@ export default async function SpeakingSessionPage({ params, searchParams }: Page
           </>
         )}
       </section>
+
+      {rateable && <RateResult kind="speaking_session" targetId={session.id} band={Number(session.overall_band)} initial={rating} />}
 
       <ul className="flex flex-col gap-4" aria-label="Bands per part">
         {parts.map((p) => {

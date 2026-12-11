@@ -10,6 +10,7 @@ import { SpeakingFeedbackView } from "@/components/speaking/speaking-feedback";
 import { formatDate } from "@/lib/credits";
 import { validTimeZone } from "@/lib/onboarding";
 import { routes, speakingExaminerPath, speakingSessionPath, speakingTopicPath } from "@/lib/routes";
+import { ResultViewed } from "@/components/account/result-viewed";
 import { RateResult } from "@/components/feedback/rate-result";
 import { savedRating } from "@/lib/result-feedback";
 import { createClient } from "@/lib/supabase/server";
@@ -73,6 +74,7 @@ export default async function SpeakingResponsePage({ params }: PageProps<"/app/s
           audioUrl: audio.data?.signedUrl ?? null,
         }}
       />
+      <ResultViewed module="speaking" band={Number(r.band)} />
       <RateResult kind="speaking_response" targetId={r.id} band={Number(r.band)} initial={rating} />
       <div className="flex flex-wrap gap-3">
         {inTest && session && (

@@ -15,6 +15,7 @@ import { CostConfirm } from "@/components/credits/cost-confirm";
 import { useCredits } from "@/components/credits/credits-provider";
 import { routes, writingSubmissionPath, writingTaskPath } from "@/lib/routes";
 import { createClient } from "@/lib/supabase/client";
+import { track } from "@/lib/analytics";
 import { scoreWriting } from "@/lib/writing/api";
 import {
   EMPTY_DRAFT,
@@ -119,7 +120,10 @@ export function WritingEditor({ task, userId, openPhoto }: { task: EditorTask; u
   function onType(text: string) {
     if (!draft) return;
     const startedAt = draft.startedAt ?? (text.trim() ? Date.now() : null);
-    if (startedAt !== draft.startedAt) setNow(Date.now());
+    if (startedAt !== draft.startedAt) {
+      setNow(Date.now());
+      track("test_started", { module: "writing" });
+    }
     persist({ ...draft, text, startedAt });
   }
 
@@ -128,6 +132,7 @@ export function WritingEditor({ task, userId, openPhoto }: { task: EditorTask; u
     if (!draft) return;
     const at = Date.now();
     setNow(at);
+    track("test_started", { module: "writing" });
     persist({ ...draft, startedAt: at }, true);
   }
 
@@ -139,6 +144,7 @@ export function WritingEditor({ task, userId, openPhoto }: { task: EditorTask; u
 
   function onRead(result: OcrWritingResponse) {
     if (!draft) return;
+    if (draft.startedAt === null) track("test_started", { module: "writing" });
     persist({ ...draft, text: result.text, mode: "photo", photoPaths: result.pages.map((p) => p.path), startedAt: draft.startedAt ?? Date.now() }, true);
     const unsure = result.pages.some((p) => p.legibility !== "good");
     setOcrNote(
@@ -172,6 +178,7 @@ export function WritingEditor({ task, userId, openPhoto }: { task: EditorTask; u
       }),
     );
     if (result.data) {
+      track("test_finished", { module: "writing", band: result.data.band });
       localStorage.removeItem(key);
       router.push(writingSubmissionPath(result.data.submission_id));
       return;

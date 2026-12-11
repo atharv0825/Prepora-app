@@ -10,6 +10,7 @@ import { partsOf, type SessionMode, sessionOverallBand } from "@prepora/shared/i
 import { formatDate } from "@/lib/credits";
 import { validTimeZone } from "@/lib/onboarding";
 import { routes, speakingExaminerPath, speakingResponsePath } from "@/lib/routes";
+import { ResultViewed } from "@/components/account/result-viewed";
 import { RateResult } from "@/components/feedback/rate-result";
 import { savedRating } from "@/lib/result-feedback";
 import { createClient } from "@/lib/supabase/server";
@@ -90,6 +91,7 @@ export default async function SpeakingSessionPage({ params, searchParams }: Page
         )}
       </section>
 
+      {byPart.size > 0 && <ResultViewed module="speaking" band={finished ? overall : null} />}
       {rateable && <RateResult kind="speaking_session" targetId={session.id} band={Number(session.overall_band)} initial={rating} />}
 
       <ul className="flex flex-col gap-4" aria-label="Bands per part">

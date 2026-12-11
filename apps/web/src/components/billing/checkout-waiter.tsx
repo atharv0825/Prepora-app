@@ -9,6 +9,7 @@ import { buttonVariants } from "@prepora/ui/components/button";
 import { useCredits } from "@/components/credits/credits-provider";
 import { routes } from "@/lib/routes";
 import { createClient } from "@/lib/supabase/client";
+import { track } from "@/lib/analytics";
 import "./checkout.css";
 
 const POLL_MS = 2_000;
@@ -54,6 +55,7 @@ export function CheckoutWaiter({ bought, since }: { bought: Bought; since: numbe
       if (stop) return;
       if (purchaseConfirmed({ kind, plan_id: planId }, { plan: profile?.plan ?? "free", topupSince: (topups.count ?? 0) > 0, packPlan: pack.data?.[0]?.plan_id })) {
         finished.current = true;
+        track("payment_completed", { kind, plan: planId });
         setState("done");
         void refresh();
         router.refresh();

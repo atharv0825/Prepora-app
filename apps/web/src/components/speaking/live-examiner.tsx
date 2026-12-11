@@ -66,6 +66,7 @@ import {
 import { levelFromSamples, type MicProblem, micProblem, mmss, pickRecorderType, uploadTypeFor } from "@/lib/speaking/speaking";
 import { uploadWithRetry } from "@/lib/speaking/upload";
 import { createClient } from "@/lib/supabase/client";
+import { track } from "@/lib/analytics";
 import { getSupabaseEnv } from "@/lib/supabase/env";
 import { invokeFunction } from "@/lib/supabase/functions";
 import { LiveOrb } from "./live-orb";
@@ -523,6 +524,7 @@ function LiveExaminerScreens({ userId, wsHost, credits, usage, stage, setStage }
         setMessage(`Your test couldn't be scored: ${failed[0]!.error}`);
         return;
       }
+      track("test_finished", { module: "speaking", band: null });
       router.push(speakingSessionPath(sessionId.current) + (failed.length ? `?unscored=${failed.map((f) => f.part).join(",")}` : ""));
     },
     [endAnswer, teardown, userId, run, router, setStage, stopLive],
@@ -843,6 +845,7 @@ function LiveExaminerScreens({ userId, wsHost, credits, usage, stage, setStage }
       setStage("error");
       return setMessage(`We couldn't start your test (${error.message}). Try again.`);
     }
+    track("test_started", { module: "speaking" });
     const started = await run(() => invokeFunction<ExaminerLiveStartResponse>(supabase, "examiner-live", { body: { action: "start", session_id: id } }));
     if (!mounted.current) {
       // Left while the examiner was being set up: never connect, and give the held credits back

@@ -1901,6 +1901,9 @@ export type Database = {
           created_at: string
           email: string
           id: number
+          invite_email_error: string | null
+          invite_emailed_at: string | null
+          invite_emails: number
           invited_at: string | null
           invited_by: string | null
           source: string | null
@@ -1911,6 +1914,9 @@ export type Database = {
           created_at?: string
           email: string
           id?: never
+          invite_email_error?: string | null
+          invite_emailed_at?: string | null
+          invite_emails?: number
           invited_at?: string | null
           invited_by?: string | null
           source?: string | null
@@ -1921,6 +1927,9 @@ export type Database = {
           created_at?: string
           email?: string
           id?: never
+          invite_email_error?: string | null
+          invite_emailed_at?: string | null
+          invite_emails?: number
           invited_at?: string | null
           invited_by?: string | null
           source?: string | null
@@ -2131,6 +2140,15 @@ export type Database = {
         }
         Returns: Json
       }
+      admin_invite_stats: { Args: never; Returns: Json }
+      admin_invite_waitlist: {
+        Args: { p_emails?: string[]; p_ids?: number[]; p_resend?: boolean }
+        Returns: {
+          email: string
+          id: number
+          newly_invited: boolean
+        }[]
+      }
       admin_list_promo_codes: { Args: never; Returns: Json }
       admin_list_referrals: { Args: { p_limit?: number }; Returns: Json }
       admin_list_subscriptions: {
@@ -2185,6 +2203,10 @@ export type Database = {
       }
       admin_order_reading_questions: {
         Args: { p_ids: string[]; p_test_id: string }
+        Returns: undefined
+      }
+      admin_record_invite_email: {
+        Args: { p_error?: string; p_id: number; p_newly: boolean }
         Returns: undefined
       }
       admin_refund_credits: {

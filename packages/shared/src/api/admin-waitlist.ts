@@ -3,7 +3,10 @@
 import { z } from "zod";
 import type { Database, Tables } from "../db";
 
-export type WaitlistEntry = Pick<Tables<"waitlist">, "id" | "email" | "country_code" | "source" | "created_at" | "invited_at">;
+export type WaitlistEntry = Pick<
+  Tables<"waitlist">,
+  "id" | "email" | "country_code" | "source" | "created_at" | "invited_at" | "invite_emailed_at" | "invite_email_error"
+>;
 
 /** Waiting/invited counts per country; country_code null = unknown (generated type says string). */
 export type WaitlistCountryCount = Omit<

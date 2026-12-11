@@ -60,8 +60,8 @@ describe("csvField", () => {
 
 describe("waitlistCsv", () => {
   const entries: WaitlistEntry[] = [
-    { id: 1, email: "vn1@example.com", country_code: "VN", source: "hero", created_at: "2026-11-20T10:00:00+00:00", invited_at: null },
-    { id: 2, email: "x@example.com", country_code: null, source: "=cmd", created_at: "2026-11-21T10:00:00+00:00", invited_at: "2026-11-22T10:00:00+00:00" },
+    { id: 1, email: "vn1@example.com", country_code: "VN", source: "hero", created_at: "2026-11-20T10:00:00+00:00", invited_at: null, invite_emailed_at: null, invite_email_error: null },
+    { id: 2, email: "x@example.com", country_code: null, source: "=cmd", created_at: "2026-11-21T10:00:00+00:00", invited_at: "2026-11-22T10:00:00+00:00", invite_emailed_at: "2026-11-22T10:00:05+00:00", invite_email_error: null },
   ];
 
   it("has a BOM, a header and CRLF rows", () => {

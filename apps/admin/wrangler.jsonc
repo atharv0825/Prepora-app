@@ -17,7 +17,10 @@
     "binding": "ASSETS"
   },
   "services": [{ "binding": "WORKER_SELF_REFERENCE", "service": "prepora-admin-staging" }],
-  "vars": { "APP_ENV": "staging" },
+  "vars": { "APP_ENV": "staging", "WEB_URL": "https://staging.prepora.site" },
+  // M12-A1: beta invite emails (Cloudflare Email Sending; prepora.site must be onboarded).
+  // Bindings aren't inherited, so each environment repeats it. Only hello@prepora.site may send.
+  "send_email": [{ "name": "EMAIL", "allowed_sender_addresses": ["hello@prepora.site"] }],
   "observability": { "enabled": true },
 
   // Only reachable through each environment's custom domain (routes are inherited, so they're
@@ -32,7 +35,8 @@
       "preview_urls": true,
       "routes": [{ "pattern": "admin-staging.prepora.site", "custom_domain": true }],
       "services": [{ "binding": "WORKER_SELF_REFERENCE", "service": "prepora-admin-staging" }],
-      "vars": { "APP_ENV": "staging" }
+      "vars": { "APP_ENV": "staging", "WEB_URL": "https://staging.prepora.site" },
+      "send_email": [{ "name": "EMAIL", "allowed_sender_addresses": ["hello@prepora.site"] }]
     },
     "production": {
       // M12: admin.prepora.site. Sign-in is Google + profiles.role = admin; Cloudflare Access in
@@ -40,7 +44,8 @@
       "name": "prepora-admin",
       "routes": [{ "pattern": "admin.prepora.site", "custom_domain": true }],
       "services": [{ "binding": "WORKER_SELF_REFERENCE", "service": "prepora-admin" }],
-      "vars": { "APP_ENV": "production" }
+      "vars": { "APP_ENV": "production", "WEB_URL": "https://prepora.site" },
+      "send_email": [{ "name": "EMAIL", "allowed_sender_addresses": ["hello@prepora.site"] }]
     }
   }
 }

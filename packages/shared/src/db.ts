@@ -70,33 +70,39 @@ export type Database = {
       }
       app_config: {
         Row: {
+          ai_daily_cost_limit_usd: number
           banner_active: boolean
           banner_text: string
           banner_tone: string
           beta_mode: boolean
           beta_since: string | null
+          deepseek_balance_warn_usd: number
           id: boolean
           maintenance_message: string
           maintenance_mode: boolean
           updated_at: string
         }
         Insert: {
+          ai_daily_cost_limit_usd?: number
           banner_active?: boolean
           banner_text?: string
           banner_tone?: string
           beta_mode?: boolean
           beta_since?: string | null
+          deepseek_balance_warn_usd?: number
           id?: boolean
           maintenance_message?: string
           maintenance_mode?: boolean
           updated_at?: string
         }
         Update: {
+          ai_daily_cost_limit_usd?: number
           banner_active?: boolean
           banner_text?: string
           banner_tone?: string
           beta_mode?: boolean
           beta_since?: string | null
+          deepseek_balance_warn_usd?: number
           id?: boolean
           maintenance_message?: string
           maintenance_mode?: boolean
@@ -2419,6 +2425,7 @@ export type Database = {
         }
         Returns: boolean
       }
+      daily_ops_report: { Args: { p_day: string }; Returns: Json }
       expire_credit_buckets: { Args: never; Returns: number }
       export_my_data: { Args: never; Returns: Json }
       get_app_config: { Args: never; Returns: Json }
@@ -2600,6 +2607,7 @@ export type Database = {
       referral_try_reward: { Args: { p_invitee: string }; Returns: boolean }
       refund_credits: { Args: { p_reservation_id: string }; Returns: Json }
       run_credit_maintenance: { Args: never; Returns: Json }
+      run_daily_checks: { Args: never; Returns: string }
       run_speaking_audio_cleanup: { Args: never; Returns: string }
       scrub_personal_data: { Args: { p_doc: Json }; Returns: Json }
       settle_credits: {

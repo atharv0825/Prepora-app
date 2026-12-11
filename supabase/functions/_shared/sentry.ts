@@ -37,3 +37,18 @@ export async function captureException(
   // The worker can be shut down right after the response; flush first.
   await Sentry.flush(2000);
 }
+
+/** A message (not an exception) for alerts, e.g. the daily money check (M12-B5). */
+export async function captureMessage(
+  message: string,
+  context: { fn: string; level?: "warning" | "error"; extra?: Record<string, unknown> },
+): Promise<void> {
+  if (!dsn) return;
+  init();
+  Sentry.withScope((scope) => {
+    scope.setTag("function", context.fn);
+    if (context.extra) scope.setExtras(context.extra);
+    Sentry.captureMessage(message, context.level ?? "warning");
+  });
+  await Sentry.flush(2000);
+}

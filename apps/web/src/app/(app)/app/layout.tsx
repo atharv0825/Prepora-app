@@ -25,9 +25,10 @@ import { getAccount, getCreditCosts, getMyCredits } from "@/lib/supabase/session
 // Dark mode: the inline script sets the theme before anything paints; ThemeProvider keeps it in
 // sync with the account menu's Appearance choice (lib/theme.ts).
 export default async function AppLayout({ children }: LayoutProps<"/app">) {
-  const account = await getAccount();
+  // All at once: costs, config and access don't need the user, and credits shares getAccount's
+  // cached Auth check, so a page waits for two database round trips here instead of three.
+  const [account, credits, costs, config, access] = await Promise.all([getAccount(), getMyCredits(), getCreditCosts(), getAppConfig(), getMyAppAccess()]);
   if (!account) redirect(routes.login);
-  const [credits, costs, config, access] = await Promise.all([getMyCredits(), getCreditCosts(), getAppConfig(), getMyAppAccess()]);
   // M11-A1: maintenance mode and beta mode keep students out (staff always get in).
   if (access?.maintenance) return <MaintenanceScreen message={access.message} />;
   if (access?.beta_waiting) return <BetaWaitingScreen />;

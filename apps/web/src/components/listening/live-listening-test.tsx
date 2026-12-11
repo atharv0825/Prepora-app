@@ -5,6 +5,7 @@ import type { ListeningGradeResponse, ListeningTestPayload } from "@prepora/shar
 import { useCredits } from "@/components/credits/credits-provider";
 import { createClient } from "@/lib/supabase/client";
 import { invokeFunction } from "@/lib/supabase/functions";
+import { track } from "@/lib/analytics";
 import { type GradeListening, ListeningTest } from "./listening-test";
 
 /**
@@ -23,6 +24,7 @@ export function LiveListeningTest({ payload }: { payload: ListeningTestPayload }
         }),
       );
       if (result.data) {
+        track("test_finished", { module: "listening", band: result.data.band });
         const { mode, raw_score, total, band, results, transcripts } = result.data;
         return { data: { mode, raw_score, total, band, results, transcripts }, error: null };
       }
@@ -38,5 +40,5 @@ export function LiveListeningTest({ payload }: { payload: ListeningTestPayload }
     },
     [payload.test.id, run],
   );
-  return <ListeningTest payload={payload} grade={grade} />;
+  return <ListeningTest payload={payload} grade={grade} onBegin={() => track("test_started", { module: "listening" })} />;
 }

@@ -1,5 +1,5 @@
 import { describe, expect, expectTypeOf, it } from "vitest";
-import { analyticsEvents, authEvents, onboardingEvents, type AnalyticsEvent, type AnalyticsEvents } from "./analytics";
+import { activationFunnel, analyticsEvents, authEvents, onboardingEvents, type AnalyticsEvent, type AnalyticsEvents } from "./analytics";
 
 describe("analytics contract", () => {
   it("lists every event exactly once", () => {
@@ -22,5 +22,10 @@ describe("analytics contract", () => {
     for (const e of onboardingEvents) expect(analyticsEvents).toContain(e);
     expectTypeOf<AnalyticsEvents["onboarding_completed"]["test_type"]>().toEqualTypeOf<"academic" | "general">();
     expectTypeOf<AnalyticsEvents["onboarding_completed"]["exam_date"]>().toEqualTypeOf<string | null>();
+  });
+
+  it("has the activation funnel from M12-F4, in order", () => {
+    expect(activationFunnel).toEqual(["signup_completed", "onboarding_completed", "test_started", "test_finished", "ai_result_viewed", "payment_completed"]);
+    for (const e of activationFunnel) expect(analyticsEvents).toContain(e);
   });
 });

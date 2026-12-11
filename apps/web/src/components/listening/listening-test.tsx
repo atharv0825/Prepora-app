@@ -39,7 +39,7 @@ export const EXAM_CHECK_SEC = 120;
  * sheet → submit → results with transcripts. Answers are saved in this browser as they're
  * typed, so a reload doesn't lose them; they're cleared once the test is graded.
  */
-export function ListeningTest({ payload, grade }: { payload: ListeningTestPayload; grade: GradeListening }) {
+export function ListeningTest({ payload, grade, onBegin }: { payload: ListeningTestPayload; grade: GradeListening; onBegin?: () => void }) {
   const [mode, setMode] = useState<ListeningMode | null>(null);
   const [choice, setChoice] = useState<ListeningMode>("exam"); // the mode picked on the start screen
   const [answers, setAnswers] = useState<Answers>({});
@@ -109,6 +109,7 @@ export function ListeningTest({ payload, grade }: { payload: ListeningTestPayloa
 
   function begin(m: ListeningMode) {
     startedAt.current = Date.now();
+    onBegin?.();
     lastPlayed.current = 0;
     setPart(1);
     // Answers saved in this browser from an unfinished go in the same mode.

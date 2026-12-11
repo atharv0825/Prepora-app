@@ -6,6 +6,7 @@ import { cn } from "cn";
 import { buttonVariants } from "@prepora/ui/components/button";
 import { WritingFeedback } from "@prepora/shared/api/score-writing";
 import { WRITING_TASKS, type WritingScores, type WritingTaskNo } from "@prepora/shared/ielts/writing";
+import { ResultViewed } from "@/components/account/result-viewed";
 import { RateResult } from "@/components/feedback/rate-result";
 import { WritingFeedbackView } from "@/components/writing/writing-feedback";
 import { formatDate } from "@/lib/credits";
@@ -74,6 +75,7 @@ export default async function WritingSubmissionPage({ params }: PageProps<"/app/
           date: formatDate(new Date(sub.created_at), timeZone),
         }}
       />
+      <ResultViewed module="writing" band={Number(sub.band)} />
       <RateResult kind="writing_submission" targetId={sub.id} band={Number(sub.band)} initial={rating} />
       {task && (
         <Link href={writingTaskPath(task.id)} className={cn(buttonVariants({ variant: "outline" }), "self-start")}>

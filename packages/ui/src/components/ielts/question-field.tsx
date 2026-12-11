@@ -66,7 +66,7 @@ export function QuestionField({ question: q, value, onChange, compact = false }:
   }
 
   const legend = (
-    <span className="font-medium">
+    <span className="font-semibold">
       {q.prompt}
       {select > 1 && <span className="ml-1 text-sm font-normal text-muted-foreground">(choose {select})</span>}
     </span>
@@ -156,11 +156,11 @@ function TypedGap({ question: q, value, onChange }: Omit<Props, "compact">) {
     <div className="flex flex-col gap-1.5" data-q={q.q_no}>
       <label htmlFor={id} className="flex flex-wrap items-center gap-x-2 gap-y-1.5">
         <QNo n={q.q_no} />
-        <span>{before}</span>
+        <span className="font-semibold">{before}</span>
         {after !== null && (
           <>
             <GapInput id={id} value={text} over={over} onChange={onChange} />
-            <span>{after}</span>
+            <span className="font-semibold">{after}</span>
           </>
         )}
       </label>

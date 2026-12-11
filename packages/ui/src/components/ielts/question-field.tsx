@@ -136,7 +136,7 @@ export function QuestionField({ question: q, value, onChange, compact = false }:
               >
                 {CHOICE_TEXT[label] ? label[0]!.toUpperCase() : label}
               </span>
-              {text ? <span>{text}</span> : <span className="sr-only">{labelName(q, label)}</span>}
+              {text ? <span className="font-medium">{text}</span> : <span className="sr-only">{labelName(q, label)}</span>}
             </label>
           );
         })}

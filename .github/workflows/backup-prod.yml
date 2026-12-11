@@ -1,0 +1,137 @@
+# M12-B4: the Free-plan safety net for production (until Supabase Pro has its own backups).
+#
+# Every night (02:00 IST):
+#   1. pg_dump of the production database: schema and data, auth included (custom format).
+#   2. Encrypted with age to the owner's PUBLIC key (the private key is never in GitHub), then
+#      uploaded to the private R2 bucket prepora-backups: nightly/<date>.dump.age, and on Sundays
+#      also weekly/<date>.dump.age. Keeps the newest 14 nightly and 8 weekly copies.
+#   3. Free plan check: database and file storage against the Free limits (admin_storage_usage).
+#      At 70 % or more this job fails, so GitHub emails the owner.
+#   4. Keep-awake: a request to the API and the health function. Free projects pause after 7 days
+#      without requests; the dump itself also counts as activity.
+#
+# The restore test (monthly, on your machine): scripts/restore-backup.sh.
+#
+# The "backups" environment (no approval needed, unlike "production"), set up by the owner:
+#   secrets  PROD_DB_URL                   session pooler connection string, with the password
+#            R2_BACKUP_ACCESS_KEY_ID       an R2 API token limited to the prepora-backups bucket
+#            R2_BACKUP_SECRET_ACCESS_KEY
+#            R2_ACCOUNT_ID
+#   vars     AGE_RECIPIENT                 the age public key (age1…)
+#            PROD_SUPABASE_URL             https://<prod-ref>.supabase.co
+#            PROD_SUPABASE_PUBLISHABLE_KEY for the keep-awake request
+# Until PROD_DB_URL is set the job only says so and passes.
+
+name: Production backup
+
+on:
+  schedule:
+    - cron: "30 20 * * *" # 20:30 UTC = 02:00 IST
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: backup-prod
+  cancel-in-progress: false
+
+jobs:
+  backup:
+    runs-on: ubuntu-latest
+    environment: backups
+    timeout-minutes: 30
+    env:
+      PROD_DB_URL: ${{ secrets.PROD_DB_URL }}
+      AWS_ACCESS_KEY_ID: ${{ secrets.R2_BACKUP_ACCESS_KEY_ID }}
+      AWS_SECRET_ACCESS_KEY: ${{ secrets.R2_BACKUP_SECRET_ACCESS_KEY }}
+      AWS_DEFAULT_REGION: auto
+      R2_ENDPOINT: https://${{ secrets.R2_ACCOUNT_ID }}.r2.cloudflarestorage.com
+      BUCKET: prepora-backups
+      AGE_RECIPIENT: ${{ vars.AGE_RECIPIENT }}
+      PROD_SUPABASE_URL: ${{ vars.PROD_SUPABASE_URL }}
+      PROD_SUPABASE_PUBLISHABLE_KEY: ${{ vars.PROD_SUPABASE_PUBLISHABLE_KEY }}
+    steps:
+      - name: Set up?
+        id: ready
+        run: |
+          if [ -z "$PROD_DB_URL" ]; then
+            echo "::notice::The backups environment isn't set up yet (PROD_DB_URL). Nothing to do."
+            echo "ok=false" >> "$GITHUB_OUTPUT"; exit 0
+          fi
+          missing=""
+          for n in AWS_ACCESS_KEY_ID AWS_SECRET_ACCESS_KEY AGE_RECIPIENT; do [ -n "${!n}" ] || missing="$missing $n"; done
+          if [ -n "$missing" ]; then echo "::error::Missing in the backups environment:$missing"; exit 1; fi
+          echo "ok=true" >> "$GITHUB_OUTPUT"
+
+      - name: Install pg_dump 17 and age
+        if: steps.ready.outputs.ok == 'true'
+        run: |
+          sudo install -d /usr/share/postgresql-common/pgdg
+          sudo curl -fsSL -o /usr/share/postgresql-common/pgdg/apt.postgresql.org.asc https://www.postgresql.org/media/keys/ACCC4CF8.asc
+          echo "deb [signed-by=/usr/share/postgresql-common/pgdg/apt.postgresql.org.asc] https://apt.postgresql.org/pub/repos/apt $(lsb_release -cs)-pgdg main" | sudo tee /etc/apt/sources.list.d/pgdg.list >/dev/null
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq postgresql-client-17 age >/dev/null
+          /usr/lib/postgresql/17/bin/pg_dump --version
+
+      - name: Dump, encrypt, upload
+        if: steps.ready.outputs.ok == 'true'
+        run: |
+          set -euo pipefail
+          day=$(date -u +%F)
+          /usr/lib/postgresql/17/bin/pg_dump "$PROD_DB_URL" --format=custom --no-owner --no-privileges --file=backup.dump
+          size=$(stat -c %s backup.dump)
+          echo "Dump: $size bytes"
+          [ "$size" -gt 100000 ] || { echo "::error::The dump is suspiciously small ($size bytes)."; exit 1; }
+          age -r "$AGE_RECIPIENT" -o backup.dump.age backup.dump
+          rm backup.dump
+          aws s3 cp backup.dump.age "s3://$BUCKET/nightly/$day.dump.age" --endpoint-url "$R2_ENDPOINT" --only-show-errors
+          if [ "$(date -u +%u)" = "7" ]; then
+            aws s3 cp backup.dump.age "s3://$BUCKET/weekly/$day.dump.age" --endpoint-url "$R2_ENDPOINT" --only-show-errors
+          fi
+          echo "Uploaded nightly/$day.dump.age"
+
+      - name: Keep the newest 14 nightly and 8 weekly
+        if: steps.ready.outputs.ok == 'true'
+        run: |
+          set -euo pipefail
+          prune() {
+            local prefix=$1 keep=$2
+            aws s3api list-objects-v2 --bucket "$BUCKET" --prefix "$prefix/" --endpoint-url "$R2_ENDPOINT" --query 'Contents[].Key' --output text \
+              | tr '\t' '\n' | grep -v '^None$' | sort -r | tail -n +$((keep + 1)) \
+              | while read -r key; do
+                  [ -n "$key" ] || continue
+                  echo "Removing $key"
+                  aws s3 rm "s3://$BUCKET/$key" --endpoint-url "$R2_ENDPOINT" --only-show-errors
+                done
+          }
+          prune nightly 14
+          prune weekly 8
+
+      - name: Free plan limits (fails at 70 %)
+        if: steps.ready.outputs.ok == 'true'
+        run: |
+          set -euo pipefail
+          json=$(/usr/lib/postgresql/17/bin/psql "$PROD_DB_URL" -At -c "select public.admin_storage_usage()")
+          echo "$json"
+          python3 - "$json" <<'PY'
+          import json, sys
+          u = json.loads(sys.argv[1])
+          bad = []
+          for name, used, limit in [("database", u["db_bytes"], u["db_limit_bytes"]), ("file storage", u["storage_bytes"], u["storage_limit_bytes"])]:
+              share = used / limit
+              print(f"{name}: {used / 1048576:.1f} MB of {limit / 1048576:.0f} MB ({share:.0%})")
+              if share >= 0.7:
+                  bad.append(f"{name} is at {share:.0%} of the Free plan")
+          if bad:
+              print("::error::" + "; ".join(bad) + ". Time to move to Supabase Pro.")
+              sys.exit(1)
+          PY
+
+      - name: Keep the project awake
+        if: always() && steps.ready.outputs.ok == 'true' && env.PROD_SUPABASE_URL != ''
+        run: |
+          curl -fsS -o /dev/null -w "health %{http_code}\n" "$PROD_SUPABASE_URL/functions/v1/health"
+          # Any answer from the API counts as activity, so the status isn't checked here.
+          curl -sS -o /dev/null -w "rest %{http_code}\n" "$PROD_SUPABASE_URL/rest/v1/plans?select=id&limit=1" \
+            -H "apikey: $PROD_SUPABASE_PUBLISHABLE_KEY"

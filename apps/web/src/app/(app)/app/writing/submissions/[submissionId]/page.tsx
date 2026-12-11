@@ -6,10 +6,12 @@ import { cn } from "cn";
 import { buttonVariants } from "@prepora/ui/components/button";
 import { WritingFeedback } from "@prepora/shared/api/score-writing";
 import { WRITING_TASKS, type WritingScores, type WritingTaskNo } from "@prepora/shared/ielts/writing";
+import { RateResult } from "@/components/feedback/rate-result";
 import { WritingFeedbackView } from "@/components/writing/writing-feedback";
 import { formatDate } from "@/lib/credits";
 import { validTimeZone } from "@/lib/onboarding";
 import { routes, writingTaskPath } from "@/lib/routes";
+import { savedRating } from "@/lib/result-feedback";
 import { createClient } from "@/lib/supabase/server";
 import { getAccount } from "@/lib/supabase/session";
 import { taskKindLabel } from "@/lib/writing/writing";
@@ -35,7 +37,10 @@ export default async function WritingSubmissionPage({ params }: PageProps<"/app/
   const feedback = WritingFeedback.safeParse(sub.feedback);
   if (!feedback.success) notFound();
   // The task, if it's still published (an archived task's prompt isn't readable by students).
-  const { data: task } = await supabase.from("writing_tasks").select("id, task_no, test_type, title, prompt").eq("id", sub.task_id).maybeSingle();
+  const [{ data: task }, rating] = await Promise.all([
+    supabase.from("writing_tasks").select("id, task_no, test_type, title, prompt").eq("id", sub.task_id).maybeSingle(),
+    savedRating(supabase, "writing_submission", sub.id),
+  ]);
   // Archived tasks aren't readable by students, and submissions don't store the task number, so for
   // those it's a best guess from the length (it only picks "Task Achievement" vs "Task Response").
   const taskNo = (task?.task_no ?? (sub.word_count >= 250 ? 2 : 1)) as WritingTaskNo;
@@ -69,6 +74,7 @@ export default async function WritingSubmissionPage({ params }: PageProps<"/app/
           date: formatDate(new Date(sub.created_at), timeZone),
         }}
       />
+      <RateResult kind="writing_submission" targetId={sub.id} band={Number(sub.band)} initial={rating} />
       {task && (
         <Link href={writingTaskPath(task.id)} className={cn(buttonVariants({ variant: "outline" }), "self-start")}>
           Write this task again <ArrowRight />

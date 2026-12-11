@@ -24,6 +24,7 @@ export const routes = {
   app: "/app", // signed-in home (M1-F1 placeholder)
   profile: "/app/profile", // M1-F3
   settings: "/app/settings", // M11-F5: notifications, export data, delete account
+  feedback: "/app/feedback", // M12-F3: "Send feedback" from the account menu
   invite: "/app/invite", // M11.5-F1: invite friends (referral link, credits earned)
   onboarding: "/app/onboarding", // M2-F2: 3 steps after the first sign-in
   credits: "/app/credits", // M3-F1: "Credits & usage"

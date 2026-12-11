@@ -1405,6 +1405,51 @@ export type Database = {
           },
         ]
       }
+      result_feedback: {
+        Row: {
+          band_shown: number | null
+          created_at: string
+          id: string
+          kind: string
+          note: string | null
+          page: string | null
+          rating: string | null
+          reason: string | null
+          screenshot_path: string | null
+          target_id: string | null
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          band_shown?: number | null
+          created_at?: string
+          id?: string
+          kind: string
+          note?: string | null
+          page?: string | null
+          rating?: string | null
+          reason?: string | null
+          screenshot_path?: string | null
+          target_id?: string | null
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          band_shown?: number | null
+          created_at?: string
+          id?: string
+          kind?: string
+          note?: string | null
+          page?: string | null
+          rating?: string | null
+          reason?: string | null
+          screenshot_path?: string | null
+          target_id?: string | null
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
       speaking_responses: {
         Row: {
           audio_paths: string[]
@@ -2577,6 +2622,16 @@ export type Database = {
         }
         Returns: Json
       }
+      rate_result: {
+        Args: {
+          p_kind: string
+          p_note?: string
+          p_rating: string
+          p_reason?: string
+          p_target_id: string
+        }
+        Returns: Json
+      }
       reading_test_title: {
         Args: {
           p_mock: boolean
@@ -2610,6 +2665,10 @@ export type Database = {
       run_daily_checks: { Args: never; Returns: string }
       run_speaking_audio_cleanup: { Args: never; Returns: string }
       scrub_personal_data: { Args: { p_doc: Json }; Returns: Json }
+      send_feedback: {
+        Args: { p_note: string; p_page?: string; p_screenshot_path?: string }
+        Returns: string
+      }
       settle_credits: {
         Args: { p_keep: number; p_reservation_id: string }
         Returns: Json

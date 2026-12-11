@@ -39,8 +39,8 @@ test.describe("beta invites (API)", () => {
     const first = await admin.client.rpc("admin_invite_waitlist", { p_ids: [listedId], p_emails: [fresh.toUpperCase()] });
     expect(first.error).toBeNull();
     expect(first.data!.map((r) => [r.email, r.newly_invited]).sort()).toEqual([
+      [listed, true], // sorted: "…-listed@" before "…-new@"
       [fresh, true],
-      [listed, true],
     ]);
 
     const db = adminClient();

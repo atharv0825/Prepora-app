@@ -453,6 +453,10 @@ verify_jwt = false
 [functions.cleanup-speaking-audio]
 verify_jwt = false
 
+# M12-B5: the daily money check, called by pg_cron with the cron secret (no user JWT).
+[functions.daily-checks]
+verify_jwt = false
+
 # The payment reviewer's password sign-in: called signed out. Off unless its secrets are set.
 [functions.review-login]
 verify_jwt = false

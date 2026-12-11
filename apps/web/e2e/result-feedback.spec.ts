@@ -97,7 +97,7 @@ test("Send feedback saves a note with the page it came from", async ({ page, con
   await expect(page).toHaveURL(/\/app\/feedback\?from=%2Fapp/);
 
   await page.getByLabel("What's on your mind?").fill("The timer is hard to see.");
-  await page.getByRole("button", { name: "Send feedback" }).click();
+  await page.getByRole("button", { name: "Send feedback", exact: true }).click();
   await expect(page.getByTestId("feedback-sent")).toBeVisible();
 
   const { data: rows } = await adminClient().from("result_feedback").select("kind, target_id, note, page, screenshot_path").eq("user_id", u.id).throwOnError();

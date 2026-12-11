@@ -12,6 +12,7 @@ import {
 import { Badge } from "@prepora/ui/components/badge";
 import { Button, buttonVariants } from "@prepora/ui/components/button";
 import { AdminOnly } from "@/components/admin-only";
+import { INVITE_FORM_ID, InvitePanel, InviteSelectedButton, ResendButton } from "@/components/invite-controls";
 import { getViewer } from "@/lib/session";
 import { createClient } from "@/lib/supabase/server";
 import { countryName, formatDate, formatDateTime } from "@/lib/users";
@@ -20,7 +21,9 @@ import { waitlistSelect } from "@/lib/waitlist";
 export const metadata: Metadata = { title: "Waitlist" };
 
 // M2-A2: the beta waitlist, filtered by country and status (waiting / invited / all), 50 per
-// page, newest first, with a CSV export of the same filters. Admins only (RLS). Invites: M12.
+// page, newest first, with a CSV export of the same filters. Admins only (RLS).
+// M12-A1: invites (next N oldest first, selected rows, or by email), each emailed from
+// hello@prepora.site, with Resend, and invited → signed up → activated counts.
 
 const selectClass =
   "h-11 rounded-full border border-input bg-background px-4 text-sm outline-none focus-visible:ring-3 focus-visible:ring-ring/40";
@@ -38,10 +41,12 @@ export default async function WaitlistPage({ searchParams }: PageProps<"/waitlis
   const query = parseAdminWaitlistQuery(await searchParams);
   const supabase = await createClient();
   const from = (query.page - 1) * ADMIN_WAITLIST_PAGE_SIZE;
-  const [{ data, count, error }, { data: counts }] = await Promise.all([
+  const [{ data, count, error }, { data: counts }, { data: statsJson }] = await Promise.all([
     waitlistSelect(supabase, query).range(from, from + ADMIN_WAITLIST_PAGE_SIZE - 1),
     supabase.rpc("admin_waitlist_by_country"),
+    supabase.rpc("admin_invite_stats"),
   ]);
+  const stats = statsJson as { invited: number; signed_up: number; activated: number; email_failed: number } | null;
   if (error) console.error("waitlist failed", error.code, error.message);
 
   const rows = (data ?? []) as WaitlistEntry[];
@@ -74,6 +79,24 @@ export default async function WaitlistPage({ searchParams }: PageProps<"/waitlis
           <Download /> Export CSV
         </a>
       </div>
+
+      {stats && (
+        <dl className="grid gap-3 sm:grid-cols-4" data-testid="invite-stats">
+          {[
+            ["Invited", stats.invited],
+            ["Signed up", stats.signed_up],
+            ["Activated (did a practice)", stats.activated],
+            ["Invite emails failed", stats.email_failed],
+          ].map(([k, v]) => (
+            <div key={k} className="rounded-2xl border border-border p-4">
+              <dt className="text-sm text-muted-foreground">{k}</dt>
+              <dd className="text-2xl font-semibold tabular-nums">{Number(v).toLocaleString("en")}</dd>
+            </div>
+          ))}
+        </dl>
+      )}
+
+      <InvitePanel countries={countryOptions.filter((c) => c.code !== UNKNOWN_COUNTRY)} defaultCountry={query.country && query.country !== UNKNOWN_COUNTRY ? query.country : null} />
 
       <form method="get" role="search" aria-label="Filter the waitlist" className="flex flex-col gap-3 sm:flex-row sm:items-end">
         <label className="flex flex-col gap-1.5 text-sm font-medium">
@@ -109,14 +132,20 @@ export default async function WaitlistPage({ searchParams }: PageProps<"/waitlis
         </p>
       ) : (
         <>
-          <p className="text-sm text-muted-foreground" aria-live="polite">
-            {total === 0 ? "Nobody here." : `${total.toLocaleString("en")} ${total === 1 ? "person" : "people"}`}
-          </p>
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <p className="text-sm text-muted-foreground" aria-live="polite">
+              {total === 0 ? "Nobody here." : `${total.toLocaleString("en")} ${total === 1 ? "person" : "people"}`}
+            </p>
+            {rows.some((w) => !w.invited_at) && <InviteSelectedButton />}
+          </div>
           {rows.length > 0 && (
-            <div className="overflow-x-auto rounded-2xl border border-border">
+            <form id={INVITE_FORM_ID} className="overflow-x-auto rounded-2xl border border-border">
               <table className="w-full min-w-[640px] text-left text-sm">
                 <thead className="bg-muted/60 text-xs text-muted-foreground">
                   <tr>
+                    <th scope="col" className="w-10 px-4 py-3 font-medium">
+                      <span className="sr-only">Select</span>
+                    </th>
                     <th scope="col" className="px-4 py-3 font-medium">Email</th>
                     <th scope="col" className="px-4 py-3 font-medium">Country</th>
                     <th scope="col" className="px-4 py-3 font-medium">Source</th>
@@ -127,15 +156,28 @@ export default async function WaitlistPage({ searchParams }: PageProps<"/waitlis
                 <tbody className="divide-y divide-border">
                   {rows.map((w) => (
                     <tr key={w.id}>
+                      <td className="px-4 py-3">
+                        {!w.invited_at && <input type="checkbox" name="id" value={w.id} aria-label={`Select ${w.email}`} className="size-4" />}
+                      </td>
                       <td className="px-4 py-3 break-all">{w.email}</td>
                       <td className="px-4 py-3">{w.country_code ? countryName(w.country_code) : "Unknown"}</td>
                       <td className="px-4 py-3 text-muted-foreground">{w.source ?? "—"}</td>
                       <td className="px-4 py-3 whitespace-nowrap">{formatDate(w.created_at)}</td>
                       <td className="px-4 py-3 whitespace-nowrap">
                         {w.invited_at ? (
-                          <Badge variant="secondary" title={formatDateTime(w.invited_at)}>
-                            Invited
-                          </Badge>
+                          <span className="flex items-center gap-2">
+                            <Badge variant="secondary" title={formatDateTime(w.invited_at)}>
+                              Invited
+                            </Badge>
+                            {w.invite_email_error ? (
+                              <Badge variant="destructive" title={w.invite_email_error}>
+                                Email failed
+                              </Badge>
+                            ) : (
+                              !w.invite_emailed_at && <Badge variant="outline">Not emailed</Badge>
+                            )}
+                            <ResendButton id={w.id} email={w.email} />
+                          </span>
                         ) : (
                           <Badge variant="outline">Waiting</Badge>
                         )}
@@ -144,7 +186,7 @@ export default async function WaitlistPage({ searchParams }: PageProps<"/waitlis
                   ))}
                 </tbody>
               </table>
-            </div>
+            </form>
           )}
           {pages > 1 && (
             <nav aria-label="Pages" className="flex items-center justify-between gap-3">

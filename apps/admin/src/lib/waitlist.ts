@@ -5,7 +5,7 @@ import type { createClient } from "@/lib/supabase/server";
 // Waitlist query shared by the page and the CSV export (M2-A2), so both apply the same filters.
 // Reads through RLS: admins see rows, everyone else none.
 
-export const WAITLIST_COLUMNS = "id, email, country_code, source, created_at, invited_at";
+export const WAITLIST_COLUMNS = "id, email, country_code, source, created_at, invited_at, invite_emailed_at, invite_email_error";
 
 type Client = Awaited<ReturnType<typeof createClient>>;
 

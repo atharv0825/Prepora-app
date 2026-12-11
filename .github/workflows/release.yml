@@ -151,6 +151,16 @@ jobs:
             echo "$url → $code"
           done
 
+      # 5b. M12-I1 smoke test: public pages, sign-in page, robots/sitemap, health, admin (read-only).
+      - name: Smoke test (Playwright)
+        env:
+          SMOKE_BASE_URL: https://prepora.site
+          SMOKE_ADMIN_URL: https://admin.prepora.site
+          SMOKE_HEALTH_URL: https://${{ secrets.SUPABASE_PROJECT_REF }}.supabase.co/functions/v1/health
+        run: |
+          pnpm --filter @prepora/web exec playwright install --with-deps chromium
+          pnpm --filter @prepora/web smoke
+
       # 6. Tag: vYYYY.MM.DD-n (n counts releases that day).
       - name: Tag the release
         run: |

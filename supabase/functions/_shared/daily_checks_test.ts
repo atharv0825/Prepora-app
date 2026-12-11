@@ -1,4 +1,8 @@
-import { assertEquals } from "jsr:@std/assert@1";
+// Local helper, like the other tests here: no jsr imports, so deno.lock stays as it is.
+const assertEquals = (actual: unknown, expected: unknown) => {
+  const a = JSON.stringify(actual), e = JSON.stringify(expected);
+  if (a !== e) throw new Error(`expected ${e}, got ${a}`);
+};
 import { checkDay, type DailyReport, indiaYesterday, problems } from "./daily_checks.ts";
 
 const ok: DailyReport = {

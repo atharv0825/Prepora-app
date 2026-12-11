@@ -2,7 +2,8 @@
 
 import { useState, useTransition } from "react";
 import Link from "next/link";
-import { Coins, Gift, LogOut, Monitor, Moon, Settings, Sun, UserRound } from "lucide-react";
+import { usePathname } from "next/navigation";
+import { Coins, Gift, LogOut, MessageSquare, Monitor, Moon, Settings, Sun, UserRound } from "lucide-react";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -31,6 +32,7 @@ export function AccountMenu({ name, email, avatarUrl }: { name: string; email: s
   const [photoFailed, setPhotoFailed] = useState(false);
   const photo = avatarUrl && !photoFailed ? avatarUrl : null;
   const { theme, setTheme } = useTheme();
+  const pathname = usePathname();
 
   return (
     <DropdownMenu>
@@ -62,6 +64,9 @@ export function AccountMenu({ name, email, avatarUrl }: { name: string; email: s
         </DropdownMenuLinkItem>
         <DropdownMenuLinkItem render={<Link href={routes.settings} />}>
           <Settings aria-hidden /> Settings
+        </DropdownMenuLinkItem>
+        <DropdownMenuLinkItem render={<Link href={`${routes.feedback}?from=${encodeURIComponent(pathname)}`} />}>
+          <MessageSquare aria-hidden /> Send feedback
         </DropdownMenuLinkItem>
         <DropdownMenuSeparator />
         <DropdownMenuLabel className="pb-1 text-xs font-medium text-muted-foreground" id="appearance-label">

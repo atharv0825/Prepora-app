@@ -70,33 +70,39 @@ export type Database = {
       }
       app_config: {
         Row: {
+          ai_daily_cost_limit_usd: number
           banner_active: boolean
           banner_text: string
           banner_tone: string
           beta_mode: boolean
           beta_since: string | null
+          deepseek_balance_warn_usd: number
           id: boolean
           maintenance_message: string
           maintenance_mode: boolean
           updated_at: string
         }
         Insert: {
+          ai_daily_cost_limit_usd?: number
           banner_active?: boolean
           banner_text?: string
           banner_tone?: string
           beta_mode?: boolean
           beta_since?: string | null
+          deepseek_balance_warn_usd?: number
           id?: boolean
           maintenance_message?: string
           maintenance_mode?: boolean
           updated_at?: string
         }
         Update: {
+          ai_daily_cost_limit_usd?: number
           banner_active?: boolean
           banner_text?: string
           banner_tone?: string
           beta_mode?: boolean
           beta_since?: string | null
+          deepseek_balance_warn_usd?: number
           id?: boolean
           maintenance_message?: string
           maintenance_mode?: boolean
@@ -1399,6 +1405,51 @@ export type Database = {
           },
         ]
       }
+      result_feedback: {
+        Row: {
+          band_shown: number | null
+          created_at: string
+          id: string
+          kind: string
+          note: string | null
+          page: string | null
+          rating: string | null
+          reason: string | null
+          screenshot_path: string | null
+          target_id: string | null
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          band_shown?: number | null
+          created_at?: string
+          id?: string
+          kind: string
+          note?: string | null
+          page?: string | null
+          rating?: string | null
+          reason?: string | null
+          screenshot_path?: string | null
+          target_id?: string | null
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          band_shown?: number | null
+          created_at?: string
+          id?: string
+          kind?: string
+          note?: string | null
+          page?: string | null
+          rating?: string | null
+          reason?: string | null
+          screenshot_path?: string | null
+          target_id?: string | null
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
       speaking_responses: {
         Row: {
           audio_paths: string[]
@@ -2089,6 +2140,7 @@ export type Database = {
         }
         Returns: Json
       }
+      admin_beta_review: { Args: { p_days?: number }; Returns: Json }
       admin_billing_summary: { Args: never; Returns: Json }
       admin_dashboard_metrics: { Args: never; Returns: Json }
       admin_get_app_config: { Args: never; Returns: Json }
@@ -2441,6 +2493,7 @@ export type Database = {
         }
         Returns: boolean
       }
+      daily_ops_report: { Args: { p_day: string }; Returns: Json }
       expire_credit_buckets: { Args: never; Returns: number }
       export_my_data: { Args: never; Returns: Json }
       get_app_config: { Args: never; Returns: Json }
@@ -2592,6 +2645,16 @@ export type Database = {
         }
         Returns: Json
       }
+      rate_result: {
+        Args: {
+          p_kind: string
+          p_note?: string
+          p_rating: string
+          p_reason?: string
+          p_target_id: string
+        }
+        Returns: Json
+      }
       reading_test_title: {
         Args: {
           p_mock: boolean
@@ -2622,8 +2685,13 @@ export type Database = {
       referral_try_reward: { Args: { p_invitee: string }; Returns: boolean }
       refund_credits: { Args: { p_reservation_id: string }; Returns: Json }
       run_credit_maintenance: { Args: never; Returns: Json }
+      run_daily_checks: { Args: never; Returns: string }
       run_speaking_audio_cleanup: { Args: never; Returns: string }
       scrub_personal_data: { Args: { p_doc: Json }; Returns: Json }
+      send_feedback: {
+        Args: { p_note: string; p_page?: string; p_screenshot_path?: string }
+        Returns: string
+      }
       settle_credits: {
         Args: { p_keep: number; p_reservation_id: string }
         Returns: Json

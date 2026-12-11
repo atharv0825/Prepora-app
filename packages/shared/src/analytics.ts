@@ -42,6 +42,22 @@ export interface AnalyticsEvents {
   allowance_hit: { allowance: string; plan: Plan; day_of_period: number };
   topup_purchased: { pack: string; credits: number; price: number; currency: string };
   mic_permission_denied: { browser: string; os: string };
+  /** M12-F3: "Was this band accurate?" answered (or changed) under a Writing or Speaking result. */
+  result_rated: { kind: "writing_submission" | "speaking_response" | "speaking_session"; rating: "up" | "down"; reason: string | null; band: number };
+  /** M12-F3: "Send feedback" from the app menu. */
+  feedback_sent: { has_screenshot: boolean };
+  /**
+   * M12-F4 activation funnel: signup_completed → onboarding_completed → test_started →
+   * test_finished → ai_result_viewed → payment_completed. One event per step, with the module as a
+   * property, so one PostHog funnel covers every module (PostHog counts each person's first time).
+   */
+  test_started: { module: Module };
+  /** Answers graded (Reading, Listening) or scored by the AI (Writing, Speaking). */
+  test_finished: { module: Module; band: number | null };
+  /** A Writing or Speaking result page with its AI band was opened. */
+  ai_result_viewed: { module: "writing" | "speaking"; band: number | null };
+  /** The payment's webhook was applied and the success page saw it. */
+  payment_completed: { kind: "subscription" | "exam_pack" | "topup"; plan: string | null };
 }
 
 interface SubscriptionProps {
@@ -87,6 +103,22 @@ export const analyticsEvents = [
   "allowance_hit",
   "topup_purchased",
   "mic_permission_denied",
+  "result_rated",
+  "feedback_sent",
+  "test_started",
+  "test_finished",
+  "ai_result_viewed",
+  "payment_completed",
+] as const satisfies readonly AnalyticsEvent[];
+
+/** The activation funnel's steps, in order (M12-F4). */
+export const activationFunnel = [
+  "signup_completed",
+  "onboarding_completed",
+  "test_started",
+  "test_finished",
+  "ai_result_viewed",
+  "payment_completed",
 ] as const satisfies readonly AnalyticsEvent[];
 
 /** Auth events (M1-C2), sent by the web app after sign-in (M1-F1/F4). */

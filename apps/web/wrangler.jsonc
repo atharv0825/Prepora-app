@@ -31,6 +31,10 @@
     "APP_ENV": "staging"
   },
   "observability": { "enabled": true },
+  // Smart Placement: run the Worker near Supabase (prod is in Mumbai) rather than at the
+  // visitor's edge (Jio users land in Singapore), so each of a page's database calls is a short
+  // hop. Inherited by both environments.
+  "placement": { "mode": "smart" },
 
   // Addresses. No *.workers.dev URL and no per-version preview URLs: each environment is reached
   // only through its own custom domain on prepora.site (Cloudflare creates the DNS record and

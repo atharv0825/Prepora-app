@@ -375,10 +375,12 @@ type Group = {
   letterList: string[];
   questions: { number: number; text: string[]; choices: string[] }[];
   rules: GroupRules | null;
-  /** Listening completion groups: the last sub-heading ("Accommodation"), put before the questions under it. */
+  /** Completion groups: the last sub-heading ("Accommodation"), put before the questions under it. */
   context: string | null;
-  /** Listening: a sub-heading just before the first question (becomes the context). */
+  /** A sub-heading just before the first question (becomes the context). */
   pending: string | null;
+  /** Reading: the questions are numbers written in gaps (notes, summaries), not "7. …" lines. */
+  inline?: boolean;
   /** From "SECTION 1 Questions 1–10": dropped quietly when the real groups follow under it. */
   sectionHeading: boolean;
 };
@@ -455,6 +457,43 @@ function listeningQuestion(gr: Group, l: string): boolean {
   // In a form, notes or a table, a line between questions is a sub-heading, not a wrapped question.
   if (gr.questions.length && gr.rules?.q_type && COMPLETION.includes(gr.rules.q_type) && !LETTERED.test(l)) {
     if (!/^example\b/i.test(l) && l.length <= 100) gr.context = bare(l).replace(/[:\s]+$/, "");
+    return true;
+  }
+  return false;
+}
+
+/**
+ * Reading's notes, tables, summaries and flow-charts number their gaps inside the text ("covered
+ * in sheepskin or 7 ______", "only a 36 ______ amount"): one question per gap, as in Listening.
+ * Returns true when the line was used. Only in completion groups, and never for a "7. …" line.
+ */
+function readingGapQuestion(gr: Group, line: string): boolean {
+  const l = listeningLine(line);
+  if (!l) return false;
+  const inRange = (n: number) => n >= gr.from && n <= gr.to;
+  const dotted = l.match(NUMBERED);
+  if (dotted && inRange(Number(dotted[1]))) return false;
+  const gaps = [...l.matchAll(INLINE_GAP)].filter((m) => inRange(Number(m[2])));
+  const completion = () => {
+    const rules = (gr.rules ??= rulesFromInstructions(gr.instructions.join(" "), gr.romanList.length > 0, gr.letterList.length > 0, "reading"));
+    return rules.q_type !== null && COMPLETION.includes(rules.q_type);
+  };
+  if (gaps.length && completion()) {
+    gr.inline = true;
+    for (const m of gaps) {
+      const n = Number(m[2]);
+      // This question's gap → ___; the line's other numbered gaps → (k), so it reads as on paper.
+      const prompt = l
+        .replace(INLINE_GAP, (all, pre: string, num: string) => (inRange(Number(num)) ? `${pre}${Number(num) === n ? "___" : `(${num})`}` : all))
+        .replace(/\s{2,}/g, " ")
+        .trim();
+      gr.questions.push({ number: n, text: [withContext(gr, prompt)], choices: [] });
+    }
+    return true;
+  }
+  // Notes: a line between gap questions is a sub-heading ("Conté's method"), not a wrapped question.
+  if (gr.inline && gr.questions.length && !LETTERED.test(l) && !/^example\b/i.test(l) && l.length <= 100) {
+    gr.context = bare(l).replace(/[:\s]+$/, "");
     return true;
   }
   return false;
@@ -633,7 +672,7 @@ export function parseReadingDraft(text: string, opts: ParseOptions = {}): Import
           }
           qline = listeningLine(line);
           if (!qline || listeningQuestion(gr, qline)) break;
-        }
+        } else if (readingGapQuestion(gr, line)) break;
         const num = qline.match(NUMBERED);
         const roman = qline.match(ROMAN);
         const letter = qline.match(LETTERED);
@@ -659,7 +698,8 @@ export function parseReadingDraft(text: string, opts: ParseOptions = {}): Import
           else current.text.push(qline);
         } else if (!current) {
           gr.instructions.push(listening ? bare(qline) : b);
-          if (listening && !/^example\b/i.test(bare(qline))) gr.pending = subHeading(qline);
+          // A sub-heading before the first question ("Early uses of graphite"); bullets of notes aside.
+          if (!/^example\b/i.test(bare(qline))) gr.pending = subHeading(listening ? qline : listeningLine(qline)) ?? (listening ? null : gr.pending);
         }
         break;
       }

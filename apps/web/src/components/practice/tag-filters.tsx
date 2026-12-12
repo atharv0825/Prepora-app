@@ -65,7 +65,7 @@ export function typeHrefs(base: string, params: Params): Record<"academic" | "ge
   return { academic: href("academic"), general: href("general"), all: href("all") };
 }
 
-/** The header's dropdowns side by side. */
+/** The header's dropdowns side by side on one line (phones too); scrolls sideways if they can't fit. */
 export function FilterRow({ children }: { children: React.ReactNode }) {
-  return <div style={{ display: "flex", flexWrap: "wrap", gap: "0.5rem", justifyContent: "center" }}>{children}</div>;
+  return <div style={{ display: "flex", flexWrap: "nowrap", gap: "0.5rem", justifyContent: "center", maxWidth: "100%", overflowX: "auto" }}>{children}</div>;
 }

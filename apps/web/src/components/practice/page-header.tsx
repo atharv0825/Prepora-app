@@ -22,7 +22,7 @@ export function PracticeHeader({
       </div>
       {/* The space between the text and the bar, with the control in its middle. Inline styles, so a
           stale dev stylesheet can't drop the centring. */}
-      {controls && <div style={{ display: "flex", flex: "1 1 0%", justifyContent: "center", minWidth: 0 }}>{controls}</div>}
+      {controls && <div style={{ display: "flex", flex: "1 0 auto", justifyContent: "center" }}>{controls}</div>}
       <div className="shrink-0">{progress}</div>
     </div>
   );

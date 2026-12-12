@@ -230,3 +230,34 @@ describe("difficulty and topic lines (2026-12)", () => {
     expect(r.questions.map((q) => q.number)).toEqual([1, 2]);
   });
 });
+
+describe("numbers written in the gaps (notes, summaries): one question per gap", () => {
+  const r = parseReadingDraft(readFileSync(new URL("./fixtures/reading-import-inline-gaps.txt", import.meta.url), "utf8"), { testType: "academic" });
+
+  it("finds all 40 questions with their answers, and no numbering warnings", () => {
+    expect(r.questions.map((x) => x.number)).toEqual(Array.from({ length: 40 }, (_, i) => i + 1));
+    expect(r.warnings.filter((w) => ["group_count", "numbering", "missing_answer", "extra_answer", "no_gap"].includes(w.kind))).toEqual([]);
+  });
+
+  it("notes: the gap is the question's, under its sub-heading, without the bullet", () => {
+    expect(q(r, 7)).toMatchObject({ q_type: "note_table_completion", max_words: 1, answer: "string" });
+    expect(q(r, 7).prompt).toBe("Early uses of graphite – sticks were covered in sheepskin or ___ to keep hands clean");
+    expect(q(r, 9).prompt).toBe("Conté's method – graphite powder was mixed with water and ___");
+    expect(q(r, 13).prompt).toBe("Later features – in 1889, a luxury pencil was painted ___");
+    expect(parseReadingQuestion(saved(r, 7)).success).toBe(true);
+  });
+
+  it("a summary with a word list: each gap a question, the others shown as (n), the list as its bank", () => {
+    expect(q(r, 37)).toMatchObject({ q_type: "summary_completion", bank: true, answer: "F" });
+    expect(q(r, 37).list).toEqual(["tired", "limited", "practice", "inner", "skills", "outer", "hungry", "dreams"]);
+    expect(q(r, 37).prompt).toContain("only a (36) amount. During deep sleep, it is slowly moved to the ___ part of the brain");
+    expect(parseReadingQuestion(saved(r, 37)).success).toBe(true);
+  });
+
+  it("the other groups still read as before", () => {
+    expect(q(r, 1)).toMatchObject({ q_type: "tfng", answer: "TRUE" });
+    expect(q(r, 14)).toMatchObject({ q_type: "matching_headings", answer: "iv" });
+    expect(q(r, 20)).toMatchObject({ q_type: "sentence_completion", answer: "drones" });
+    expect(q(r, 24).choices).toHaveLength(4);
+  });
+});

@@ -99,7 +99,8 @@ export function formatDateTime(date: Date, timeZone: string | null): string {
 export type AllowanceMeter = { type: AllowanceType; title: string; used: number; limit: number; remaining: number; included: boolean };
 
 export function allowanceMeters(balance: Pick<CreditBalance, "allowances">): AllowanceMeter[] {
-  return balance.allowances.map((a) => ({
+  // Practice sessions were never counted (2026-12): not shown, even from an older server.
+  return balance.allowances.filter((a) => a.type !== "practice_sessions").map((a) => ({
     type: a.type,
     title: allowanceLabels[a.type].title,
     used: a.used,

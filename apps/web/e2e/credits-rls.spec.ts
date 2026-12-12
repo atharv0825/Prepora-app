@@ -52,7 +52,7 @@ test.describe("credits", () => {
     expect(balance).toMatchObject({ plan: "free", balance: 18, spent_today: 0, daily_cap: 8 });
     expect(balance.buckets.map((b) => [b.source, b.remaining])).toEqual([["monthly", 8], ["welcome", 10]]);
     expect(balance.buckets[0]!.expires_at).not.toBeNull();
-    expect(balance.allowances.map((x) => x.type)).toEqual(["reading_tests", "listening_tests", "practice_sessions", "mock_tests"]);
+    expect(balance.allowances.map((x) => x.type)).toEqual(["reading_tests", "listening_tests", "mock_tests"]);
 
     const { url, publishableKey } = localSupabase();
     const anon = createClient<Database>(url, publishableKey, { auth: { persistSession: false } });

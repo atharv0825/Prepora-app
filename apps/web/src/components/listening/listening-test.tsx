@@ -235,7 +235,8 @@ export function ListeningTest({ payload, grade, onBegin }: { payload: ListeningT
 /** "Listening tests this month: 1 of 2 used" (moved here from the list), with the used-up notice. */
 function MonthlyAllowance() {
   const { credits } = useCredits();
-  const allowance = credits?.allowances.find((a) => a.type === "listening_tests") ?? null;
+  // Free only: paid plans have no monthly cap.
+  const allowance = credits?.plan === "free" ? (credits.allowances.find((a) => a.type === "listening_tests") ?? null) : null;
   if (!allowance) return null;
   return (
     <p className="flex flex-wrap items-center gap-2 text-sm text-muted-foreground">

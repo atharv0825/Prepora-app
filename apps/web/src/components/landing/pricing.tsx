@@ -9,7 +9,7 @@ const TESTS = "IELTS-style tests on many different topics";
 const SCORES = "Band scores and feedback for Reading, Listening, Writing & Speaking";
 const PACK_NOTE = "for 3 months · save ₹98";
 
-const gold = ["30+ tests in each section", TESTS, SCORES, "2 full mock tests a week"];
+const gold = ["30+ tests in each section", TESTS, SCORES, "2 full mock tests"];
 const platinum = [
   "50+ tests in each section",
   TESTS,
@@ -17,7 +17,7 @@ const platinum = [
   "Detailed feedback and model answers",
   "Photo upload for handwritten writing",
   "Real AI voice examiner for Speaking",
-  "4 full mock tests a week",
+  "4 full mock tests",
 ];
 
 const plans: PlanCardData[] = [

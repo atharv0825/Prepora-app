@@ -8,7 +8,7 @@ import { abandonMockTest, startMockSet, startMockTest } from "@/lib/mock-actions
 // M10-F3 client pieces: start a mock test (from its first section), give one up, and the clock since it started.
 
 /** Before a mock test has started, the first section's button: starts it, then opens that section. */
-export function StartMockStep({ testType, label, href, disabled }: { testType: "academic" | "general"; label: string; href: string; disabled?: boolean }) {
+export function StartMockStep({ testType, label, href, disabled }: { testType: "academic"; label: string; href: string; disabled?: boolean }) {
   const router = useRouter();
   const [pending, start] = useTransition();
   const [message, setMessage] = useState<string | null>(null);

@@ -10,7 +10,6 @@ import { formatDateTime } from "@/lib/users";
 
 export const metadata: Metadata = { title: "Study plans" };
 
-const TYPE_LABEL = { academic: "Academic", general: "General Training" } as const;
 
 // M8.7-A1: the study plan templates. Students get an active one at random and never see its name.
 // Each row: length, who it's for, coverage, how many students follow it now, active or not.
@@ -42,7 +41,7 @@ export default async function StudyPlansPage() {
           <span className="flex min-w-0 flex-col gap-1">
             <span className="font-medium">{t.name}</span>
             <span className="text-xs text-muted-foreground">
-              {t.days} days · {items.length} items · {t.test_type ? TYPE_LABEL[t.test_type] : "Academic and General"} · {on} student{on === 1 ? "" : "s"} on it · updated {formatDateTime(t.updated_at)}
+              {t.days} days · {items.length} items · {t.test_type === "general" ? "General Training (retired) · " : ""}{on} student{on === 1 ? "" : "s"} on it · updated {formatDateTime(t.updated_at)}
             </span>
           </span>
           <span className="flex flex-wrap items-center gap-2">

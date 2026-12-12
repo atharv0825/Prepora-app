@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { overallBand, readingBand, type TestType } from "@prepora/shared/ielts/bands";
+import { overallBand, readingBand } from "@prepora/shared/ielts/bands";
 import { listeningBand } from "@prepora/shared/ielts/listening";
 
 // M11-F2: the free band score calculator. Listening and Reading turn a raw score out of 40 into a
@@ -54,7 +54,6 @@ const raw = (v: string) => {
 };
 
 export function BandCalculator() {
-  const [testType, setTestType] = useState<TestType>("academic");
   const [listening, setListening] = useState("");
   const [reading, setReading] = useState("");
   const [writing, setWriting] = useState("");
@@ -64,7 +63,7 @@ export function BandCalculator() {
   const r = raw(reading);
   const bands = {
     listening: l === null ? null : listeningBand(l),
-    reading: r === null ? null : readingBand(testType, r),
+    reading: r === null ? null : readingBand("academic", r),
     writing: writing === "" ? null : Number(writing),
     speaking: speaking === "" ? null : Number(speaking),
   };
@@ -74,23 +73,6 @@ export function BandCalculator() {
   return (
     <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_20rem]">
       <form className="flex flex-col gap-5 rounded-3xl border border-foreground/5 bg-card p-5 sm:p-6" onSubmit={(e) => e.preventDefault()}>
-        <fieldset className="flex flex-col gap-2">
-          <legend className="pb-2 text-sm font-medium">Test</legend>
-          <div className="flex gap-2" role="radiogroup" aria-label="Test">
-            {(["academic", "general"] as const).map((t) => (
-              <button
-                key={t}
-                type="button"
-                role="radio"
-                aria-checked={testType === t}
-                onClick={() => setTestType(t)}
-                className={`h-10 cursor-pointer rounded-full border px-5 text-sm font-medium transition-colors ${testType === t ? "border-primary bg-primary text-primary-foreground" : "border-border hover:bg-muted"}`}
-              >
-                {t === "academic" ? "Academic" : "General Training"}
-              </button>
-            ))}
-          </div>
-        </fieldset>
         <div className="grid gap-4 sm:grid-cols-2">
           <RawInput id="calc-listening" label="Listening: correct answers out of 40" value={listening} onChange={setListening} />
           <RawInput id="calc-reading" label="Reading: correct answers out of 40" value={reading} onChange={setReading} />

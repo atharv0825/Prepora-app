@@ -3,6 +3,7 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { ArrowRight } from "lucide-react";
 import { estimatedBand, totalPractice } from "@prepora/shared/api/dashboard";
+import { skillLabels } from "@prepora/shared/types/profile";
 import { needsOnboarding } from "@prepora/shared/api/onboarding";
 import { ModuleGrid } from "@/components/dashboard/dashboard-cards";
 import { LiveStatus } from "@/components/dashboard/live-status";
@@ -18,7 +19,6 @@ import {
   greeting,
   hourIn,
   recommendedModule,
-  testTypeLabel,
 } from "@/lib/dashboard";
 import { formatBand, localDate, validTimeZone } from "@/lib/onboarding";
 import { routes } from "@/lib/routes";
@@ -43,8 +43,13 @@ export default async function AppHome() {
   const today = localDate(timeZone);
   // Credits are shared with the layout's header chip (cached per request).
   const [streak, stats] = await Promise.all([getMyStreak(), getMyDashboard()]);
-  // Recommended next: the module practised least (exam order on a tie).
-  const recommended = recommendedModule(dashboardModules, stats ? Object.fromEntries(stats.modules.map((m) => [m.module, m.count])) : undefined);
+  // Recommended next: the module practised least (exam order on a tie), the student's weakest
+  // skill (onboarding) first until they've practised it a few times.
+  const recommended = recommendedModule(
+    dashboardModules,
+    stats ? Object.fromEntries(stats.modules.map((m) => [m.module, m.count])) : undefined,
+    profile?.weakest_skill,
+  );
   const start = dashboardModules.find((m) => m.key === recommended);
 
   return (
@@ -81,7 +86,7 @@ export default async function AppHome() {
           index={0}
           className="xl:col-span-3"
           targetBand={profile?.target_band != null ? formatBand(profile.target_band) : null}
-          testType={testTypeLabel(profile?.test_type)}
+          focus={profile?.weakest_skill ? skillLabels[profile.weakest_skill] : null}
           countdown={examCountdown(profile?.exam_date, today)}
           estimate={stats ? (estimatedBand(stats.modules)?.band ?? null) : null}
         />

@@ -46,12 +46,6 @@ export function titleCase(value: string | null | undefined): string {
     .join(" ");
 }
 
-export function testTypeLabel(value: string | null | undefined): string {
-  if (value === "academic") return "Academic";
-  if (value === "general") return "General Training";
-  return "—";
-}
-
 export function bandLabel(value: number | null | undefined): string {
   return value == null ? "—" : value.toFixed(1);
 }

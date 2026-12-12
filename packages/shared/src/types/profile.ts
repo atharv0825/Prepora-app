@@ -39,11 +39,25 @@ export const editableProfileFields = [
   "test_type",
   "target_band",
   "exam_date",
+  "weakest_skill",
 ] as const;
 
-/** public.ielts_test_type */
+/**
+ * public.ielts_test_type. Prepora is Academic only: "general" stays in the database for old
+ * content and attempts, but nothing new is General Training.
+ */
 export type TestType = Database["public"]["Enums"]["ielts_test_type"];
 export const testTypes = Constants.public.Enums.ielts_test_type satisfies readonly TestType[];
+
+/** public.ielts_skill: the four IELTS skills (weakest_skill in onboarding). */
+export type Skill = Database["public"]["Enums"]["ielts_skill"];
+export const skills = Constants.public.Enums.ielts_skill satisfies readonly Skill[];
+export const skillLabels: Record<Skill, string> = {
+  listening: "Listening",
+  reading: "Reading",
+  writing: "Writing",
+  speaking: "Speaking",
+};
 
 /** Target band range accepted by the database (1.0–9.0 in half steps). */
 export const TARGET_BAND_MIN = 1;
@@ -84,7 +98,9 @@ export const ProfileUpdate = z
       .max(64)
       .refine(isTimeZone, "Choose a valid time zone.")
       .nullable(),
-    test_type: z.enum(testTypes, "Choose Academic or General Training.").nullable(),
+    // Academic only (General Training was removed); kept so the column grant and type still match.
+    test_type: z.literal("academic", "Prepora prepares you for IELTS Academic.").nullable(),
+    weakest_skill: z.enum(skills, "Choose a skill.").nullable(),
     target_band: z
       .number("Choose a target band.")
       .min(TARGET_BAND_MIN, "Choose a band from 1.0 to 9.0.")

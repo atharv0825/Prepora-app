@@ -8,7 +8,7 @@ import { createClient } from "./supabase/server";
 // M10-F3: start or give up a full mock test (start_mock_set / abandon_mock_test). Mock tests are
 // built in the admin panel (mock_test_sets); start_mock_test is the old free-form start.
 
-export async function startMockTest(testType: "academic" | "general"): Promise<{ ok: boolean; message: string }> {
+export async function startMockTest(testType: "academic"): Promise<{ ok: boolean; message: string }> {
   const supabase = await createClient();
   const { data, error } = await supabase.rpc("start_mock_test", { p_test_type: testType });
   if (error) {

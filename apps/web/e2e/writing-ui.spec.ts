@@ -103,7 +103,7 @@ async function typeAnswer(page: Page, text: string) {
   await box.fill(text);
 }
 
-test("F1: dashboard → task list by test type", async ({ page, context, baseURL }) => {
+test("F1: dashboard → Task 1 and Task 2 lists", async ({ page, context, baseURL }) => {
   await student(context, baseURL!, "Wren Writer");
   await page.goto("/app");
   await page.getByRole("region", { name: "Practise" }).getByRole("link", { name: /Writing/ }).click();
@@ -118,26 +118,22 @@ test("F1: dashboard → task list by test type", async ({ page, context, baseURL
   await expect(groups.first()).toContainText("Task 1");
   await expect(groups.last()).toContainText("Task 2");
 
-  // Task 1, Academic (the profile's test type): the chart task, not the letter.
+  // Task 1 (Academic only): the chart task; the old General Training letter stays hidden.
   await groups.first().click();
-  await expect(page).toHaveURL(/\/app\/writing\/tasks\/1\?type=academic$/);
+  await expect(page).toHaveURL(/\/app\/writing\/tasks\/1$/);
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("Task 1");
   const cards = page.getByTestId("writing-task");
   await expect(cards.filter({ hasText: `E2E chart ${stamp}` })).toContainText("Task 1 · Academic report");
   await expect(cards.filter({ hasText: `E2E letter ${stamp}` })).toHaveCount(0);
   await expect(cards.filter({ hasText: `E2E essay ${stamp}` })).toHaveCount(0);
-  // The same filters on the task page: General Training shows the letter instead.
-  await page.getByRole("button", { name: /^Test type:/ }).click();
-  await page.getByRole("menuitemradio", { name: "General Training" }).click();
-  await expect(page).toHaveURL(/\/app\/writing\/tasks\/1\?type=general$/);
-  await expect(cards.filter({ hasText: `E2E letter ${stamp}` })).toBeVisible();
-  await expect(cards.filter({ hasText: `E2E chart ${stamp}` })).toHaveCount(0);
+  // No test-type choice any more.
+  await expect(page.getByRole("button", { name: /^Test type:/ })).toHaveCount(0);
 
-  // Task 2: the essay, for both test types.
+  // Task 2: the essay.
   await page.goto("/app/writing/tasks/2");
   await expect(cards.filter({ hasText: `E2E essay ${stamp}` })).toContainText("Not written yet");
   await page.getByTestId("back-to-writing").click();
-  await expect(page).toHaveURL(/\/app\/writing\?type=academic$/);
+  await expect(page).toHaveURL(/\/app\/writing$/);
 });
 
 test("F1: editor — word count, timer from the first word, autosave, chart image", async ({ page, context, baseURL }) => {

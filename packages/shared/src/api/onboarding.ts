@@ -1,8 +1,8 @@
-// Onboarding contract (M2-C2). The 3-step flow (M2-F2): Academic or General → target band →
-// exam date (skippable). Saved to the user's own profile row (M2-C1 columns), so these rules sit
+// Onboarding contract (M2-C2). The 3-step flow (M2-F2): target band → weakest skill → exam date
+// (skippable). Prepora is Academic only, so the test type isn't asked (the profile defaults to it). Saved to the user's own profile row (M2-C1 columns), so these rules sit
 // inside the database's (1.0–9.0 band, 2020–2100 date) and add what makes sense for a NEW goal.
 import { z } from "zod";
-import { testTypes } from "../types/profile";
+import { skills } from "../types/profile";
 
 /** Bands offered in onboarding: 4.0–9.0 in half steps (DB accepts 1.0–9.0). */
 export const ONBOARDING_BAND_MIN = 4;
@@ -15,7 +15,7 @@ export const onboardingBands: readonly number[] = Array.from(
 /** An exam date can be at most this far ahead (IELTS dates are bookable about a year out). */
 export const EXAM_DATE_MAX_YEARS_AHEAD = 2;
 
-export const onboardingSteps = ["test_type", "target_band", "exam_date"] as const;
+export const onboardingSteps = ["target_band", "weakest_skill", "exam_date"] as const;
 export type OnboardingStep = (typeof onboardingSteps)[number];
 
 /** YYYY-MM-DD plus whole years (used for the latest allowed exam date). */
@@ -35,12 +35,12 @@ export function onboardingInput(today: string) {
   const latest = addYears(today, EXAM_DATE_MAX_YEARS_AHEAD);
   return z
     .object({
-      test_type: z.enum(testTypes, "Choose Academic or General Training."),
       target_band: z
         .number("Choose a target band.")
         .min(ONBOARDING_BAND_MIN, "Choose a band from 4.0 to 9.0.")
         .max(ONBOARDING_BAND_MAX, "Choose a band from 4.0 to 9.0.")
         .multipleOf(0.5, "Bands go in half steps (for example 6.5)."),
+      weakest_skill: z.enum(skills, "Choose the skill you find hardest."),
       // null = "I haven't booked yet" (the step is skippable).
       exam_date: z
         .iso.date("Choose a valid date.")
@@ -53,7 +53,10 @@ export function onboardingInput(today: string) {
 
 export type OnboardingInput = z.infer<ReturnType<typeof onboardingInput>>;
 
-/** Whether a profile still needs onboarding: test type and target band are required. */
-export function needsOnboarding(profile: { test_type: unknown; target_band: unknown } | null | undefined): boolean {
-  return !profile || profile.test_type == null || profile.target_band == null;
+/**
+ * Whether a profile still needs onboarding: the target band is required. (Weakest skill is
+ * optional, so students who onboarded before it was asked aren't sent back.)
+ */
+export function needsOnboarding(profile: { target_band: unknown } | null | undefined): boolean {
+  return !profile || profile.target_band == null;
 }

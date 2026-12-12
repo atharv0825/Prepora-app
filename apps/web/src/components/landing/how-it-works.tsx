@@ -3,7 +3,7 @@ import { Reveal } from "./reveal";
 import { HeroShowcase } from "./showcase/hero-showcase";
 
 const steps = [
-  { title: "Choose Academic or General", body: "Tell us your test type, target band and exam date." },
+  { title: "Set your goal", body: "Tell us your target band, the skill you find hardest and your exam date." },
   { title: "Practise", body: "Take a full test or a single part, on your phone or laptop." },
   { title: "Get an instant band score and fixes", body: "See your band per criterion, what held it back and how to fix it." },
 ];

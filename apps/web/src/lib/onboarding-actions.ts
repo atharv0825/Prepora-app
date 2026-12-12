@@ -28,7 +28,7 @@ export async function completeOnboarding(input: unknown, timeZone: unknown): Pro
     return {
       status: "error",
       message: issue?.message ?? "Check your answers.",
-      step: step === "test_type" || step === "target_band" || step === "exam_date" ? step : undefined,
+      step: step === "target_band" || step === "weakest_skill" || step === "exam_date" ? step : undefined,
     };
   }
 
@@ -38,7 +38,8 @@ export async function completeOnboarding(input: unknown, timeZone: unknown): Pro
 
   const { data, error } = await supabase
     .from("profiles")
-    .update({ ...parsed.data, ...(tz ? { timezone: tz } : {}) })
+    // Prepora is Academic only: set it here too, in case an old profile still has no test type.
+    .update({ ...parsed.data, test_type: "academic", ...(tz ? { timezone: tz } : {}) })
     .eq("id", auth.user.id)
     .select("id");
 

@@ -25,18 +25,25 @@ export const dashboardModules: readonly DashboardModule[] = [
   { key: "speaking", title: "Speaking", description: "Talk to an AI examiner, get a band per criterion.", status: "available", href: "/app/speaking" },
 ];
 
+/** How many sessions ahead the student's weakest skill (onboarding) starts in the recommendation. */
+export const FOCUS_HEAD_START = 3;
+
 /**
  * The "Recommended next" module: the available one practised least so far (`counts`, from the
- * dashboard overview), exam order on a tie, so a new student starts with Reading. Without counts,
- * the first available module. Null while none is available.
+ * dashboard overview), exam order on a tie, so a new student starts with Reading. The student's
+ * weakest skill (`focus`) counts as FOCUS_HEAD_START sessions fewer, so it comes first until
+ * they've practised it a few times. Without counts, the focus (or the first available module).
+ * Null while none is available.
  */
 export function recommendedModule(
   modules: readonly DashboardModule[],
   counts?: Partial<Record<ModuleKey, number>>,
+  focus?: ModuleKey | null,
 ): ModuleKey | null {
   const available = modules.filter((m) => m.status === "available");
   if (!available.length) return null;
-  return available.reduce((best, m) => ((counts?.[m.key] ?? 0) < (counts?.[best.key] ?? 0) ? m : best)).key;
+  const score = (key: ModuleKey) => (counts?.[key] ?? 0) - (key === focus ? FOCUS_HEAD_START : 0);
+  return available.reduce((best, m) => (score(m.key) < score(best.key) ? m : best)).key;
 }
 
 // ── Greeting ────────────────────────────────────────────────────────────────────────────────

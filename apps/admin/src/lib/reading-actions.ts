@@ -48,8 +48,8 @@ async function renumber(supabase: Supabase, testId: string, order?: string[]) {
 const builderPath = (testId: string) => `/reading/${testId}`;
 
 // ── Tests ───────────────────────────────────────────────────────────────────────────────────
-// No title: the database gives the test the next number of its type and names it
-// ("Academic Test 3", "General Training Test 2"; migration 20261203090000).
+// No title: the database gives the test the next number and names it ("Academic Test 3";
+// migration 20261203090000). New tests are always Academic (Prepora is Academic only).
 export async function createReadingTest(_prev: BuilderState, form: FormData): Promise<BuilderState> {
   const input = ReadingTestCreate.safeParse({
     test_type: form.get("test_type"),
@@ -62,7 +62,7 @@ export async function createReadingTest(_prev: BuilderState, form: FormData): Pr
   if (!session) return SESSION_ENDED;
   const { data, error } = await session.supabase
     .from("reading_tests")
-    .insert({ ...input.data, source: "admin", status: "draft", created_by: session.userId })
+    .insert({ ...input.data, test_type: "academic", source: "admin", status: "draft", created_by: session.userId })
     .select("id")
     .single();
   if (error) return failure("create reading test", error);

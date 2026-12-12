@@ -966,6 +966,7 @@ export type Database = {
           test_type: Database["public"]["Enums"]["ielts_test_type"] | null
           timezone: string | null
           updated_at: string
+          weakest_skill: Database["public"]["Enums"]["ielts_skill"] | null
         }
         Insert: {
           country_code?: string | null
@@ -982,6 +983,7 @@ export type Database = {
           test_type?: Database["public"]["Enums"]["ielts_test_type"] | null
           timezone?: string | null
           updated_at?: string
+          weakest_skill?: Database["public"]["Enums"]["ielts_skill"] | null
         }
         Update: {
           country_code?: string | null
@@ -998,6 +1000,7 @@ export type Database = {
           test_type?: Database["public"]["Enums"]["ielts_test_type"] | null
           timezone?: string | null
           updated_at?: string
+          weakest_skill?: Database["public"]["Enums"]["ielts_skill"] | null
         }
         Relationships: []
       }
@@ -2846,6 +2849,7 @@ export type Database = {
         | "admin"
         | "referral"
         | "promo"
+      ielts_skill: "listening" | "reading" | "writing" | "speaking"
       ielts_test_type: "academic" | "general"
       launch_status: "enabled" | "waitlist"
       listening_question_type:
@@ -3046,6 +3050,7 @@ export const Constants = {
         "referral",
         "promo",
       ],
+      ielts_skill: ["listening", "reading", "writing", "speaking"],
       ielts_test_type: ["academic", "general"],
       launch_status: ["enabled", "waitlist"],
       listening_question_type: [

@@ -37,13 +37,10 @@ test("band score calculator: raw scores to bands, overall rounded the IELTS way"
   await expect(page.getByTestId("calc-reading")).toHaveText("7.0");
   await expect(page.getByTestId("calc-overall")).toHaveText("6.5"); // (7 + 7 + 6.5 + 6) / 4 = 6.625 → 6.5
 
-  // General Training needs more correct answers for the same Reading band.
-  await page.getByRole("radio", { name: "General Training" }).click();
-  await expect(page.getByTestId("calc-reading")).toHaveText("6.0");
+  // Academic only: no test choice.
+  await expect(page.getByRole("radio", { name: "General Training" })).toHaveCount(0);
   await page.getByLabel("Speaking band").selectOption("7");
-  await expect(page.getByTestId("calc-overall")).toHaveText("6.5"); // 26.5 / 4 = 6.625 → 6.5
-  await page.getByLabel("Writing band").selectOption("7");
-  await expect(page.getByTestId("calc-overall")).toHaveText("7.0"); // 27 / 4 = 6.75 → 7
+  await expect(page.getByTestId("calc-overall")).toHaveText("7.0"); // 27.5 / 4 = 6.875 → 7
 });
 
 test("Speaking topics: published cue cards with their points, drafts hidden", async ({ page }) => {

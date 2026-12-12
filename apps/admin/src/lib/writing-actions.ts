@@ -31,6 +31,10 @@ function formInput(form: FormData) {
 export async function createWritingTask(_prev: BuilderState, form: FormData): Promise<BuilderState> {
   const input = formInput(form);
   if (!input.success) return { ok: false, message: "Check the highlighted fields.", fieldErrors: fieldErrors(input.error.issues) };
+  // Academic only: no new General Training letters or General-only essays.
+  if (input.data.kind === "t1_general" || input.data.t2_test_type === "general") {
+    return { ok: false, message: "Prepora is Academic only. Choose Task 1 (report) or Task 2 (essay)." };
+  }
   const session = await signedIn();
   if (!session) return SESSION_ENDED;
   const { data, error } = await session.supabase

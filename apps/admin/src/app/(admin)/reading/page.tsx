@@ -49,7 +49,7 @@ export default async function ReadingTestsPage({ searchParams }: PageProps<"/rea
         <CardHeader>
           <CardTitle>Who can open which test</CardTitle>
           <CardDescription>
-            By the test&rsquo;s number (Academic Test 3 or General Training Test 3: each type counts on its own). A test with a plan picked in its Details keeps that plan, for a bonus test or an exception.
+            By the test&rsquo;s number (Academic Test 3). A test with a plan picked in its Details keeps that plan, for a bonus test or an exception.
           </CardDescription>
         </CardHeader>
         <CardContent>
@@ -68,7 +68,7 @@ export default async function ReadingTestsPage({ searchParams }: PageProps<"/rea
               </>
             ) : (
               <>
-            It&rsquo;s numbered and named for you (Academic Test 1, 2… or General Training Test 1, 2…) and starts as a draft. Students see it only once you publish it.
+            It&rsquo;s numbered and named for you (Academic Test 1, 2…) and starts as a draft. Students see it only once you publish it.
               </>
             )}
           </CardDescription>
@@ -95,7 +95,7 @@ export default async function ReadingTestsPage({ searchParams }: PageProps<"/rea
                   <span className="flex min-w-0 flex-col gap-1">
                     <span className="font-medium">{t.title}</span>
                     <span className="text-xs text-muted-foreground">
-                      {t.test_type === "academic" ? "Academic" : "General Training"} · {counts.get(t.id) ?? 0} questions · updated{" "}
+                      {t.test_type === "general" ? "General Training (retired, hidden from students) · " : ""}{counts.get(t.id) ?? 0} questions · updated{" "}
                       {formatDateTime(t.updated_at)}
                     </span>
                   </span>

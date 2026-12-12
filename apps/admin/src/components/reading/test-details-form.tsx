@@ -14,8 +14,7 @@ import { selectClass } from "./status";
 type Details = { title: string; test_type?: "academic" | "general"; min_plan: string; plan_override: string | null };
 
 /**
- * Title, Academic / General Training (Reading only: Listening is one test for both), and who can
- * open it: by the test's number (the default: Free tests 1–2, Gold 1–30, Platinum all, set on the
+ * Title and who can open it: by the test's number (the default: Free tests 1–2, Gold 1–30, Platinum all, set on the
  * Reading / Listening page), or a plan picked by hand for this one test, e.g. a bonus test open
  * to Free. Without a test id it creates a new draft and opens it in the builder.
  *
@@ -50,27 +49,25 @@ export function TestDetailsForm({
   const errors = state.fieldErrors ?? {};
   const id = (name: string) => `${testId ?? "new"}-${name}`;
   const askTitle = Boolean(testId);
-  // Reading's new form: Type, Plan, button. Listening's: Plan, button (2fr / auto, an existing class).
+  // A new test: Plan, button (2fr / auto, an existing class). An existing one adds the Title.
   const cols = forMock
     ? askTitle
       ? "sm:grid-cols-[2fr_auto]"
       : "sm:grid-cols-[auto]"
-    : module === "reading"
-      ? askTitle
-        ? "sm:grid-cols-[2fr_1fr_1fr_auto]"
-        : "sm:grid-cols-[2fr_1fr_auto]"
-      : askTitle
-        ? "sm:grid-cols-[2fr_1fr_auto]"
-        : "sm:grid-cols-[2fr_auto]";
+    : askTitle
+      ? "sm:grid-cols-[2fr_1fr_auto]"
+      : "sm:grid-cols-[2fr_auto]";
 
   return (
     <form onSubmit={submitKeepingInput(action)} className={`grid gap-4 sm:items-end ${cols}`} aria-label="Test details">
       {testId && <input type="hidden" name="test_id" value={testId} />}
+      {/* Prepora is Academic only: new Reading tests are Academic; an old General Training test
+          keeps its type (changing it would renumber it and show it to students). */}
+      {module === "reading" && <input type="hidden" name="test_type" value={details?.test_type ?? "academic"} />}
       {forMock && (
         <>
           <input type="hidden" name="for_mock" value="1" />
           <input type="hidden" name="plan_override" value="" />
-          {module === "reading" && <input type="hidden" name="test_type" value={details?.test_type ?? "academic"} />}
         </>
       )}
       {askTitle && (
@@ -89,17 +86,6 @@ export function TestDetailsForm({
           className="h-11"
         />
         {errors.title && <span className="text-xs text-destructive">{errors.title}</span>}
-      </div>
-      )}
-      {module === "reading" && !forMock && (
-      <div className="flex flex-col gap-1.5">
-        <label htmlFor={id("type")} className="text-sm font-medium">
-          Type
-        </label>
-        <select id={id("type")} name="test_type" defaultValue={details?.test_type ?? "academic"} className={selectClass}>
-          <option value="academic">Academic</option>
-          <option value="general">General Training</option>
-        </select>
       </div>
       )}
       {!forMock && (

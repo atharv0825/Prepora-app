@@ -10,7 +10,6 @@ import { BandTrend } from "@/components/writing/band-trend";
 import { formatDate } from "@/lib/credits";
 import { validTimeZone } from "@/lib/onboarding";
 import { historyScroll } from "@/lib/history-scroll";
-import { listFilter } from "@/lib/reading";
 import { writingSubmissionPath, writingTaskListPath } from "@/lib/routes";
 import { createClient } from "@/lib/supabase/server";
 import { getAccount } from "@/lib/supabase/session";
@@ -18,14 +17,12 @@ import { bandTrend, recentAverage, taskNote, tasksFor, taskSummary, type TaskRow
 
 export const metadata: Metadata = { title: "Writing · Prepora", robots: { index: false } };
 
-// Writing home (M6-F1, M6-F4): published tasks (Task 1 by the student's test, Task 2 essays for
-// both), and the student's scored answers with their band trend. Read through
+// Writing home (M6-F1, M6-F4): published Academic tasks (Task 1 reports, Task 2 essays), and the student's scored answers with their band trend. Read through
 // RLS: published tasks, the student's own submissions.
-export default async function WritingListPage({ searchParams }: PageProps<"/app/writing">) {
+export default async function WritingListPage() {
   const account = await getAccount();
   if (!account) return null; // the layout redirects first
   const { profile } = account;
-  const filter = listFilter((await searchParams).type, profile?.test_type);
   const timeZone = validTimeZone(profile?.timezone);
   const supabase = await createClient();
 
@@ -35,7 +32,7 @@ export default async function WritingListPage({ searchParams }: PageProps<"/app/
   ]);
 
   const allTasks = (tasks ?? []) as TaskRow[];
-  const { task1, task2 } = tasksFor(allTasks, filter);
+  const { task1, task2 } = tasksFor(allTasks);
   const rows = submissions ?? [];
   const summary = taskSummary(rows);
   // Titles for the history, including tasks no longer published.
@@ -80,16 +77,16 @@ export default async function WritingListPage({ searchParams }: PageProps<"/app/
       <DailyTestsNote module="writing" />
 
 
-      {/* Task 1 and Task 2 side by side; each opens its own page of topics (same filter). */}
+      {/* Task 1 and Task 2 side by side; each opens its own page of topics. */}
       <section aria-label="Tasks" className="grid gap-3 rounded-[2rem] border border-foreground/5 bg-card/40 p-3 backdrop-blur-md sm:gap-4 sm:p-4 md:grid-cols-2">
         {([1, 2] as const).map((no) => {
           const items = no === 1 ? task1 : task2;
           return (
             <GroupCard
               key={no}
-              href={writingTaskListPath(no, filter)}
+              href={writingTaskListPath(no)}
               title={`Task ${no}`}
-              note={taskNote(no, filter)}
+              note={taskNote(no)}
               icon={no === 1 ? FileText : PenLine}
               module="writing"
               noun={["topic", "topics"]}

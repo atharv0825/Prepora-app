@@ -65,6 +65,8 @@ describe("ProfileUpdate onboarding fields (M2-C1)", () => {
 
   it.each([
     { test_type: "computer" },
+    { test_type: "general" },
+    { weakest_skill: "grammar" },
     { target_band: 7.3 },
     { target_band: 9.5 },
     { target_band: 0.5 },

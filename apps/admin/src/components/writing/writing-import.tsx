@@ -25,24 +25,11 @@ The chart below shows coffee exports from three countries between 2000 and 2020.
 Summarise the information by selecting and reporting the main features, and make comparisons where relevant.
 Write at least 150 words.
 
-Task 1 General: A letter to your neighbour
-Difficulty: Normal
-Topic: Family & Relationships
-Your neighbour has been playing loud music late at night.
-Write a letter to your neighbour. In your letter
-- introduce yourself
-- explain the problem
-- suggest what could be done
-Write at least 150 words. You do NOT need to write any addresses.
-Begin your letter as follows: Dear …,
-
 Task 2: Working from home
 Topic: Business & Work
 Some people believe that working from home benefits both employees and employers. Others think it causes more problems than it solves.
 Discuss both views and give your own opinion.
 Write at least 250 words.`;
-
-const testLabels = { both: "Both tests", academic: "Academic only", general: "General Training only" } as const;
 
 export function WritingImport() {
   const [opened, setOpened] = useState(false);
@@ -197,7 +184,6 @@ export function WritingImport() {
                 <div className="flex flex-wrap items-center gap-2">
                   <Badge variant="outline">{writingTaskKindLabels[t.kind]}</Badge>
                   <span className="font-medium">{t.title || <span className="text-muted-foreground">(no title)</span>}</span>
-                  {t.kind === "t2" && <Badge variant="secondary">{testLabels[t.test]}</Badge>}
                   {t.difficulty && <Badge variant="secondary">{difficultyLabels[t.difficulty]}</Badge>}
                   {t.topic && <Badge variant="secondary">{t.topic}</Badge>}
                   <span className="text-xs text-muted-foreground">line {t.line}</span>

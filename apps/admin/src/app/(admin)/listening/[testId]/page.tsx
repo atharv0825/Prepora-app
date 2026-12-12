@@ -92,7 +92,7 @@ export default async function ListeningBuilderPage({ params }: PageProps<"/liste
       <Card>
         <CardHeader>
           <CardTitle>Details</CardTitle>
-          <CardDescription>One Listening test serves Academic and General Training. It opens for the plan its number gives, unless you pick a plan for this test.</CardDescription>
+          <CardDescription>It opens for the plan its number gives, unless you pick a plan for this test.</CardDescription>
         </CardHeader>
         <CardContent>
           <TestDetailsForm module="listening" testId={test.id} details={{ title: test.title, min_plan: test.min_plan, plan_override: access?.plan_override ?? null }} forMock={access?.for_mock ?? false} />

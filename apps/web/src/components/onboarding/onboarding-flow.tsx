@@ -10,7 +10,7 @@ import {
   type OnboardingInput,
   type OnboardingStep,
 } from "@prepora/shared/api/onboarding";
-import type { TestType } from "@prepora/shared/types/profile";
+import type { Skill } from "@prepora/shared/types/profile";
 import { Button } from "@prepora/ui/components/button";
 import { Input } from "@prepora/ui/components/input";
 import { cn } from "@prepora/ui/lib/utils";
@@ -19,40 +19,35 @@ import { completeOnboarding } from "@/lib/onboarding-actions";
 import { daysBetween, examDateRange, formatBand, localDate } from "@/lib/onboarding";
 import { routes } from "@/lib/routes";
 
-// The 3-step onboarding (M2-F2): Academic or General → target band → exam date (skippable).
+// The 3-step onboarding (M2-F2): target band → weakest skill → exam date (skippable). Prepora is
+// IELTS Academic only, so the test type isn't asked.
 // Answers stay in this component and are saved once, at the end (completeOnboarding validates
 // them again on the server). Each step is a native radio group / date input, so keyboard and
 // screen-reader support come from the browser.
 
-const testTypeOptions: { value: TestType; title: string; description: string }[] = [
-  {
-    value: "academic",
-    title: "Academic",
-    description: "For university study or professional registration (doctors, nurses, engineers).",
-  },
-  {
-    value: "general",
-    title: "General Training",
-    description: "For work, migration (Canada, Australia, UK, NZ) or secondary education.",
-  },
+const skillOptions: { value: Skill; title: string; description: string }[] = [
+  { value: "listening", title: "Listening", description: "Keeping up with the recording and catching the details." },
+  { value: "reading", title: "Reading", description: "Finishing three long passages in 60 minutes." },
+  { value: "writing", title: "Writing", description: "Describing charts and writing a clear, well-argued essay." },
+  { value: "speaking", title: "Speaking", description: "Answering fluently and confidently, without long pauses." },
 ];
 
 const stepCopy: Record<OnboardingStep, { title: ReactNode; description: string }> = {
-  test_type: {
-    title: (
-      <>
-        Which IELTS are you <span className="text-accent-serif">taking?</span>
-      </>
-    ),
-    description: "Reading and Writing Task 1 differ between the two, so we tailor your practice.",
-  },
   target_band: {
     title: (
       <>
         What band are you <span className="text-accent-serif">aiming for?</span>
       </>
     ),
-    description: "Your overall target. You can change it later.",
+    description: "Your overall IELTS Academic target. You can change it later.",
+  },
+  weakest_skill: {
+    title: (
+      <>
+        Which skill feels <span className="text-accent-serif">hardest?</span>
+      </>
+    ),
+    description: "We'll point you to it first, so your practice goes where it counts most.",
   },
   exam_date: {
     title: (
@@ -64,14 +59,14 @@ const stepCopy: Record<OnboardingStep, { title: ReactNode; description: string }
   },
 };
 
-type Draft = { test_type: TestType | null; target_band: number | null; exam_date: string };
+type Draft = { target_band: number | null; weakest_skill: Skill | null; exam_date: string };
 
 export function OnboardingFlow({ initial }: { initial: Partial<OnboardingInput> }) {
   const router = useRouter();
   const [stepIndex, setStepIndex] = useState(0);
   const [draft, setDraft] = useState<Draft>({
-    test_type: initial.test_type ?? null,
     target_band: initial.target_band ?? null,
+    weakest_skill: initial.weakest_skill ?? null,
     exam_date: initial.exam_date ?? "",
   });
   const [error, setError] = useState<string | null>(null);
@@ -95,7 +90,7 @@ export function OnboardingFlow({ initial }: { initial: Partial<OnboardingInput> 
   }
 
   function submit(examDate: string | null) {
-    const answers = { test_type: draft.test_type, target_band: draft.target_band, exam_date: examDate };
+    const answers = { target_band: draft.target_band, weakest_skill: draft.weakest_skill, exam_date: examDate };
     const parsed = schema.safeParse(answers);
     if (!parsed.success) {
       const first = parsed.error.issues[0];
@@ -112,7 +107,7 @@ export function OnboardingFlow({ initial }: { initial: Partial<OnboardingInput> 
         return;
       }
       track("onboarding_completed", {
-        test_type: parsed.data.test_type,
+        weakest_skill: parsed.data.weakest_skill,
         target_band: parsed.data.target_band,
         exam_date: parsed.data.exam_date,
         days_to_exam: parsed.data.exam_date ? daysBetween(today, parsed.data.exam_date) : null,
@@ -178,21 +173,21 @@ export function OnboardingFlow({ initial }: { initial: Partial<OnboardingInput> 
         aria-describedby={error ? errorId : undefined}
         disabled={pending}
       >
-        <legend className="sr-only">{step === "test_type" ? "IELTS test" : step === "target_band" ? "Target band" : "Exam date"}</legend>
+        <legend className="sr-only">{step === "weakest_skill" ? "Hardest skill" : step === "target_band" ? "Target band" : "Exam date"}</legend>
 
-        {step === "test_type" &&
-          testTypeOptions.map((o) => (
+        {step === "weakest_skill" &&
+          skillOptions.map((o) => (
             <label
               key={o.value}
               className="flex cursor-pointer items-start gap-4 rounded-2xl border border-border p-5 transition-colors hover:border-foreground/40 has-checked:border-primary has-checked:bg-primary/5 has-focus-visible:ring-3 has-focus-visible:ring-ring/40"
             >
               <input
                 type="radio"
-                name="test_type"
+                name="weakest_skill"
                 value={o.value}
-                checked={draft.test_type === o.value}
+                checked={draft.weakest_skill === o.value}
                 onChange={() => {
-                  setDraft({ ...draft, test_type: o.value });
+                  setDraft({ ...draft, weakest_skill: o.value });
                   setError(null);
                 }}
                 className="mt-1 size-4 accent-primary"

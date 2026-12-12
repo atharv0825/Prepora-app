@@ -18,10 +18,8 @@ const task = (id: string, task_no: number, test_type: "academic" | "general" | n
 
 describe("tasksFor", () => {
   const tasks = [task("a1", 1, "academic"), task("g1", 1, "general"), task("e", 2, null), task("eg", 2, "general")];
-  it("Task 1 follows the test type; Task 2 essays for both always show", () => {
-    expect(tasksFor(tasks, "academic")).toEqual({ task1: [tasks[0]], task2: [tasks[2]] });
-    expect(tasksFor(tasks, "general")).toEqual({ task1: [tasks[1]], task2: [tasks[2], tasks[3]] });
-    expect(tasksFor(tasks, "all")).toEqual({ task1: [tasks[0], tasks[1]], task2: [tasks[2], tasks[3]] });
+  it("Academic only: old General Training tasks are left out", () => {
+    expect(tasksFor(tasks)).toEqual({ task1: [tasks[0]], task2: [tasks[2]] });
   });
   it("labels and time limits", () => {
     expect(taskKindLabel(1, "academic")).toBe("Task 1 · Academic report");
@@ -108,16 +106,14 @@ describe("history", () => {
 });
 
 describe("Task 1 / Task 2 pages", () => {
-  it("taskNote: Task 1 follows the test type; Task 2 is the same for both", async () => {
+  it("taskNote: a report for Task 1, an essay for Task 2", async () => {
     const { taskNote } = await import("./writing");
-    expect(taskNote(1, "academic")).toMatch(/report on a chart/);
-    expect(taskNote(1, "general")).toMatch(/^A letter/);
-    expect(taskNote(1, "all")).toMatch(/report \(Academic\) or a letter/);
-    expect(taskNote(2, "general")).toBe(taskNote(2, "academic"));
+    expect(taskNote(1)).toMatch(/report on a chart/);
+    expect(taskNote(2)).toMatch(/^An essay/);
   });
-  it("writingTaskListPath keeps the filter", async () => {
+  it("writingTaskListPath", async () => {
     const { writingTaskListPath } = await import("../routes");
     expect(writingTaskListPath(1)).toBe("/app/writing/tasks/1");
-    expect(writingTaskListPath(2, "general")).toBe("/app/writing/tasks/2?type=general");
+    expect(writingTaskListPath(2)).toBe("/app/writing/tasks/2");
   });
 });

@@ -72,7 +72,7 @@ Prompt: The graph below shows monthly rainfall in three cities. Summarise the in
 
   it("warns about lines before the first heading, a bad Test line and a draft with no tasks", () => {
     expect(parseWritingDraft("Some intro\nTask 2: X\nTest: maybe\nA long enough essay question for the form?").warnings).toEqual([
-      'Line 3: "Test:" should say Academic, General or Both.',
+      'Line 3: "Test:" should say Academic (or leave it out).',
       "1 line before the first \"Task 1\" or \"Task 2\" heading was skipped.",
     ]);
     expect(parseWritingDraft("Hello").warnings.at(-1)).toMatch(/^No tasks found/);
@@ -85,5 +85,11 @@ describe("Writing import: checkDraftTask", () => {
     const academic = checkDraftTask({ kind: "t1_academic", title: "Rain", prompt: "The graph below shows monthly rainfall in three cities. Summarise the information.", test: "both" });
     expect(academic.error).toBeNull();
     expect(academic.warnings[0]).toMatch(/upload the chart/);
+  });
+  it("won't import General Training (Prepora is Academic only)", () => {
+    const prompt = "Write a letter to your neighbour about the noise. In your letter explain the problem.";
+    expect(checkDraftTask({ kind: "t1_general", title: "Noise", prompt, test: "both" }).error).toMatch(/General Training letters aren't offered/);
+    expect(checkDraftTask({ kind: "t2", title: "Cities", prompt: "More people live in cities than ever. Discuss.", test: "general" }).error).toMatch(/General Training essays/);
+    expect(checkDraftTask({ kind: "t2", title: "Cities", prompt: "More people live in cities than ever. Discuss.", test: "academic" }).error).toBeNull();
   });
 });

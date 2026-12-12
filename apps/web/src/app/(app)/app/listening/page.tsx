@@ -21,8 +21,8 @@ export const metadata: Metadata = { title: "Listening · Prepora", robots: { ind
 
 const modeNote = (mode: string | null) => (mode === "exam" ? "exam mode" : mode === "practice" ? "practice mode" : null);
 
-// Listening home: published tests (one test serves Academic and General Training, so there's no
-// filter), this month's Listening allowance, and the student's attempts, each reopening its
+// Listening home: published tests (no test-type filter, as Listening is the same for every
+// student), this month's Listening allowance, and the student's attempts, each reopening its
 // results. Same pieces as the Reading list (M4-F1/F4). Read through RLS: published tests, the
 // student's own attempts.
 export default async function ListeningListPage({ searchParams }: PageProps<"/app/listening">) {

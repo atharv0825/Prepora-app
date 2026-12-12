@@ -10,7 +10,7 @@ import { UserBilling } from "@/components/user-billing";
 import { UserCredits } from "@/components/user-credits";
 import { getViewer } from "@/lib/session";
 import { createClient } from "@/lib/supabase/server";
-import { bandLabel, countryName, formatDate, formatDateTime, isUuid, testTypeLabel, titleCase } from "@/lib/users";
+import { bandLabel, countryName, formatDate, formatDateTime, isUuid, titleCase } from "@/lib/users";
 
 export const metadata: Metadata = { title: "User", robots: { index: false } };
 
@@ -70,7 +70,6 @@ export default async function UserPage({ params }: PageProps<"/users/[id]">) {
         <Section
           title="IELTS goal"
           rows={[
-            ["Test", testTypeLabel(user.test_type)],
             ["Target band", bandLabel(user.target_band)],
             ["Exam date", user.exam_date ? formatDate(user.exam_date) : "Not booked"],
           ]}

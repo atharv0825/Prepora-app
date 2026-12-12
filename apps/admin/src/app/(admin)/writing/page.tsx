@@ -14,7 +14,7 @@ import { formatDateTime } from "@/lib/users";
 
 export const metadata: Metadata = { title: "Writing" };
 
-// M6-A1: Writing tasks, every status, grouped by kind (Task 1 Academic, Task 1 General, Task 2),
+// M6-A1: Writing tasks, every status, grouped by kind (Task 1, Task 2; old General Training letters apart),
 // with a form to start a new one. Staff only (the layout checks; RLS lets staff read drafts).
 export default async function WritingTasksPage({ searchParams }: PageProps<"/writing">) {
   const tab = contentTab((await searchParams).tab);
@@ -36,7 +36,7 @@ export default async function WritingTasksPage({ searchParams }: PageProps<"/wri
         </span>
         <div>
           <h1 className="text-h2">Writing</h1>
-          <p className="mt-1 text-muted-foreground">Task 1 reports (with their chart) and letters, and Task 2 essay prompts.</p>
+          <p className="mt-1 text-muted-foreground">Task 1 reports (with their chart) and Task 2 essay prompts.</p>
         </div>
       </div>
 
@@ -60,6 +60,8 @@ export default async function WritingTasksPage({ searchParams }: PageProps<"/wri
 
       {writingTaskKinds.map((kind) => {
         const list = shown.filter((t) => writingTaskKind(t) === kind);
+        // Retired: only listed while old General Training letters exist.
+        if (kind === "t1_general" && list.length === 0) return null;
         return (
           <section key={kind} aria-label={writingTaskKindLabels[kind]} className="flex flex-col gap-4">
             <h2 className="text-h3">{writingTaskKindLabels[kind]}</h2>
@@ -73,7 +75,7 @@ export default async function WritingTasksPage({ searchParams }: PageProps<"/wri
                       <span className="flex min-w-0 flex-col gap-1">
                         <span className="font-medium">{t.title}</span>
                         <span className="text-xs text-muted-foreground">
-                          {kind === "t2" ? (t.test_type ? `${t.test_type === "academic" ? "Academic" : "General Training"} only · ` : "Both tests · ") : ""}
+                          {t.test_type === "general" ? "General Training (retired, hidden from students) · " : ""}
                           {kind === "t1_academic" && !t.image_url ? "No image yet · " : ""}
                           updated {formatDateTime(t.updated_at)}
                         </span>

@@ -7,7 +7,7 @@ import { lowStockSummary, STOCK_DAILY, STOCK_WARN_DAYS, type StockCounts, stockR
 export const metadata: Metadata = { title: "Content stock" };
 
 // M10-A1: how many days of NEW full tests the published content gives a Platinum student (4 a day
-// in each section), per section and test type; sections under 30 days are flagged. Staff only
+// in each section), per section (Academic only); sections under 30 days are flagged. Staff only
 // (layout + RLS: staff read every test). Counts only published content.
 export default async function ContentStockPage() {
   const supabase = await createClient();
@@ -17,21 +17,19 @@ export default async function ContentStockPage() {
     return n ?? 0;
   };
   const head = { count: "exact" as const, head: true };
-  const [readingAc, readingGt, listening, t1Ac, t1Gt, t2, p1, p2, p3] = await Promise.all([
+  const [reading, listening, t1, t2, p1, p2, p3] = await Promise.all([
     count(supabase.from("reading_tests").select("id", head).eq("status", "published").eq("test_type", "academic")),
-    count(supabase.from("reading_tests").select("id", head).eq("status", "published").eq("test_type", "general")),
     count(supabase.from("listening_tests").select("id", head).eq("status", "published")),
     count(supabase.from("writing_tasks").select("id", head).eq("status", "published").eq("task_no", 1).eq("test_type", "academic")),
-    count(supabase.from("writing_tasks").select("id", head).eq("status", "published").eq("task_no", 1).eq("test_type", "general")),
-    count(supabase.from("writing_tasks").select("id", head).eq("status", "published").eq("task_no", 2)),
+    count(supabase.from("writing_tasks").select("id", head).eq("status", "published").eq("task_no", 2).or("test_type.is.null,test_type.eq.academic")),
     count(supabase.from("speaking_topics").select("id", head).eq("status", "published").eq("part", 1)),
     count(supabase.from("speaking_topics").select("id", head).eq("status", "published").eq("part", 2)),
     count(supabase.from("speaking_topics").select("id", head).eq("status", "published").eq("part", 3)),
   ]);
   const counts: StockCounts = {
-    reading: { academic: readingAc, general: readingGt },
+    reading,
     listening,
-    writing: { t1Academic: t1Ac, t1General: t1Gt, t2 },
+    writing: { t1, t2 },
     speaking: { p1, p2, p3 },
   };
   const rows = stockRows(counts);
@@ -73,16 +71,14 @@ export default async function ContentStockPage() {
           <thead className="bg-secondary/40 text-left text-muted-foreground">
             <tr>
               <th className="px-4 py-3 font-medium">Section</th>
-              <th className="px-4 py-3 font-medium">Test type</th>
               <th className="px-4 py-3 font-medium">Published</th>
               <th className="px-4 py-3 text-right font-medium">Days of new tests</th>
             </tr>
           </thead>
           <tbody className="divide-y divide-border">
             {rows.map((r) => (
-              <tr key={`${r.module}-${r.testType}`} data-testid="stock-row" data-low={r.low}>
+              <tr key={r.module} data-testid="stock-row" data-low={r.low}>
                 <td className="px-4 py-3 font-medium">{r.module}</td>
-                <td className="px-4 py-3">{r.testType === "Both" ? "Academic and General Training" : r.testType}</td>
                 <td className="px-4 py-3">
                   {r.pieces.map((p) => `${p.label === "Tests" ? "" : `${p.label}: `}${p.count}`).join(" · ")}
                   {r.limitedBy && <span className="block text-xs text-muted-foreground">Limited by {r.limitedBy}</span>}

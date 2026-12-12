@@ -1,6 +1,6 @@
 -- Reading tests numbered per type, auto-named when created without a title. Run: supabase test db
 begin;
-select plan(14);
+select plan(15);
 
 insert into auth.users (id, email) values ('4f000000-0000-0000-0000-000000000001', 'numbers-editor@prepora.test');
 insert into public.profiles (id, full_name, role) values ('4f000000-0000-0000-0000-000000000001', 'Num Editor', 'content_editor')
@@ -63,8 +63,9 @@ select set_config('request.jwt.claims', '{"sub":"4f000000-0000-0000-0000-0000000
 select throws_ok($$ insert into public.reading_tests (test_type) values ('academic') $$, '42501', null, 'students can''t create tests');
 reset role;
 
-select is(public.reading_test_title('general', 7), 'General Training Test 7', 'reading_test_title names General Training');
-select function_privs_are('public', 'next_reading_test_no', array['public.ielts_test_type'], 'authenticated', array[]::text[],
+select is(public.reading_test_title('general', 7, false), 'General Training Test 7', 'reading_test_title names General Training');
+select is(public.reading_test_title('academic', 2, true), 'Academic Mock Test 2', 'and mock-only tests (20270114090000)');
+select function_privs_are('public', 'next_reading_test_no', array['public.ielts_test_type', 'boolean'], 'authenticated', array[]::text[],
   'signed-in users can''t call the numbering function directly');
 
 select * from finish();

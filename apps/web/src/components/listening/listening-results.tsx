@@ -71,7 +71,7 @@ export function ListeningResults({ data, onRetry }: { data: ListeningResultsData
             {transcript && (
               <details className="group rounded-2xl border border-foreground/5 bg-card p-4" data-testid={`transcript-${s.section}`}>
                 <summary className="cursor-pointer font-medium">Transcript</summary>
-                <p className="mt-3 leading-relaxed whitespace-pre-line text-muted-foreground">{transcript.transcript}</p>
+                <p className="mt-3 leading-relaxed whitespace-pre-line text-muted-foreground">{withoutPauseMarks(transcript.transcript)}</p>
               </details>
             )}
           </section>
@@ -108,4 +108,9 @@ function ResultRow({ result: r }: { result: ListeningQuestionResult }) {
       </div>
     </li>
   );
+}
+
+/** The editor's [PAUSE] lines mark where the recording stops; they aren't part of what is said. */
+function withoutPauseMarks(transcript: string): string {
+  return transcript.replace(/^[ \t]*\[\s*pause\s*\][ \t]*(\r?\n|$)/gim, "");
 }

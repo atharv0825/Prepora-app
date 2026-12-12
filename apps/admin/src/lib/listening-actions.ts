@@ -48,7 +48,7 @@ async function renumber(supabase: Supabase, testId: string, order?: string[]) {
 // No title: the database gives the test the next number and names it ("Academic Test 3";
 // migration 20261203100000).
 export async function createListeningTest(_prev: BuilderState, form: FormData): Promise<BuilderState> {
-  const input = ListeningTestCreate.safeParse({ plan_override: form.get("plan_override") });
+  const input = ListeningTestCreate.safeParse({ plan_override: form.get("plan_override"), for_mock: form.get("for_mock") });
   if (!input.success) return { ok: false, message: "Check the highlighted fields.", fieldErrors: fieldErrors(input.error.issues) };
   const session = await signedIn();
   if (!session) return SESSION_ENDED;
@@ -59,6 +59,7 @@ export async function createListeningTest(_prev: BuilderState, form: FormData): 
     .single();
   if (error) return failure("create listening test", error);
   revalidatePath("/listening");
+  // A mock-only test is numbered apart ("Mock Test 1"; migration 20270114090000).
   redirect(builderPath(data.id));
 }
 

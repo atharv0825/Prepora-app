@@ -26,10 +26,13 @@ export function TestDetailsForm({
   module = "reading",
   testId,
   details,
+  forMock = false,
 }: {
   module?: "reading" | "listening";
   testId?: string;
   details?: Details;
+  /** A mock-only test (Academic; no plan: the mock test decides who takes it). */
+  forMock?: boolean;
 }) {
   const [state, action, pending] = useActionState(async (prev: BuilderState, form: FormData) => {
     const result =
@@ -48,11 +51,28 @@ export function TestDetailsForm({
   const id = (name: string) => `${testId ?? "new"}-${name}`;
   const askTitle = Boolean(testId);
   // Reading's new form: Type, Plan, button. Listening's: Plan, button (2fr / auto, an existing class).
-  const cols = module === "reading" ? (askTitle ? "sm:grid-cols-[2fr_1fr_1fr_auto]" : "sm:grid-cols-[2fr_1fr_auto]") : askTitle ? "sm:grid-cols-[2fr_1fr_auto]" : "sm:grid-cols-[2fr_auto]";
+  const cols = forMock
+    ? askTitle
+      ? "sm:grid-cols-[2fr_auto]"
+      : "sm:grid-cols-[auto]"
+    : module === "reading"
+      ? askTitle
+        ? "sm:grid-cols-[2fr_1fr_1fr_auto]"
+        : "sm:grid-cols-[2fr_1fr_auto]"
+      : askTitle
+        ? "sm:grid-cols-[2fr_1fr_auto]"
+        : "sm:grid-cols-[2fr_auto]";
 
   return (
     <form onSubmit={submitKeepingInput(action)} className={`grid gap-4 sm:items-end ${cols}`} aria-label="Test details">
       {testId && <input type="hidden" name="test_id" value={testId} />}
+      {forMock && (
+        <>
+          <input type="hidden" name="for_mock" value="1" />
+          <input type="hidden" name="plan_override" value="" />
+          {module === "reading" && <input type="hidden" name="test_type" value={details?.test_type ?? "academic"} />}
+        </>
+      )}
       {askTitle && (
       <div className="flex flex-col gap-1.5">
         <label htmlFor={id("title")} className="text-sm font-medium">
@@ -64,14 +84,14 @@ export function TestDetailsForm({
           required
           maxLength={200}
           defaultValue={details?.title}
-          placeholder="Academic Test 3"
+          placeholder={forMock ? "Mock Test 3" : "Academic Test 3"}
           aria-invalid={errors.title ? true : undefined}
           className="h-11"
         />
         {errors.title && <span className="text-xs text-destructive">{errors.title}</span>}
       </div>
       )}
-      {module === "reading" && (
+      {module === "reading" && !forMock && (
       <div className="flex flex-col gap-1.5">
         <label htmlFor={id("type")} className="text-sm font-medium">
           Type
@@ -82,6 +102,7 @@ export function TestDetailsForm({
         </select>
       </div>
       )}
+      {!forMock && (
       <div className="flex flex-col gap-1.5">
         <label htmlFor={id("plan")} className="text-sm font-medium">
           Who can open it
@@ -95,8 +116,9 @@ export function TestDetailsForm({
           ))}
         </select>
       </div>
+      )}
       <Button type="submit" disabled={pending} className="h-11">
-        {pending ? "Saving…" : testId ? "Save details" : "Create test"}
+        {pending ? "Saving…" : testId ? "Save details" : forMock ? "Create mock test" : "Create test"}
       </Button>
     </form>
   );

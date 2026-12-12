@@ -38,7 +38,7 @@ const PLACEHOLDERS: Record<WritingTaskKind, string> = {
  * Task 1 Academic has its visual, uploaded to the public writing-images bucket (or a pasted URL)
  * with a description for screen readers. Without a task id it creates a draft and opens it.
  */
-export function TaskForm({ taskId, values }: { taskId?: string; values?: TaskValues }) {
+export function TaskForm({ taskId, values, forMock = false }: { taskId?: string; values?: TaskValues; forMock?: boolean }) {
   const [kind, setKind] = useState<WritingTaskKind>(values?.kind ?? "t2");
   const [imageUrl, setImageUrl] = useState(values?.image_url ?? "");
   const [uploading, setUploading] = useState(false);
@@ -69,6 +69,7 @@ export function TaskForm({ taskId, values }: { taskId?: string; values?: TaskVal
   return (
     <form onSubmit={submitKeepingInput(action)} className="flex flex-col gap-5" aria-label="Task details">
       {taskId && <input type="hidden" name="task_id" value={taskId} />}
+      {forMock && !taskId && <input type="hidden" name="for_mock" value="1" />}
       <div className="grid gap-4 sm:grid-cols-2">
         <div className="flex flex-col gap-1.5">
           <label htmlFor={id("kind")} className="text-sm font-medium">

@@ -2,12 +2,18 @@ import { describe, expect, it } from "vitest";
 import {
   canPlaySection,
   clampSeek,
+  duePause,
+  EXAM_SECTION_GAP_SEC,
   examSeekCorrection,
   formatTime,
   isSlowNetwork,
+  GENERATED_SECTION_GAP_SEC,
   nextSection,
+  pauseLabel,
+  pausesBefore,
   playbackRules,
   preloadPlan,
+  sectionGapSec,
 } from "./player";
 
 describe("playback rules (M5-F1)", () => {
@@ -77,5 +83,42 @@ describe("preloading the next section on slow networks (M5-F1)", () => {
     expect(formatTime(75.9)).toBe("1:15");
     expect(formatTime(3600)).toBe("60:00");
     expect(formatTime(Number.NaN)).toBe("0:00");
+  });
+});
+
+describe("reading pauses in a generated recording", () => {
+  const pauses = [
+    { at_sec: 12.4, seconds: 30, kind: "preview" as const, from_q: 1, to_q: 5 },
+    { at_sec: 140, seconds: 30, kind: "mid" as const, from_q: 6, to_q: 10 },
+  ];
+
+  it("stops at each pause once it is reached, and only once", () => {
+    const done = new Set<number>();
+    expect(duePause(pauses, done, 12.0)).toBeNull();
+    expect(duePause(pauses, done, 12.5)).toBe(0);
+    done.add(0);
+    expect(duePause(pauses, done, 60)).toBeNull();
+    expect(duePause(pauses, done, 140.2)).toBe(1);
+    expect(duePause(undefined, done, 500)).toBeNull();
+    expect(duePause([], done, 500)).toBeNull();
+  });
+
+  it("starting or seeking past a pause doesn't stop for it; seeking back re-arms it", () => {
+    expect(pausesBefore(pauses, 0)).toEqual(new Set());
+    expect(pausesBefore(pauses, 100)).toEqual(new Set([0]));
+    expect(pausesBefore(pauses, 200)).toEqual(new Set([0, 1]));
+    expect(duePause(pauses, pausesBefore(pauses, 100), 141)).toBe(1);
+  });
+
+  it("the gap after a part: 30 s to check answers when generated, the short one otherwise", () => {
+    expect(sectionGapSec(pauses)).toBe(GENERATED_SECTION_GAP_SEC);
+    expect(GENERATED_SECTION_GAP_SEC).toBe(30);
+    expect(sectionGapSec([])).toBe(EXAM_SECTION_GAP_SEC);
+    expect(sectionGapSec(undefined)).toBe(EXAM_SECTION_GAP_SEC);
+  });
+
+  it("tells the student what to read", () => {
+    expect(pauseLabel(pauses[0]!)).toBe("Look at questions 1–5");
+    expect(pauseLabel({ ...pauses[0]!, to_q: 1 })).toBe("Look at question 1");
   });
 });

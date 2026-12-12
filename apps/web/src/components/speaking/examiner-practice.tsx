@@ -10,6 +10,7 @@ import { CreditTag } from "@/components/credits/credit-tag";
 import { speakingResponsePath } from "@/lib/routes";
 import { practiceMode } from "@/lib/speaking/examiner";
 import { createClient } from "@/lib/supabase/client";
+import { track } from "@/lib/analytics";
 import { ExaminerPart, type SpeakingMode } from "./examiner-part";
 import { ModeOption } from "@/components/practice/mode-option";
 import { MicCheck } from "./mic-check";
@@ -36,6 +37,7 @@ export function ExaminerPractice({ part, topic, userId }: { part: 1 | 3; topic: 
     const id = crypto.randomUUID();
     const { error: e } = await createClient().from("speaking_sessions").insert({ id, user_id: userId, mode: practiceMode(part) });
     if (e) return setError(`We couldn't start your session (${e.message}). Try again.`);
+    track("test_started", { module: "speaking" });
     setSessionId(id);
     setStep("test");
   }

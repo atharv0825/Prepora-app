@@ -3,12 +3,14 @@ import {
   Boxes,
   CalendarRange,
   CircleDollarSign,
+  ClipboardCheck,
   ClipboardList,
   Coins,
   FileClock,
   Gauge,
   Globe,
   Headphones,
+  ListChecks,
   type LucideIcon,
   Mic,
   PenLine,
@@ -51,8 +53,23 @@ export const dashboard: AdminModule = {
   ],
 };
 
+export const betaReview: AdminModule = {
+  slug: "beta-review",
+  label: "Beta review",
+  icon: ClipboardCheck,
+  milestone: "M12",
+  built: true, // M12-A2: the weekly beta review's numbers on one page
+  summary: "The weekly beta review: funnel, band accuracy, feedback, AI cost and revenue.",
+  features: [
+    "Invited → signed up → onboarded → first test → first AI result → paid",
+    "Band accuracy per kind, with the thumbs-down answers",
+    "Feedback notes with screenshots",
+    "AI cost per active student and per credit, revenue and refunds",
+  ],
+};
+
 export const navGroups: NavGroup[] = [
-  { title: "Overview", items: [dashboard] },
+  { title: "Overview", items: [dashboard, betaReview] },
   {
     title: "Content",
     items: [
@@ -109,6 +126,19 @@ export const navGroups: NavGroup[] = [
           "40 questions incl. map/diagram labelling images",
           "Transcripts and accents",
           "Minimum plan per test",
+        ],
+      },
+      {
+        slug: "mock-tests",
+        label: "Mock tests",
+        icon: ListChecks,
+        milestone: "M10",
+        built: true, // 2026-12: staff-built mock tests (fixed content, Gold or Platinum)
+        summary: "Full mock tests: a fixed Listening, Reading, Writing and Speaking, and which plan gets each.",
+        features: [
+          "Choose the Listening and Reading tests, Writing Task 1 and 2 and a Speaking cue card",
+          "Gold (Gold and Platinum) or Platinum only",
+          "Order on the student's page; publish when every part is published",
         ],
       },
       {

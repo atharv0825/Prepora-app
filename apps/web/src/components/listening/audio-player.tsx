@@ -1,25 +1,31 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { Loader2, Pause, Play, RotateCcw, Rewind, FastForward, Volume2 } from "lucide-react";
+import { type Ref, useCallback, useEffect, useImperativeHandle, useMemo, useRef, useState } from "react";
+import { Loader2, Pause, Play, RotateCcw, Rewind, FastForward, SkipForward, Volume2 } from "lucide-react";
 import { cn } from "cn";
 import { Button } from "@prepora/ui/components/button";
 import type { ListeningMode, ListeningSection } from "@prepora/shared/api/listening-test";
 import {
   canPlaySection,
   clampSeek,
-  EXAM_SECTION_GAP_SEC,
+  duePause,
   examSeekCorrection,
   formatTime,
   type NetworkInfo,
   nextSection,
+  pauseLabel,
+  pausesBefore,
   playbackRules,
   preloadPlan,
   type SectionStatus,
+  sectionGapSec,
   SKIP_SEC,
 } from "@/lib/listening/player";
 
 export type PlayerProgress = { section: number; statuses: Record<number, SectionStatus> };
+
+/** Practice mode: the part cards of the answer sheet choose the part (no part buttons in the player). */
+export type PlayerControls = { playPart: (n: number) => void };
 
 /**
  * M5-F1: the Listening audio player (rules in lib/listening/player.ts).
@@ -27,15 +33,20 @@ export type PlayerProgress = { section: number; statuses: Record<number, Section
  * One <audio> element for every section: its source is swapped, so iOS Safari, which only lets
  * a page play audio after a tap, keeps allowing it when the next section starts by itself.
  * The next section is fetched ahead into memory (a blob URL) on slow or unknown networks.
+ *
+ * Generated recordings have reading pauses (section.pauses): the player stops there for the
+ * reading time with a countdown, then carries on by itself. Practice mode can skip the wait.
  */
 export function AudioPlayer({
   sections,
   mode,
   onProgress,
+  controls,
 }: {
   sections: readonly ListeningSection[];
   mode: ListeningMode;
   onProgress?: (progress: PlayerProgress) => void;
+  controls?: Ref<PlayerControls>;
 }) {
   const rules = playbackRules(mode);
   const audio = useRef<HTMLAudioElement>(null);
@@ -49,6 +60,11 @@ export function AudioPlayer({
   const [failed, setFailed] = useState(false);
   const [countdown, setCountdown] = useState<number | null>(null);
   const [volume, setVolume] = useState(1);
+  // A reading pause in progress: which one and the seconds left. The ref is for event handlers
+  // (the element's pause event mustn't count as the student pausing).
+  const [hold, setHold] = useState<{ index: number; left: number } | null>(null);
+  const holdRef = useRef<{ index: number; left: number } | null>(null);
+  const pausesDone = useRef(new Set<number>());
 
   // Preloaded sections: order_no → blob URL. Refs mirror state for event handlers.
   const [preloaded, setPreloaded] = useState<Record<number, string>>({});
@@ -75,6 +91,13 @@ export function AudioPlayer({
   useEffect(() => {
     onProgressRef.current?.({ section, statuses });
   }, [section, statuses]);
+
+  const pausesOf = useCallback((n: number) => ordered.find((s) => s.order_no === n)?.pauses ?? [], [ordered]);
+
+  const setHolding = useCallback((h: { index: number; left: number } | null) => {
+    holdRef.current = h;
+    setHold(h);
+  }, []);
 
   const urlFor = useCallback(
     (n: number) => preloadedRef.current[n] ?? ordered.find((s) => s.order_no === n)?.audio_url ?? "",
@@ -128,6 +151,8 @@ export function AudioPlayer({
       setSection(n);
       setFailed(false);
       setCountdown(null);
+      setHolding(null);
+      pausesDone.current = pausesBefore(pausesOf(n), from);
       const src = urlFor(n);
       if (el.getAttribute("src") !== src) {
         el.src = src;
@@ -145,7 +170,21 @@ export function AudioPlayer({
       });
       void preload(nextSection(n, ordered.length));
     },
-    [ordered, preload, setStatus, urlFor],
+    [ordered, pausesOf, preload, setHolding, setStatus, urlFor],
+  );
+
+  useImperativeHandle(
+    controls,
+    () => ({
+      playPart: (n: number) => {
+        if (!rules.canChooseSection) return;
+        // The part already loaded and started: leave it be.
+        const status = statusesRef.current[n];
+        if (n === sectionRef.current && (status === "playing" || status === "paused")) return;
+        start(n);
+      },
+    }),
+    [rules.canChooseSection, start],
   );
 
   // Exam: the gap between sections, then the next one starts by itself.
@@ -160,6 +199,27 @@ export function AudioPlayer({
     return () => clearTimeout(t);
   }, [countdown, ordered.length, start]);
 
+  // Reading pause: count down, then carry on.
+  useEffect(() => {
+    if (hold === null) return;
+    // Skip sets left to 0: carry on at once.
+    const t = setTimeout(
+      () => {
+        const h = holdRef.current;
+        if (!h) return;
+        if (h.left > 1) {
+          setHolding({ ...h, left: h.left - 1 });
+          return;
+        }
+        setHolding(null);
+        const el = audio.current;
+        if (el && statusesRef.current[sectionRef.current] === "playing") el.play().catch(() => undefined);
+      },
+      hold.left <= 0 ? 0 : 1000,
+    );
+    return () => clearTimeout(t);
+  }, [hold, setHolding]);
+
   // ── Element events ──────────────────────────────────────────────────────────────────────
   function onTimeUpdate() {
     const el = audio.current!;
@@ -172,6 +232,19 @@ export function AudioPlayer({
     }
     lastTime.current = el.currentTime;
     setTime(el.currentTime);
+    if (holdRef.current) return;
+    const pauses = pausesOf(sectionRef.current);
+    const due = duePause(pauses, pausesDone.current, el.currentTime);
+    if (due !== null) {
+      pausesDone.current.add(due);
+      setHolding({ index: due, left: pauses[due]!.seconds });
+      el.pause();
+    }
+  }
+
+  function onPlay() {
+    // Exam: media keys can't cut a reading pause short.
+    if (mode === "exam" && holdRef.current) audio.current!.pause();
   }
 
   function onPlaying() {
@@ -190,7 +263,7 @@ export function AudioPlayer({
   function onPause() {
     const el = audio.current!;
     const n = sectionRef.current;
-    if (el.ended) return;
+    if (el.ended || holdRef.current) return;
     if (mode === "exam" && statusesRef.current[n] === "playing") {
       // Media keys or the OS paused it: exam audio doesn't stop.
       el.play().catch(() => undefined);
@@ -203,7 +276,7 @@ export function AudioPlayer({
     const n = sectionRef.current;
     setStatus(n, "ended");
     setBuffering(false);
-    if (rules.autoAdvance && nextSection(n, ordered.length) !== null) setCountdown(EXAM_SECTION_GAP_SEC);
+    if (rules.autoAdvance && nextSection(n, ordered.length) !== null) setCountdown(sectionGapSec(pausesOf(n)));
   }
 
   function onWaiting() {
@@ -222,6 +295,14 @@ export function AudioPlayer({
 
   function togglePlay() {
     const el = audio.current!;
+    if (hold) {
+      // Practice: pausing during the reading time stops the countdown too.
+      if (rules.canPause) {
+        setHolding(null);
+        setStatus(section, "paused");
+      }
+      return;
+    }
     if (playing) {
       if (rules.canPause) el.pause();
       return;
@@ -237,9 +318,19 @@ export function AudioPlayer({
   function seek(to: number) {
     if (!rules.canSeek) return;
     const el = audio.current!;
+    const wasHolding = holdRef.current !== null;
+    setHolding(null);
     el.currentTime = clampSeek(to, el.duration);
     lastTime.current = el.currentTime;
     setTime(el.currentTime);
+    // Pauses ahead stop again, the ones jumped over don't.
+    pausesDone.current = pausesBefore(pausesOf(section), el.currentTime);
+    if (wasHolding && statusesRef.current[section] === "playing") el.play().catch(() => undefined);
+  }
+
+  /** Practice: end the reading time now. */
+  function skipPause() {
+    if (holdRef.current) setHolding({ ...holdRef.current, left: 0 });
   }
 
   function retry() {
@@ -254,10 +345,15 @@ export function AudioPlayer({
   const examDone = mode === "exam" && ordered.every((s) => statuses[s.order_no] === "ended");
   const canStartHere = canPlaySection(mode, section, statuses);
   const title = ordered.find((s) => s.order_no === section)?.title ?? `Part ${section}`;
+  const holdPause = hold ? pausesOf(section)[hold.index] : undefined;
+  const nextPart = nextSection(section, ordered.length);
+  const longGap = sectionGapSec(pausesOf(section)) > 10;
 
   let note: string;
   if (failed) note = "The recording didn't load. Check your connection and try again.";
-  else if (countdown !== null) note = `Part ${nextSection(section, ordered.length)} starts in ${countdown}s`;
+  else if (hold && holdPause) note = `${pauseLabel(holdPause)} · ${hold.left}s`;
+  else if (countdown !== null)
+    note = longGap ? `Check your answers · Part ${nextPart} starts in ${countdown}s` : `Part ${nextPart} starts in ${countdown}s`;
   else if (examDone) note = "The recording has finished.";
   else if (mode === "exam" && current === "not_started") note = "Each part plays once, without pausing. Press play when you're ready.";
   else if (mode === "exam" && current === "ended") note = "This part has been played.";
@@ -271,6 +367,7 @@ export function AudioPlayer({
       data-mode={mode}
       data-section={section}
       data-status={current}
+      data-hold={holdPause?.kind ?? ""}
       data-preloaded={Object.keys(preloaded).sort().join(",")}
       data-preload-plan={plan ?? ""}
       className="flex flex-col gap-3 rounded-3xl border border-foreground/5 bg-card p-4 shadow-sm sm:p-5"
@@ -281,6 +378,7 @@ export function AudioPlayer({
         onTimeUpdate={onTimeUpdate}
         onSeeking={onSeeking}
         onPause={onPause}
+        onPlay={onPlay}
         onEnded={onEnded}
         onWaiting={onWaiting}
         onPlaying={onPlaying}
@@ -341,21 +439,6 @@ export function AudioPlayer({
       </div>
 
       <div className="flex flex-wrap items-center gap-2">
-        {rules.canChooseSection && (
-          <div role="group" aria-label="Parts" className="flex gap-1">
-            {ordered.map((s) => (
-              <Button
-                key={s.id}
-                size="sm"
-                variant={s.order_no === section ? "default" : "outline"}
-                aria-pressed={s.order_no === section}
-                onClick={() => start(s.order_no)}
-              >
-                Part {s.order_no}
-              </Button>
-            ))}
-          </div>
-        )}
         {rules.canSeek && (
           <>
             <Button size="icon-sm" variant="ghost" aria-label={`Back ${SKIP_SEC} seconds`} onClick={() => seek(time - SKIP_SEC)}>
@@ -365,6 +448,11 @@ export function AudioPlayer({
               <FastForward />
             </Button>
           </>
+        )}
+        {rules.canSeek && hold && (
+          <Button size="sm" variant="outline" onClick={skipPause}>
+            <SkipForward /> Skip wait
+          </Button>
         )}
         {rules.canReplay && (
           <Button size="sm" variant="ghost" onClick={() => start(section)}>

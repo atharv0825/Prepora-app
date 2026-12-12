@@ -1,6 +1,6 @@
 -- M3-B5: get_my_credits(). Run: supabase test db
 begin;
-select plan(14);
+select plan(15);
 
 insert into auth.users (id, email) values
   ('e1000000-0000-0000-0000-000000000001', 'me@prepora.test'),
@@ -40,8 +40,8 @@ select is((select (j ->> 'balance')::int from c),
 select is((select j ->> 'period_start' from c), date_trunc('month', now() at time zone 'UTC')::date::text, 'allowance period: this month (UTC)');
 select is((select j -> 'allowances' from c),
   '[{"type": "reading_tests", "used": 1, "limit": 2}, {"type": "listening_tests", "used": 0, "limit": 2},
-    {"type": "practice_sessions", "used": 0, "limit": 5}, {"type": "mock_tests", "used": 0, "limit": 0}]'::jsonb,
-  'allowances: used and limit for all four, zero when unused');
+    {"type": "mock_tests", "used": 0, "limit": 0}]'::jsonb,
+  'allowances: used and limit (no practice sessions), zero when unused');
 select is((select array(select jsonb_object_keys(j) order by 1) from c),
   array['allowances', 'balance', 'buckets', 'daily_cap', 'period_start', 'plan', 'spent_today'],
   'exactly the CreditBalance fields');
@@ -50,6 +50,15 @@ select is((select array(select jsonb_object_keys(j) order by 1) from c),
 select set_config('request.jwt.claims', '{"sub":"e1000000-0000-0000-0000-000000000002","role":"authenticated"}', true);
 select is(public.get_my_credits() ->> 'daily_cap', '40', 'another user gets their own plan''s cap');
 select is((public.get_my_credits() ->> 'balance')::int, 18, '…and their own balance');
+-- Gold has no monthly cap: "used" = different Reading tests finished this month (a retake counts once).
+reset role;
+insert into public.test_attempts (user_id, module, test_id, raw_score, band) values
+  ('e1000000-0000-0000-0000-000000000002', 'reading', 'a1000000-0000-0000-0000-000000000001', 30, 7),
+  ('e1000000-0000-0000-0000-000000000002', 'reading', 'a1000000-0000-0000-0000-000000000001', 32, 7.5),
+  ('e1000000-0000-0000-0000-000000000002', 'reading', 'a1000000-0000-0000-0000-000000000002', 28, 6.5);
+set local role authenticated;
+select is(public.get_my_credits() -> 'allowances' -> 0, '{"type": "reading_tests", "used": 2, "limit": 30}'::jsonb,
+  'Gold: Reading used = different tests finished this month, of 30');
 
 -- No session.
 select set_config('request.jwt.claims', '', true);

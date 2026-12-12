@@ -19,9 +19,12 @@ export const routes = {
   signup: "/signup", // M1-F1
   waitlistPage: "/waitlist", // M2-F1: where /signup sends visitors from countries not launched yet
   authCallback: "/auth/callback", // M1-F1, Google OAuth return (docs/auth.md)
+  /** M12-F2: clears a session Auth no longer accepts, then /login (ends the /app ↔ /login loop). */
+  endSession: "/auth/end-session",
   app: "/app", // signed-in home (M1-F1 placeholder)
   profile: "/app/profile", // M1-F3
   settings: "/app/settings", // M11-F5: notifications, export data, delete account
+  feedback: "/app/feedback", // M12-F3: "Send feedback" from the account menu
   invite: "/app/invite", // M11.5-F1: invite friends (referral link, credits earned)
   onboarding: "/app/onboarding", // M2-F2: 3 steps after the first sign-in
   credits: "/app/credits", // M3-F1: "Credits & usage"

@@ -1,9 +1,10 @@
 import { expect, test, type BrowserContext, type WebSocketRoute } from "@playwright/test";
 import { ONBOARDED, adminClient, createTestUser, deleteTestUser, type TestUser } from "./support/local-supabase";
+import { publishedMockSet } from "./support/mock-content";
 
 // M10-F1..F4 in the browser.
 //   F1  the "new tests left today" note and the limit message (Gold is told about Platinum)
-//   F3  the mock test: start, a finished section is picked up, the banner, giving up
+//   F3  the mock test: the admin-built ones by plan, start, a finished section is picked up, the banner, giving up
 //   F4  pricing wording
 //   F2  the voice examiner: Gold sees the upgrade; Platinum (with E2E_AI=1: the ai-stub gives a
 //       fake Gemini token and scores) runs a full test against a scripted Gemini Live socket
@@ -88,48 +89,60 @@ test("F4: plans say tests in each section, no daily limits, and the real AI voic
   await expect(page.getByText(/AI-made|AI-generated/)).toHaveCount(0);
 });
 
-test("F3: mock test — start, a finished section comes back, the banner, give up", async ({ page, context, baseURL }) => {
-  const u = await student(context, baseURL!, "E2E Mock Platinum", "platinum");
-  await page.goto("/app/mock");
-  const current = page.getByTestId("mock-current");
-  // Platinum: four mock tests a week, numbered; the first is up next.
-  await expect(page.getByTestId("mock-allowance")).toHaveText("4 of 4 mock tests left this week");
-  const slots = page.getByTestId("mock-slots").getByRole("listitem");
-  await expect(slots).toHaveCount(4);
-  await expect(slots.first()).toHaveAttribute("data-state", "next");
-  await expect(current.getByRole("heading", { level: 2 })).toHaveText("Academic mock test 1 of 4");
-  // The sections show straight away; Listening's button starts the mock test and opens a test.
-  await expect(current.locator("[data-module=listening]")).toHaveAttribute("data-state", "current");
-  await current.getByRole("button", { name: "Take a Listening test" }).click();
-  await expect(page).not.toHaveURL(/\/app\/mock$/);
-  await page.goto("/app/mock");
-  await expect(current.locator("[data-module=listening]")).toHaveAttribute("data-state", "current");
-  await expect(current.getByRole("link", { name: "Take a Listening test" })).toHaveAttribute("href", "/app/pick/listening_test");
+test("F3: mock test — the admin-built ones, start, a finished section comes back, the banner, give up", async ({ page, context, baseURL }) => {
+  const gold = await publishedMockSet(`ui gold ${stamp}`, "gold", 1);
+  const plat = await publishedMockSet(`ui plat ${stamp}`, "platinum", 2);
+  try {
+    // Gold: the Gold one can start, the Platinum one links to the plans.
+    await student(context, baseURL!, "E2E Mock Gold", "gold");
+    await page.goto("/app/mock");
+    const card = (title: string) => page.getByTestId("mock-sets").getByRole("listitem").filter({ hasText: title });
+    await expect(card(gold.title)).toHaveAttribute("data-state", "available");
+    await expect(card(plat.title)).toHaveAttribute("data-state", "locked");
+    await expect(card(plat.title).getByRole("link", { name: "Platinum" })).toHaveAttribute("href", "/app/plans");
+    await context.clearCookies();
 
-  // The student takes a Listening test on its own page (here: saved directly) and comes back.
-  await adminClient().from("test_attempts").insert({ user_id: u.id, module: "listening", test_id: crypto.randomUUID(), raw_score: 32, band: 7.5, created_at: new Date(Date.now() + 1000).toISOString() });
-  await page.goto("/app/reading");
-  await expect(page.getByTestId("mock-banner")).toContainText("You have a mock test in progress.");
-  await page.getByTestId("mock-banner").getByRole("link", { name: "Back to the mock test" }).click();
-  await expect(current.locator("[data-module=listening]")).toHaveAttribute("data-state", "done");
-  await expect(current.locator("[data-module=listening]")).toContainText("7.5");
-  await expect(current.locator("[data-module=reading]")).toHaveAttribute("data-state", "current");
+    const u = await student(context, baseURL!, "E2E Mock Platinum", "platinum");
+    await page.goto("/app/mock");
+    await expect(card(plat.title)).toHaveAttribute("data-state", "available");
+    await card(plat.title).getByRole("button", { name: `Start ${plat.title}` }).click();
+    const current = page.getByTestId("mock-current");
+    await expect(current.getByRole("heading", { level: 2 })).toHaveText(plat.title);
+    // Its own Listening test.
+    await expect(current.locator("[data-module=listening]")).toHaveAttribute("data-state", "current");
+    await expect(current.getByRole("link", { name: /^Listening: / })).toHaveAttribute("href", `/app/listening/${plat.listeningTestId}`);
 
-  await page.getByRole("button", { name: "Give up this mock test" }).click();
-  await page.getByRole("button", { name: "Give up", exact: true }).click();
-  await expect(page.getByTestId("mock-allowance")).toHaveText("3 of 4 mock tests left this week");
-  // The given-up test keeps its slot; the next one is test 2.
-  await expect(slots.nth(0)).toHaveAttribute("data-state", "stopped");
-  await expect(slots.nth(1)).toHaveAttribute("data-state", "next");
-  await expect(current.getByRole("heading", { level: 2 })).toHaveText("Academic mock test 2 of 4");
-  await expect(page.getByTestId("mock-banner")).toHaveCount(0);
+    // The student takes it on its own page (here: saved directly) and comes back via the banner.
+    await adminClient()
+      .from("test_attempts")
+      .insert({ user_id: u.id, module: "listening", test_id: plat.listeningTestId, raw_score: 32, band: 7.5, created_at: new Date(Date.now() + 1000).toISOString() });
+    await page.goto("/app/reading");
+    await expect(page.getByTestId("mock-banner")).toContainText("You have a mock test in progress.");
+    await page.getByTestId("mock-banner").getByRole("link", { name: "Back to the mock test" }).click();
+    await expect(current.locator("[data-module=listening]")).toHaveAttribute("data-state", "done");
+    await expect(current.locator("[data-module=listening]")).toContainText("7.5");
+    await expect(current.getByRole("link", { name: /^Reading: / })).toHaveAttribute("href", `/app/reading/${plat.readingTestId}`);
+
+    // Giving up: it can be started again.
+    await page.getByRole("button", { name: "Give up this mock test" }).click();
+    await expect(page.getByText("You can start this mock test again later.")).toBeVisible();
+    await page.getByRole("button", { name: "Give up", exact: true }).click();
+    await expect(card(plat.title)).toHaveAttribute("data-state", "available");
+    await expect(page.getByTestId("mock-current")).toHaveCount(0);
+    await expect(page.getByTestId("mock-banner")).toHaveCount(0);
+  } finally {
+    const db = adminClient();
+    for (const u of users) await db.from("mock_tests").delete().eq("user_id", u.id);
+    await gold.cleanup();
+    await plat.cleanup();
+  }
 });
 
 test("F3: Free sees that mock tests are part of the paid plans", async ({ page, context, baseURL }) => {
   await student(context, baseURL!, "E2E Mock Free", "free");
   await page.goto("/app/mock");
   await expect(page.getByText("Full mock tests are part of Gold and Platinum.")).toBeVisible();
-  await expect(page.getByRole("button", { name: "Take a Listening test" })).toHaveCount(0);
+  await expect(page.getByRole("button", { name: /^Start / })).toHaveCount(0);
 });
 
 test("F2: Gold sees the voice examiner as a Platinum feature", async ({ page, context, baseURL }) => {

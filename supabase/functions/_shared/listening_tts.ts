@@ -14,6 +14,13 @@
 //
 // Sections 1 and 3 are conversations: every turn starts with a label ("Man:", "Woman:",
 // "Speaker 1:"). Sections 2 and 4 are monologues and need none.
+//
+// Like the real test, each section's recording has an announcer (its own voice, added here, not
+// typed in the transcript): "You will hear… First, you have 30 seconds to look at questions 1 to
+// 5", "Now listen…", optionally halfway "Before you hear the rest…, look at questions 6 to 10"
+// (where the transcript has a line [PAUSE]), and "That is the end of Part 1…". The 30-second
+// silences are NOT in the file: the generation records where each "look at questions" line ends
+// (SectionPause.at_sec) and the player stops there and counts down. Silence costs nothing.
 
 // ── Configuration ───────────────────────────────────────────────────────────────────────────
 export type TtsGender = "female" | "male";
@@ -50,7 +57,17 @@ export const TTS_CHAR_LIMIT_PER_TEST = 100_000;
 /** Google's price for Standard voices, US$ per million characters (after 4M free a month). */
 export const TTS_USD_PER_MILLION_CHARS = 4;
 /** Bump when the way requests are built changes, so cached audio is regenerated. */
-export const TTS_PLAN_VERSION = 1;
+export const TTS_PLAN_VERSION = 2;
+/** The reading time the player gives at each pause point ("you have 30 seconds to look at…"). */
+export const READING_PAUSE_SEC = 30;
+/** Silence after each announcer line, so the player's stop lands in it, not in the next words. */
+export const ANNOUNCER_BREAK_MS = 800;
+/** The speaker key of the announcer lines (its voice is in AudioPlan.voices under this key). */
+export const ANNOUNCER_KEY = "announcer";
+/** A line on its own in the transcript: the halfway reading pause goes here. */
+export const PAUSE_LINE = /^\s*\[\s*pause\s*\]\s*$/i;
+/** Section n holds questions (n − 1) × 10 + 1 … n × 10 (the builder fixes this). */
+export const sectionQuestions = (section: number) => ({ from: (section - 1) * 10 + 1, to: section * 10 });
 export const CONVERSATION_SECTIONS: readonly number[] = [1, 3];
 
 export const isStandardVoice = (name: string) => /^[a-z]{2,3}-[A-Z]{2}-Standard-[A-Z]$/.test(name);
@@ -69,7 +86,8 @@ const FEMALE = new Set(["woman", "female", "mrs", "ms", "miss", "girl", "mother"
 
 export type Speaker = { key: string; label: string; gender: TtsGender | null };
 export type Turn = { key: string; text: string };
-export type ParsedTranscript = { turns: Turn[]; speakers: Speaker[]; labelled: boolean };
+/** pauseAt: index of the first turn after a [PAUSE] line (null: no halfway pause). */
+export type ParsedTranscript = { turns: Turn[]; speakers: Speaker[]; labelled: boolean; pauseAt: number | null; questionsBeforePause: number[] };
 
 /** The label → its key (case and spacing don't matter: "MAN" and "Man" are one speaker). */
 export const speakerKey = (label: string) => label.toLowerCase().replace(/\s+/g, " ").replace(/\.$/, "").trim();
@@ -112,16 +130,24 @@ export function parseSpeakerTurns(transcript: string): ParsedTranscript {
   const speakers = new Map<string, Speaker>();
   let current: string | null = null;
   let labelled = false;
+  let pauseAt: number | null = null;
+  const questionsBeforePause: number[] = [];
 
   const add = (key: string, text: string) => {
     if (!text) return;
     const last = turns[turns.length - 1];
-    if (last && last.key === key) last.text = `${last.text} ${text}`;
+    // Never join a turn across the [PAUSE] line: the announcer speaks between them.
+    if (last && last.key === key && turns.length !== pauseAt) last.text = `${last.text} ${text}`;
     else turns.push({ key, text });
   };
 
   for (const raw of transcript.replace(/\r\n?/g, "\n").split("\n")) {
     if (!raw.trim()) continue;
+    if (PAUSE_LINE.test(raw)) {
+      if (pauseAt === null && turns.length) pauseAt = turns.length;
+      continue;
+    }
+    if (pauseAt === null) for (const m of raw.matchAll(/\(\s*Q\s*(\d{1,2})\s*\)/gi)) questionsBeforePause.push(Number(m[1]));
     const l = speakerLabel(raw);
     if (l) {
       labelled = true;
@@ -137,7 +163,9 @@ export function parseSpeakerTurns(transcript: string): ParsedTranscript {
   }
   // Order speakers as they first speak.
   const order = [...new Set(turns.map((t) => t.key))];
-  return { turns, speakers: order.map((k) => speakers.get(k)!), labelled };
+  // A [PAUSE] after the last words splits nothing.
+  if (pauseAt !== null && pauseAt >= turns.length) pauseAt = null;
+  return { turns, speakers: order.map((k) => speakers.get(k)!), labelled, pauseAt, questionsBeforePause };
 }
 
 // ── Voices ──────────────────────────────────────────────────────────────────────────────────
@@ -145,6 +173,16 @@ const FEMALE_POOL = ["en-GB-Standard-A", "en-AU-Standard-C", "en-GB-Standard-C",
 const MALE_POOL = ["en-GB-Standard-B", "en-AU-Standard-B", "en-GB-Standard-D", "en-AU-Standard-D", "en-US-Standard-D"];
 /** A monologue's default voice: section 2 female, section 4 male (variety across the test). */
 const MONOLOGUE_DEFAULT: Record<number, string> = { 2: "en-GB-Standard-A", 4: "en-GB-Standard-D" };
+/** The announcer: a British voice no speaker in the section uses. */
+const ANNOUNCER_POOL = ["en-GB-Standard-F", "en-GB-Standard-B", "en-GB-Standard-C", "en-GB-Standard-D", "en-AU-Standard-A", "en-AU-Standard-B"];
+
+/** The announcer's voice: the admin's choice (tts_voices.announcer) if it's a free Standard voice, else the first free one. */
+export function announcerVoice(speakerVoices: Record<string, string>, chosen: Record<string, unknown>): string {
+  const used = new Set(Object.values(speakerVoices));
+  const c = chosen[ANNOUNCER_KEY];
+  if (typeof c === "string" && isStandardVoice(c) && voiceByName(c) && !used.has(c)) return c;
+  return ANNOUNCER_POOL.find((v) => !used.has(v)) ?? ANNOUNCER_POOL[0]!;
+}
 
 /**
  * Speaker → voice: the admin's choice when it's an offered Standard voice, else a default, each
@@ -186,8 +224,14 @@ export function effectiveVoices(speakers: readonly Speaker[], chosen: Record<str
 
 // ── Segments ────────────────────────────────────────────────────────────────────────────────
 export type Segment = { key: string; voice: string; languageCode: string; ssml: boolean; input: string };
+export type PauseKind = "preview" | "mid";
+/** A reading pause in the plan: after segment `afterSegment` (an announcer line) ends. */
+export type PlannedPause = { afterSegment: number; seconds: number; kind: PauseKind; from_q: number; to_q: number };
+/** A reading pause in the saved recording (listening_sections.pauses): where the player stops. */
+export type SectionPause = { at_sec: number; seconds: number; kind: PauseKind; from_q: number; to_q: number };
 export type AudioPlan = {
   segments: Segment[];
+  pauses: PlannedPause[];
   speakers: Speaker[];
   voices: Record<string, string>;
   /** Characters sent to TTS (SSML markup included: Google bills it). */
@@ -231,36 +275,101 @@ export function splitText(text: string, maxBytes = TTS_MAX_SEGMENT_BYTES): strin
 
 const escapeSsml = (s: string) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/'/g, "&apos;");
 
+/** What the announcer says in a section. */
+export function announcerLines(opts: { section: number; conversation: boolean; twoSpeakers: boolean; splitAfter: number | null }) {
+  const { from, to } = sectionQuestions(opts.section);
+  const firstTo = opts.splitAfter ?? to;
+  const what = opts.conversation ? (opts.twoSpeakers ? "a conversation between two people" : "a conversation") : "one person speaking";
+  const rest = opts.conversation ? "conversation" : "talk";
+  return {
+    intro: `Part ${opts.section}. You will hear ${what}. First, you have ${READING_PAUSE_SEC} seconds to look at questions ${from} to ${firstTo}.`,
+    listen: `Now listen carefully and answer questions ${from} to ${firstTo}.`,
+    mid:
+      opts.splitAfter === null
+        ? null
+        : `Before you hear the rest of the ${rest}, you have ${READING_PAUSE_SEC} seconds to look at questions ${opts.splitAfter + 1} to ${to}.`,
+    listenMid: opts.splitAfter === null ? null : `Now listen and answer questions ${opts.splitAfter + 1} to ${to}.`,
+    end:
+      opts.section < 4
+        ? `That is the end of Part ${opts.section}. You now have ${READING_PAUSE_SEC} seconds to check your answers.`
+        : "That is the end of the Listening test.",
+  };
+}
+
+/** The last question before the [PAUSE]: the highest "(Qn)" marker before it, else the 5th question. */
+export function splitQuestion(section: number, questionsBeforePause: readonly number[]): number {
+  const { from, to } = sectionQuestions(section);
+  const marked = questionsBeforePause.filter((q) => q >= from && q < to);
+  return marked.length ? Math.max(...marked) : from + 4;
+}
+
 /**
- * The TTS requests for one section: one per speaker turn (long turns split), the label stripped,
- * the speaker's voice, and with SSML a pause after each turn but the last.
+ * The TTS requests for one section: the announcer's lines and one request per speaker turn (long
+ * turns split), the label stripped, the speaker's voice, and with SSML a short pause after each
+ * turn. `pauses` marks the announcer lines after which the player gives reading time.
  */
 export function planSectionAudio(opts: { transcript: string; section: number; voices?: Record<string, unknown>; ssml?: boolean }): PlanResult {
   const ssml = opts.ssml ?? TTS_SSML_DEFAULT;
   const parsed = parseSpeakerTurns(opts.transcript);
   if (!parsed.turns.length) return { ok: false, error: `Write section ${opts.section}'s transcript first.` };
-  if (CONVERSATION_SECTIONS.includes(opts.section) && !parsed.labelled) {
+  const conversation = CONVERSATION_SECTIONS.includes(opts.section);
+  if (conversation && !parsed.labelled) {
     return { ok: false, error: `Section ${opts.section} is a conversation: start each turn with the speaker, e.g. "Man:" or "Woman:".` };
   }
-  const voices = effectiveVoices(parsed.speakers, opts.voices ?? {}, opts.section);
+  const chosen = opts.voices ?? {};
+  const speakerVoices = effectiveVoices(parsed.speakers, chosen, opts.section);
+  const announcer = announcerVoice(speakerVoices, chosen);
+  const voices: Record<string, string> = { ...speakerVoices, [ANNOUNCER_KEY]: announcer };
+
   const segments: Segment[] = [];
-  parsed.turns.forEach((turn, i) => {
-    const voice = voices[turn.key]!;
-    const pieces = splitText(turn.text);
-    pieces.forEach((piece, j) => {
-      const pause = ssml && j === pieces.length - 1 && i < parsed.turns.length - 1;
-      const input = ssml ? `<speak>${escapeSsml(piece)}${pause ? `<break time="${TTS_PAUSE_MS}ms"/>` : ""}</speak>` : piece;
-      segments.push({ key: turn.key, voice, languageCode: voiceByName(voice)?.languageCode ?? voice.slice(0, 5), ssml, input });
-    });
-  });
-  return { ok: true, plan: { segments, speakers: parsed.speakers, voices, chars: segments.reduce((n, s) => n + charCount(s.input), 0), ssml } };
+  const pauses: PlannedPause[] = [];
+  const say = (key: string, voice: string, text: string, breakMs: number) => {
+    const input = ssml ? `<speak>${escapeSsml(text)}${breakMs ? `<break time="${breakMs}ms"/>` : ""}</speak>` : text;
+    segments.push({ key, voice, languageCode: voiceByName(voice)?.languageCode ?? voice.slice(0, 5), ssml, input });
+  };
+  // A short pause after each turn (SSML): between speakers, and before the announcer.
+  const speak = (turns: readonly Turn[]) => {
+    for (const turn of turns) {
+      const pieces = splitText(turn.text);
+      pieces.forEach((piece, j) => say(turn.key, voices[turn.key]!, piece, j === pieces.length - 1 ? TTS_PAUSE_MS : 0));
+    }
+  };
+
+  const { from, to } = sectionQuestions(opts.section);
+  const splitAfter = parsed.pauseAt === null ? null : splitQuestion(opts.section, parsed.questionsBeforePause);
+  const twoSpeakers = parsed.speakers.filter((sp) => sp.key !== NARRATOR.key).length === 2;
+  const lines = announcerLines({ section: opts.section, conversation, twoSpeakers, splitAfter });
+
+  say(ANNOUNCER_KEY, announcer, lines.intro, ANNOUNCER_BREAK_MS);
+  pauses.push({ afterSegment: segments.length - 1, seconds: READING_PAUSE_SEC, kind: "preview", from_q: from, to_q: splitAfter ?? to });
+  say(ANNOUNCER_KEY, announcer, lines.listen, ANNOUNCER_BREAK_MS);
+  if (parsed.pauseAt === null || splitAfter === null || !lines.mid || !lines.listenMid) {
+    speak(parsed.turns);
+  } else {
+    speak(parsed.turns.slice(0, parsed.pauseAt));
+    say(ANNOUNCER_KEY, announcer, lines.mid, ANNOUNCER_BREAK_MS);
+    pauses.push({ afterSegment: segments.length - 1, seconds: READING_PAUSE_SEC, kind: "mid", from_q: splitAfter + 1, to_q: to });
+    say(ANNOUNCER_KEY, announcer, lines.listenMid, ANNOUNCER_BREAK_MS);
+    speak(parsed.turns.slice(parsed.pauseAt));
+  }
+  say(ANNOUNCER_KEY, announcer, lines.end, 0);
+
+  return {
+    ok: true,
+    plan: { segments, pauses, speakers: parsed.speakers, voices, chars: segments.reduce((n, seg) => n + charCount(seg.input), 0), ssml },
+  };
 }
 
 const hex = (buf: ArrayBuffer) => [...new Uint8Array(buf)].map((b) => b.toString(16).padStart(2, "0")).join("");
 
 /** SHA-256 of exactly what would be sent: same transcript, voices and pauses → same hash. */
-export async function audioHash(plan: Pick<AudioPlan, "segments">): Promise<string> {
-  const body = JSON.stringify({ v: TTS_PLAN_VERSION, rate: TTS_SAMPLE_RATE, s: plan.segments.map((s) => [s.voice, s.input]) });
+export async function audioHash(plan: Pick<AudioPlan, "segments" | "pauses">): Promise<string> {
+  const body = JSON.stringify({
+    v: TTS_PLAN_VERSION,
+    rate: TTS_SAMPLE_RATE,
+    s: plan.segments.map((s) => [s.voice, s.input]),
+    p: plan.pauses.map((p) => [p.afterSegment, p.seconds, p.kind, p.from_q, p.to_q]),
+  });
   return hex(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(body)));
 }
 
@@ -353,7 +462,21 @@ export function objectKeyFromUrl(url: string | null, publicBase: string, testId:
 }
 
 // ── The generation ──────────────────────────────────────────────────────────────────────────
-export type SavedAudio = { audio_url: string; duration_sec: number; audio_hash: string; audio_chars: number };
+export type SavedAudio = { audio_url: string; duration_sec: number; audio_hash: string; audio_chars: number; pauses: SectionPause[] };
+
+/**
+ * Where the player stops: the end of each pause's announcer line (from the parts' real lengths),
+ * minus half the silence after it, so a stop a few hundred ms late still lands in the silence.
+ */
+export function pausePositions(plan: Pick<AudioPlan, "pauses" | "ssml">, partSeconds: readonly number[]): SectionPause[] {
+  const ends: number[] = [];
+  let t = 0;
+  for (const sec of partSeconds) ends.push((t += sec));
+  const lead = plan.ssml ? ANNOUNCER_BREAK_MS / 2000 : 0;
+  return plan.pauses
+    .filter((p) => p.afterSegment < ends.length)
+    .map((p) => ({ at_sec: Math.max(0, Math.round((ends[p.afterSegment]! - lead) * 10) / 10), seconds: p.seconds, kind: p.kind, from_q: p.from_q, to_q: p.to_q }));
+}
 
 export interface GenerationDeps {
   /** One TTS request → MP3 bytes. Throws on failure (after its own retries). */
@@ -395,11 +518,12 @@ export async function runGeneration(
   const started = Date.now();
   const parts = await inPool(plan.segments, deps.concurrency ?? 4, (s) => deps.synthesize(s));
   const bytes = joinMp3(parts);
+  const pauses = pausePositions(plan, parts.map((part) => mp3Info(stripId3(part)).seconds));
   const { frames, seconds } = mp3Info(bytes);
   if (!frames) throw new Error("The speech service returned no audio.");
   const key = generatedAudioKey(ctx.testId, ctx.section, ctx.hash);
   const audio_url = await deps.putObject(key, bytes);
-  const saved: SavedAudio = { audio_url, duration_sec: Math.min(3600, Math.max(1, Math.round(seconds))), audio_hash: ctx.hash, audio_chars: plan.chars };
+  const saved: SavedAudio = { audio_url, duration_sec: Math.min(3600, Math.max(1, Math.round(seconds))), audio_hash: ctx.hash, audio_chars: plan.chars, pauses };
   try {
     await deps.saveSection(saved);
   } catch (e) {
@@ -418,6 +542,7 @@ export async function runGeneration(
     voices: plan.voices,
     ssml: plan.ssml,
     seconds: saved.duration_sec,
+    pauses: pauses.map((p) => p.at_sec),
     bytes: bytes.length,
     cost_usd: Number(estimateCostUsd(plan.chars).toFixed(4)),
     ms: Date.now() - started,

@@ -78,6 +78,9 @@ export const PlanOverride = z
   .nullish()
   .transform((v) => v || null);
 
+/** Made for mock tests only (a form's hidden for_mock=1); fixed once created. */
+export const ForMock = z.preprocess((v) => v === "1" || v === "on" || v === true, z.boolean());
+
 export const ReadingTestDetails = z.object({
   title,
   test_type: ReadingTestType,
@@ -86,7 +89,7 @@ export const ReadingTestDetails = z.object({
 export type ReadingTestDetails = z.infer<typeof ReadingTestDetails>;
 
 /** Creating a test: no title. The database numbers it per type and names it ("Academic Test 3"). */
-export const ReadingTestCreate = ReadingTestDetails.omit({ title: true });
+export const ReadingTestCreate = ReadingTestDetails.omit({ title: true }).extend({ for_mock: ForMock });
 export type ReadingTestCreate = z.infer<typeof ReadingTestCreate>;
 
 export const ReadingPassageInput = z.object({

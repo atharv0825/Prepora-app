@@ -70,33 +70,39 @@ export type Database = {
       }
       app_config: {
         Row: {
+          ai_daily_cost_limit_usd: number
           banner_active: boolean
           banner_text: string
           banner_tone: string
           beta_mode: boolean
           beta_since: string | null
+          deepseek_balance_warn_usd: number
           id: boolean
           maintenance_message: string
           maintenance_mode: boolean
           updated_at: string
         }
         Insert: {
+          ai_daily_cost_limit_usd?: number
           banner_active?: boolean
           banner_text?: string
           banner_tone?: string
           beta_mode?: boolean
           beta_since?: string | null
+          deepseek_balance_warn_usd?: number
           id?: boolean
           maintenance_message?: string
           maintenance_mode?: boolean
           updated_at?: string
         }
         Update: {
+          ai_daily_cost_limit_usd?: number
           banner_active?: boolean
           banner_text?: string
           banner_tone?: string
           beta_mode?: boolean
           beta_since?: string | null
+          deepseek_balance_warn_usd?: number
           id?: boolean
           maintenance_message?: string
           maintenance_mode?: boolean
@@ -520,6 +526,7 @@ export type Database = {
           duration_sec: number | null
           id: string
           order_no: number
+          pauses: Json
           test_id: string
           title: string
           transcript: string | null
@@ -536,6 +543,7 @@ export type Database = {
           duration_sec?: number | null
           id?: string
           order_no: number
+          pauses?: Json
           test_id: string
           title: string
           transcript?: string | null
@@ -552,6 +560,7 @@ export type Database = {
           duration_sec?: number | null
           id?: string
           order_no?: number
+          pauses?: Json
           test_id?: string
           title?: string
           transcript?: string | null
@@ -572,6 +581,7 @@ export type Database = {
         Row: {
           created_at: string
           created_by: string | null
+          for_mock: boolean
           id: string
           min_plan: Database["public"]["Enums"]["plan_tier"]
           plan_override: Database["public"]["Enums"]["plan_tier"] | null
@@ -585,6 +595,7 @@ export type Database = {
         Insert: {
           created_at?: string
           created_by?: string | null
+          for_mock?: boolean
           id?: string
           min_plan?: Database["public"]["Enums"]["plan_tier"]
           plan_override?: Database["public"]["Enums"]["plan_tier"] | null
@@ -598,6 +609,7 @@ export type Database = {
         Update: {
           created_at?: string
           created_by?: string | null
+          for_mock?: boolean
           id?: string
           min_plan?: Database["public"]["Enums"]["plan_tier"]
           plan_override?: Database["public"]["Enums"]["plan_tier"] | null
@@ -610,6 +622,89 @@ export type Database = {
         }
         Relationships: []
       }
+      mock_test_sets: {
+        Row: {
+          created_at: string
+          created_by: string | null
+          id: string
+          listening_test_id: string | null
+          min_plan: Database["public"]["Enums"]["plan_tier"]
+          publish_on: string | null
+          published_at: string | null
+          reading_test_id: string | null
+          sort_order: number
+          status: Database["public"]["Enums"]["content_status"]
+          test_type: Database["public"]["Enums"]["ielts_test_type"]
+          title: string
+          updated_at: string
+          writing_t1_task_id: string | null
+          writing_t2_task_id: string | null
+        }
+        Insert: {
+          created_at?: string
+          created_by?: string | null
+          id?: string
+          listening_test_id?: string | null
+          min_plan?: Database["public"]["Enums"]["plan_tier"]
+          publish_on?: string | null
+          published_at?: string | null
+          reading_test_id?: string | null
+          sort_order?: number
+          status?: Database["public"]["Enums"]["content_status"]
+          test_type?: Database["public"]["Enums"]["ielts_test_type"]
+          title: string
+          updated_at?: string
+          writing_t1_task_id?: string | null
+          writing_t2_task_id?: string | null
+        }
+        Update: {
+          created_at?: string
+          created_by?: string | null
+          id?: string
+          listening_test_id?: string | null
+          min_plan?: Database["public"]["Enums"]["plan_tier"]
+          publish_on?: string | null
+          published_at?: string | null
+          reading_test_id?: string | null
+          sort_order?: number
+          status?: Database["public"]["Enums"]["content_status"]
+          test_type?: Database["public"]["Enums"]["ielts_test_type"]
+          title?: string
+          updated_at?: string
+          writing_t1_task_id?: string | null
+          writing_t2_task_id?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "mock_test_sets_listening_test_id_fkey"
+            columns: ["listening_test_id"]
+            isOneToOne: false
+            referencedRelation: "listening_tests"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "mock_test_sets_reading_test_id_fkey"
+            columns: ["reading_test_id"]
+            isOneToOne: false
+            referencedRelation: "reading_tests"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "mock_test_sets_writing_t1_task_id_fkey"
+            columns: ["writing_t1_task_id"]
+            isOneToOne: false
+            referencedRelation: "writing_tasks"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "mock_test_sets_writing_t2_task_id_fkey"
+            columns: ["writing_t2_task_id"]
+            isOneToOne: false
+            referencedRelation: "writing_tasks"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       mock_tests: {
         Row: {
           finished_at: string | null
@@ -619,6 +714,7 @@ export type Database = {
           overall_band: number | null
           reading_attempt_id: string | null
           reading_band: number | null
+          set_id: string | null
           speaking_band: number | null
           speaking_part_session_ids: string[] | null
           speaking_session_id: string | null
@@ -639,6 +735,7 @@ export type Database = {
           overall_band?: number | null
           reading_attempt_id?: string | null
           reading_band?: number | null
+          set_id?: string | null
           speaking_band?: number | null
           speaking_part_session_ids?: string[] | null
           speaking_session_id?: string | null
@@ -659,6 +756,7 @@ export type Database = {
           overall_band?: number | null
           reading_attempt_id?: string | null
           reading_band?: number | null
+          set_id?: string | null
           speaking_band?: number | null
           speaking_part_session_ids?: string[] | null
           speaking_session_id?: string | null
@@ -684,6 +782,13 @@ export type Database = {
             columns: ["reading_attempt_id"]
             isOneToOne: false
             referencedRelation: "test_attempts"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "mock_tests_set_id_fkey"
+            columns: ["set_id"]
+            isOneToOne: false
+            referencedRelation: "mock_test_sets"
             referencedColumns: ["id"]
           },
           {
@@ -1145,6 +1250,7 @@ export type Database = {
         Row: {
           created_at: string
           created_by: string | null
+          for_mock: boolean
           id: string
           min_plan: Database["public"]["Enums"]["plan_tier"]
           plan_override: Database["public"]["Enums"]["plan_tier"] | null
@@ -1159,6 +1265,7 @@ export type Database = {
         Insert: {
           created_at?: string
           created_by?: string | null
+          for_mock?: boolean
           id?: string
           min_plan?: Database["public"]["Enums"]["plan_tier"]
           plan_override?: Database["public"]["Enums"]["plan_tier"] | null
@@ -1173,6 +1280,7 @@ export type Database = {
         Update: {
           created_at?: string
           created_by?: string | null
+          for_mock?: boolean
           id?: string
           min_plan?: Database["public"]["Enums"]["plan_tier"]
           plan_override?: Database["public"]["Enums"]["plan_tier"] | null
@@ -1296,6 +1404,51 @@ export type Database = {
             referencedColumns: ["id"]
           },
         ]
+      }
+      result_feedback: {
+        Row: {
+          band_shown: number | null
+          created_at: string
+          id: string
+          kind: string
+          note: string | null
+          page: string | null
+          rating: string | null
+          reason: string | null
+          screenshot_path: string | null
+          target_id: string | null
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          band_shown?: number | null
+          created_at?: string
+          id?: string
+          kind: string
+          note?: string | null
+          page?: string | null
+          rating?: string | null
+          reason?: string | null
+          screenshot_path?: string | null
+          target_id?: string | null
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          band_shown?: number | null
+          created_at?: string
+          id?: string
+          kind?: string
+          note?: string | null
+          page?: string | null
+          rating?: string | null
+          reason?: string | null
+          screenshot_path?: string | null
+          target_id?: string | null
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: []
       }
       speaking_responses: {
         Row: {
@@ -1799,6 +1952,9 @@ export type Database = {
           created_at: string
           email: string
           id: number
+          invite_email_error: string | null
+          invite_emailed_at: string | null
+          invite_emails: number
           invited_at: string | null
           invited_by: string | null
           source: string | null
@@ -1809,6 +1965,9 @@ export type Database = {
           created_at?: string
           email: string
           id?: never
+          invite_email_error?: string | null
+          invite_emailed_at?: string | null
+          invite_emails?: number
           invited_at?: string | null
           invited_by?: string | null
           source?: string | null
@@ -1819,6 +1978,9 @@ export type Database = {
           created_at?: string
           email?: string
           id?: never
+          invite_email_error?: string | null
+          invite_emailed_at?: string | null
+          invite_emails?: number
           invited_at?: string | null
           invited_by?: string | null
           source?: string | null
@@ -1886,6 +2048,7 @@ export type Database = {
         Row: {
           created_at: string
           created_by: string | null
+          for_mock: boolean
           id: string
           image_alt: string | null
           image_url: string | null
@@ -1901,6 +2064,7 @@ export type Database = {
         Insert: {
           created_at?: string
           created_by?: string | null
+          for_mock?: boolean
           id?: string
           image_alt?: string | null
           image_url?: string | null
@@ -1916,6 +2080,7 @@ export type Database = {
         Update: {
           created_at?: string
           created_by?: string | null
+          for_mock?: boolean
           id?: string
           image_alt?: string | null
           image_url?: string | null
@@ -1975,6 +2140,7 @@ export type Database = {
         }
         Returns: Json
       }
+      admin_beta_review: { Args: { p_days?: number }; Returns: Json }
       admin_billing_summary: { Args: never; Returns: Json }
       admin_dashboard_metrics: { Args: never; Returns: Json }
       admin_get_app_config: { Args: never; Returns: Json }
@@ -2025,6 +2191,15 @@ export type Database = {
           p_test_id: string
         }
         Returns: Json
+      }
+      admin_invite_stats: { Args: never; Returns: Json }
+      admin_invite_waitlist: {
+        Args: { p_emails?: string[]; p_ids?: number[]; p_resend?: boolean }
+        Returns: {
+          email: string
+          id: number
+          newly_invited: boolean
+        }[]
       }
       admin_list_promo_codes: { Args: never; Returns: Json }
       admin_list_referrals: { Args: { p_limit?: number }; Returns: Json }
@@ -2082,6 +2257,10 @@ export type Database = {
         Args: { p_ids: string[]; p_test_id: string }
         Returns: undefined
       }
+      admin_record_invite_email: {
+        Args: { p_error?: string; p_id: number; p_newly: boolean }
+        Returns: undefined
+      }
       admin_refund_credits: {
         Args: { p_note: string; p_reservation_id: string; p_user_id: string }
         Returns: Json
@@ -2122,6 +2301,10 @@ export type Database = {
       admin_set_test_access: {
         Args: { p_free_tests: number; p_gold_tests: number; p_module: string }
         Returns: undefined
+      }
+      admin_storage_usage: {
+        Args: { p_db_limit_bytes?: number; p_storage_limit_bytes?: number }
+        Returns: Json
       }
       admin_update_app_config: { Args: { p: Json }; Returns: undefined }
       admin_update_credit_cost: {
@@ -2310,6 +2493,7 @@ export type Database = {
         }
         Returns: boolean
       }
+      daily_ops_report: { Args: { p_day: string }; Returns: Json }
       expire_credit_buckets: { Args: never; Returns: number }
       export_my_data: { Args: never; Returns: Json }
       get_app_config: { Args: never; Returns: Json }
@@ -2324,6 +2508,7 @@ export type Database = {
       get_my_daily_tests: { Args: never; Returns: Json }
       get_my_dashboard: { Args: never; Returns: Json }
       get_my_live_voice: { Args: never; Returns: Json }
+      get_my_mock_sets: { Args: never; Returns: Json }
       get_my_mock_week: { Args: never; Returns: Json }
       get_my_referral: { Args: never; Returns: Json }
       get_my_streak: { Args: { p_days?: number }; Returns: Json }
@@ -2361,8 +2546,12 @@ export type Database = {
       live_voice_seconds_used: { Args: { p_user_id: string }; Returns: number }
       lock_user_credits: { Args: { p_user_id: string }; Returns: undefined }
       mock_tests_this_week: { Args: { p_user_id: string }; Returns: number }
+      next_mock_set_release: { Args: never; Returns: Json }
       next_reading_test_no: {
-        Args: { p_type: Database["public"]["Enums"]["ielts_test_type"] }
+        Args: {
+          p_mock: boolean
+          p_type: Database["public"]["Enums"]["ielts_test_type"]
+        }
         Returns: number
       }
       normalized_email: { Args: { p_email: string }; Returns: string }
@@ -2441,6 +2630,7 @@ export type Database = {
         Returns: undefined
       }
       provider_minimum_minor: { Args: { p_currency: string }; Returns: number }
+      publish_due_mock_sets: { Args: never; Returns: number }
       quote_promo_code: {
         Args: { p_code: string; p_price_id: string }
         Returns: Json
@@ -2455,8 +2645,19 @@ export type Database = {
         }
         Returns: Json
       }
+      rate_result: {
+        Args: {
+          p_kind: string
+          p_note?: string
+          p_rating: string
+          p_reason?: string
+          p_target_id: string
+        }
+        Returns: Json
+      }
       reading_test_title: {
         Args: {
+          p_mock: boolean
           p_no: number
           p_type: Database["public"]["Enums"]["ielts_test_type"]
         }
@@ -2484,8 +2685,13 @@ export type Database = {
       referral_try_reward: { Args: { p_invitee: string }; Returns: boolean }
       refund_credits: { Args: { p_reservation_id: string }; Returns: Json }
       run_credit_maintenance: { Args: never; Returns: Json }
+      run_daily_checks: { Args: never; Returns: string }
       run_speaking_audio_cleanup: { Args: never; Returns: string }
       scrub_personal_data: { Args: { p_doc: Json }; Returns: Json }
+      send_feedback: {
+        Args: { p_note: string; p_page?: string; p_screenshot_path?: string }
+        Returns: string
+      }
       settle_credits: {
         Args: { p_keep: number; p_reservation_id: string }
         Returns: Json
@@ -2498,6 +2704,7 @@ export type Database = {
         Args: { p_action_key: string; p_ref_id?: string; p_user_id: string }
         Returns: Json
       }
+      start_mock_set: { Args: { p_set_id: string }; Returns: Json }
       start_mock_test: {
         Args: { p_test_type: Database["public"]["Enums"]["ielts_test_type"] }
         Returns: Json

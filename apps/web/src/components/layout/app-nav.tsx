@@ -13,7 +13,6 @@ import { routes } from "@/lib/routes";
 // screens. Below that, AppMobileNav: a menu button (top right) opening a sheet with the same links.
 
 const items = [
-  { label: "Plan", href: routes.plan },
   { label: "Dashboard", href: routes.app, exact: true },
   { label: "Reading", href: routes.reading },
   { label: "Listening", href: routes.listening },

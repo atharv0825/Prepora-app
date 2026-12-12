@@ -12,7 +12,6 @@ import { formatDate, formatDateTime, titleCase } from "@/lib/users";
 const allowanceTitles: Record<string, string> = {
   reading_tests: "Reading tests",
   listening_tests: "Listening tests",
-  practice_sessions: "Practice sessions",
   mock_tests: "Full mock tests",
 };
 

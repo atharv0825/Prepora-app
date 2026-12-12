@@ -3,8 +3,9 @@
 import { useActionState, useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import type { FunctionRegion } from "@supabase/supabase-js";
-import { AudioLines, FileAudio, Trash2, Wand2 } from "lucide-react";
+import { AudioLines, FileAudio, Hourglass, Megaphone, MessagesSquare, Pause, Play, SkipForward, Trash2, Wand2 } from "lucide-react";
 import { type AdminListeningSection, TRANSCRIPT_MAX } from "@prepora/shared/api/admin-listening";
+import type { SectionPause } from "@prepora/shared/api/listening-test";
 import { ContentStatus } from "@prepora/shared/api/admin-reading";
 import { AudioJob, GenerateAudioResponse } from "@prepora/shared/api/listening-audio";
 import { R2_AUDIO_MAX_BYTES, R2_AUDIO_TYPES, R2UploadResponse } from "@prepora/shared/api/r2-upload";
@@ -16,6 +17,7 @@ import { toast } from "@prepora/ui/components/sonner";
 import { Textarea } from "@prepora/ui/components/textarea";
 import { saveListeningSection, saveListeningSectionAudio } from "@/lib/listening-actions";
 import type { BuilderState } from "@/lib/reading-actions";
+import { clock, previewStop, recordingOutline, stopsBefore } from "@/lib/listening-outline";
 import { createClient } from "@/lib/supabase/client";
 import {
   audioHash,
@@ -63,12 +65,32 @@ export function SectionEditor({
 
   const [title, setTitle] = useState(section?.title ?? "");
   const [transcript, setTranscript] = useState(section?.transcript ?? "");
+  const transcriptRef = useRef<HTMLTextAreaElement>(null);
   const [voices, setVoices] = useState<Record<string, string>>(section?.tts_voices ?? {});
   const speakers = useMemo(() => parseSpeakerTurns(transcript).speakers, [transcript]);
   const defaults = useMemo(() => effectiveVoices(speakers, {}, orderNo), [speakers, orderNo]);
   // Only the current speakers' choices are saved.
   const chosen = Object.fromEntries(speakers.filter((s) => voices[s.key]).map((s) => [s.key, voices[s.key]!]));
   const saved = section && { title: section.title, transcript: section.transcript ?? "", voices: section.tts_voices };
+  // Cheap (one parse of the transcript); the React Compiler memoizes it.
+  const outline = recordingOutline(transcript, orderNo, chosen);
+
+  /** Put a [PAUSE] line where the cursor is (at the start of its line). */
+  function insertPause() {
+    const el = transcriptRef.current;
+    const at = el ? el.selectionStart : transcript.length;
+    const lineStart = transcript.lastIndexOf("\n", at - 1) + 1;
+    const before = transcript.slice(0, lineStart);
+    const after = transcript.slice(lineStart);
+    const next = `${before}${before && !before.endsWith("\n") ? "\n" : ""}[PAUSE]\n${after}`;
+    setTranscript(next);
+    requestAnimationFrame(() => {
+      const caret = next.indexOf("[PAUSE]\n", lineStart) + "[PAUSE]\n".length;
+      el?.focus();
+      el?.setSelectionRange(caret, caret);
+    });
+  }
+
   const dirty = !saved || title.trim() !== saved.title || transcript.trim() !== saved.transcript.trim() || JSON.stringify(chosen) !== JSON.stringify(Object.fromEntries(Object.entries(saved.voices).filter(([k]) => speakers.some((s) => s.key === k))));
 
   return (
@@ -95,10 +117,16 @@ export function SectionEditor({
           {errors.title && <span className="text-xs text-destructive">{errors.title}</span>}
         </div>
         <div className="flex flex-col gap-1.5">
-          <label htmlFor={id("transcript")} className="text-sm font-medium">
-            Transcript
-          </label>
+          <div className="flex items-center justify-between gap-3">
+            <label htmlFor={id("transcript")} className="text-sm font-medium">
+              Transcript
+            </label>
+            <Button type="button" size="sm" variant="outline" onClick={insertPause} data-testid={`insert-pause-${orderNo}`}>
+              <Pause /> Insert [PAUSE]
+            </Button>
+          </div>
           <Textarea
+            ref={transcriptRef}
             id={id("transcript")}
             name="transcript"
             value={transcript}
@@ -113,9 +141,11 @@ export function SectionEditor({
             {errors.transcript ??
               `Everything said in the recording. Students see it only after they submit the test. ${
                 conversation ? 'A conversation: start each turn with the speaker, e.g. "Man:", "Woman:", "Speaker 1:".' : "A monologue: no speaker labels needed."
-              }`}
+              } Put the cursor where the recording stops halfway and press Insert [PAUSE]. Don't type the announcer: a generated recording adds it.`}
           </span>
         </div>
+
+        {outline && <RecordingOutline outline={outline} orderNo={orderNo} />}
 
         {speakers.length > 0 && (
           <fieldset className="flex flex-col gap-2" data-testid={`voices-${orderNo}`}>
@@ -152,6 +182,59 @@ export function SectionEditor({
 
       {section && <Recording testId={testId} testStatus={testStatus} orderNo={orderNo} section={section} dirty={dirty} ttsCharsUsed={ttsCharsUsed} />}
     </div>
+  );
+}
+
+/** What a generated recording of the transcript (as typed, before saving) will sound like. */
+function RecordingOutline({ outline, orderNo }: { outline: NonNullable<ReturnType<typeof recordingOutline>>; orderNo: number }) {
+  return (
+    <details open className="rounded-2xl border border-border bg-secondary/20 p-4 text-sm" data-testid={`outline-${orderNo}`}>
+      <summary className="cursor-pointer font-medium">How the generated recording runs</summary>
+      <ol className="mt-3 flex flex-col gap-2">
+        {outline.steps.map((step, i) => (
+          <li key={i} className="flex items-start gap-2">
+            {step.kind === "announcer" ? (
+              <>
+                <Megaphone className="mt-0.5 size-4 shrink-0 text-muted-foreground" aria-hidden />
+                <span>
+                  <span className="text-muted-foreground">Announcer: </span>
+                  &ldquo;{step.text}&rdquo;
+                </span>
+              </>
+            ) : step.kind === "speech" ? (
+              <>
+                <MessagesSquare className="mt-0.5 size-4 shrink-0 text-muted-foreground" aria-hidden />
+                <span className="text-muted-foreground">
+                  Transcript: {step.turns} {step.turns === 1 ? "turn" : "turns"}
+                </span>
+              </>
+            ) : (
+              <>
+                <Hourglass className="mt-0.5 size-4 shrink-0 text-primary" aria-hidden />
+                <span className="font-medium text-primary" data-testid={`outline-pause-${orderNo}`}>
+                  Player stops {step.seconds} s: students look at questions {step.from_q}–{step.to_q}
+                  {step.pause === "preview" ? "" : " (your [PAUSE])"}
+                </span>
+              </>
+            )}
+          </li>
+        ))}
+        {orderNo < 4 && (
+          <li className="flex items-start gap-2 text-muted-foreground">
+            <Hourglass className="mt-0.5 size-4 shrink-0" aria-hidden />
+            Exam mode: 30 s to check answers, then Part {orderNo + 1} starts.
+          </li>
+        )}
+      </ol>
+      {outline.warnings.length > 0 && (
+        <ul className="mt-3 flex flex-col gap-1 text-amber-700" data-testid={`outline-warnings-${orderNo}`}>
+          {outline.warnings.map((w) => (
+            <li key={w}>{w}</li>
+          ))}
+        </ul>
+      )}
+      <p className="mt-3 text-xs text-muted-foreground">The reading time isn&apos;t in the audio file, so it costs nothing to generate. The student&apos;s player stops and counts down.</p>
+    </details>
   );
 }
 
@@ -352,12 +435,23 @@ function Recording({
       {section.audio_url ? (
         <div className="flex flex-col gap-1">
           <span className="text-xs font-medium text-muted-foreground">Listen</span>
-          <audio controls preload="metadata" src={section.audio_url} className="w-full" aria-label={`Section ${orderNo} recording`} />
+          <PreviewPlayer
+            src={section.audio_url}
+            label={`Section ${orderNo} recording`}
+            orderNo={orderNo}
+            pauses={section.audio_source === "generated" ? section.pauses : []}
+          />
           <span className="text-xs text-muted-foreground">
             {section.duration_sec ? `${Math.floor(section.duration_sec / 60)}:${String(section.duration_sec % 60).padStart(2, "0")} · ` : ""}
             {section.audio_source === "generated" && section.audio_chars ? `${section.audio_chars.toLocaleString("en")} characters · ` : ""}
             <span className="break-all">{section.audio_url}</span>
           </span>
+          {section.audio_source === "generated" && section.pauses.length === 0 && (
+            <span className="text-sm text-amber-700">Generated before reading pauses: regenerate to add the announcer and the 30 s stops.</span>
+          )}
+          {section.audio_source === "uploaded" && (
+            <span className="text-xs text-muted-foreground">Uploaded recordings play straight through: their reading pauses must be in the file.</span>
+          )}
           {upToDate !== null && (
             <span className={`text-sm ${upToDate ? "text-primary" : "text-amber-700"}`} data-testid={`audio-status-${orderNo}`}>
               {upToDate ? "Audio up to date" : "Transcript changed since audio was generated"}
@@ -434,6 +528,109 @@ function Recording({
         </p>
       )}
     </section>
+  );
+}
+
+/**
+ * The builder's "Listen" player. A generated recording doesn't contain its reading time, so this
+ * stops at each saved point and counts down, as the student's player does (Skip or play resumes).
+ */
+function PreviewPlayer({ src, label, orderNo, pauses }: { src: string; label: string; orderNo: number; pauses: readonly SectionPause[] }) {
+  const audio = useRef<HTMLAudioElement>(null);
+  const done = useRef(new Set<number>());
+  const [hold, setHoldState] = useState<{ index: number; left: number } | null>(null);
+  const holdRef = useRef<{ index: number; left: number } | null>(null);
+  const setHold = (h: { index: number; left: number } | null) => {
+    holdRef.current = h;
+    setHoldState(h);
+  };
+
+  // Count down, then play on.
+  useEffect(() => {
+    if (hold === null) return;
+    const t = setTimeout(() => {
+      const h = holdRef.current;
+      if (!h) return;
+      if (h.left > 1) {
+        holdRef.current = { ...h, left: h.left - 1 };
+        setHoldState(holdRef.current);
+        return;
+      }
+      holdRef.current = null;
+      setHoldState(null);
+      void audio.current?.play();
+    }, 1000);
+    return () => clearTimeout(t);
+  }, [hold]);
+
+  function onTimeUpdate() {
+    const el = audio.current;
+    if (!el || holdRef.current || el.paused) return;
+    const i = previewStop(pauses, done.current, el.currentTime);
+    if (i === null) return;
+    done.current.add(i);
+    setHold({ index: i, left: pauses[i]!.seconds });
+    el.pause();
+  }
+
+  function onSeeking() {
+    const el = audio.current;
+    if (!el) return;
+    setHold(null);
+    done.current = stopsBefore(pauses, el.currentTime);
+  }
+
+  function hearIt(p: SectionPause) {
+    const el = audio.current;
+    if (!el) return;
+    el.currentTime = Math.max(0, p.at_sec - 4);
+    void el.play();
+  }
+
+  const current = hold ? pauses[hold.index] : undefined;
+  return (
+    <>
+      <audio
+        ref={audio}
+        controls
+        preload="metadata"
+        src={src}
+        className="w-full"
+        aria-label={label}
+        onTimeUpdate={onTimeUpdate}
+        onSeeking={onSeeking}
+        // Play during the countdown = skip it.
+        onPlay={() => setHold(null)}
+        onEnded={() => (done.current = new Set())}
+      />
+      {hold && current && (
+        <div className="flex flex-wrap items-center gap-3 rounded-xl bg-primary/10 px-3 py-2 text-sm" role="status" aria-live="polite" data-testid={`preview-hold-${orderNo}`}>
+          <Hourglass className="size-4 text-primary" aria-hidden />
+          <span>
+            Reading time: students look at questions {current.from_q}–{current.to_q} ·{" "}
+            <span className="tabular-nums font-medium">{hold.left}s</span>
+          </span>
+          <Button type="button" size="sm" variant="outline" onClick={() => void audio.current?.play()}>
+            <SkipForward /> Skip
+          </Button>
+        </div>
+      )}
+      {pauses.length > 0 && (
+        <ul className="mt-1 flex flex-col gap-1" data-testid={`audio-pauses-${orderNo}`}>
+          {pauses.map((p, i) => (
+            <li key={i} className="flex flex-wrap items-center gap-2 text-sm">
+              <Hourglass className="size-4 text-primary" aria-hidden />
+              <span>
+                Stops at <span className="tabular-nums">{clock(p.at_sec)}</span> for {p.seconds} s (questions {p.from_q}–{p.to_q})
+              </span>
+              <Button type="button" size="sm" variant="ghost" onClick={() => hearIt(p)}>
+                <Play /> Hear it
+              </Button>
+            </li>
+          ))}
+        </ul>
+      )}
+    </>
   );
 }
 

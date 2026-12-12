@@ -44,7 +44,7 @@ export default async function PricingPage() {
       ...(top ? ["Detailed feedback and model answers"] : []),
       ...(top && p.limits.ocr ? ["Photo upload for handwritten writing"] : []),
       ...(p.limits.premium_voice ? [`Real AI voice examiner for Speaking (${p.limits.live_voice_minutes} min a month)`] : []),
-      ...(p.limits.mock_tests > 0 ? [`${p.limits.mock_tests} full mock tests a week`] : []),
+      ...(p.limits.mock_tests > 0 ? [`${p.limits.mock_tests} full mock tests`] : []),
     ];
     const credits = `${p.limits.monthly_credits} AI credits a month${p.limits.welcome_credits > 0 ? ` + ${p.limits.welcome_credits} welcome credits` : ""}`;
     const month = find(pricing?.subscriptions, p.id);

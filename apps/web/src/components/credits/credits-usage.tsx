@@ -1,6 +1,5 @@
 import Link from "next/link";
 import { type LiveVoiceUsage } from "@prepora/shared/api/examiner-live";
-import { type MockWeek } from "@prepora/shared/api/mock-test";
 import { Coins } from "lucide-react";
 import type { CreditBalance } from "@prepora/shared/api/credits";
 import { Badge } from "@prepora/ui/components/badge";
@@ -59,7 +58,8 @@ export function BucketList({ credits, timeZone }: { credits: CreditBalance; time
       {credits.buckets.length === 0 ? (
         <p className="text-muted-foreground">No credits right now.</p>
       ) : (
-        <ul className="flex flex-col divide-y divide-border">
+        // Three rows show; more scroll inside the card.
+        <ul className="flex max-h-48 flex-col divide-y divide-border overflow-y-auto pr-2" tabIndex={0} aria-label="Your credit buckets">
           {credits.buckets.map((b) => (
             <li key={b.id} className="flex items-center justify-between gap-4 py-3 first:pt-0 last:pb-0">
               <div className="flex flex-col">
@@ -86,13 +86,13 @@ export function AllowanceList({
   credits,
   live = null,
   extraMinutes = 0,
-  mockWeek = null,
+  mockTaken = null,
 }: {
   credits: CreditBalance;
   live?: LiveVoiceUsage | null;
   extraMinutes?: number;
-  /** Full mock tests this week (they're limited per week, not per month). */
-  mockWeek?: MockWeek | null;
+  /** Mock tests in the student's plan and how many they've taken (each is taken once). */
+  mockTaken?: { taken: number; total: number } | null;
 }) {
   const since = formatDate(new Date(`${credits.period_start}T00:00:00Z`), "UTC");
   return (
@@ -106,11 +106,12 @@ export function AllowanceList({
       <ul className="cu-allowances flex flex-col gap-4">
         {allowanceMeters(credits).map((a) => (
           <li key={a.type}>
-            {a.included && a.type === "mock_tests" && mockWeek ? (
-              // Mock tests are counted per week (get_my_mock_week), not per month.
-              <Meter label={a.title} used={mockWeek.used} limit={mockWeek.limit} caption={`${mockWeek.used} of ${mockWeek.limit} this week`} />
+            {a.included && a.type === "mock_tests" && mockTaken ? (
+              // Mock tests are the ones built in the admin panel, each taken once (not per month).
+              <Meter label={a.title} used={mockTaken.taken} limit={mockTaken.total} caption={`${mockTaken.taken} of ${mockTaken.total} taken`} />
             ) : a.included ? (
-              <Meter label={a.title} used={a.used} limit={a.limit} caption={`${a.used} of ${a.limit} used`} />
+              // Paid plans: the tests in the plan, no cap (done this month). Free: a monthly cap.
+              <Meter label={a.title} used={a.used} limit={a.limit} caption={`${a.used} of ${a.limit} ${credits.plan === "free" ? "used" : "done"}`} />
             ) : (
               <div className="flex items-center justify-between gap-3">
                 <span className="text-sm font-medium">{a.title}</span>

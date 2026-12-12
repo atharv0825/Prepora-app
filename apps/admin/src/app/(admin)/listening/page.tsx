@@ -4,6 +4,7 @@ import { Headphones } from "lucide-react";
 import { type ContentStatus, contentStatusLabels } from "@prepora/shared/api/admin-reading";
 import { Badge } from "@prepora/ui/components/badge";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@prepora/ui/components/card";
+import { ContentTabs, contentTab } from "@/components/content-tabs";
 import { NewTestForm } from "@/components/reading/new-test-form";
 import { TestAccessForm } from "@/components/reading/test-access-form";
 import { statusBadge } from "@/components/reading/status";
@@ -14,16 +15,20 @@ export const metadata: Metadata = { title: "Listening" };
 
 // M5-A1: Listening tests, every status, newest first, with a form to start a new one. Staff only
 // (the layout checks; RLS lets staff read drafts). Each test opens in the builder.
-export default async function ListeningTestsPage() {
+export default async function ListeningTestsPage({ searchParams }: PageProps<"/listening">) {
+  const tab = contentTab((await searchParams).tab);
   const supabase = await createClient();
   const [{ data: tests, error }, { data: questions }, { data: access }] = await Promise.all([
-    supabase.from("listening_tests").select("id, title, status, min_plan, plan_override, source, updated_at").order("updated_at", { ascending: false }),
+    supabase.from("listening_tests").select("id, title, status, min_plan, plan_override, source, updated_at, for_mock").order("updated_at", { ascending: false }),
     supabase.from("listening_questions").select("test_id"),
     supabase.from("test_access_rules").select("free_tests, gold_tests").eq("module", "listening").maybeSingle(),
   ]);
   if (error) throw new Error(`listening_tests failed: ${error.code}`);
   const counts = new Map<string, number>();
   for (const q of questions ?? []) counts.set(q.test_id, (counts.get(q.test_id) ?? 0) + 1);
+  // Practice tests, or those made for mock tests (?tab=mock; migration 20270114090000).
+  const all = tests ?? [];
+  const shown = all.filter((t) => t.for_mock === (tab === "mock"));
 
   return (
     <div className="flex flex-col gap-8">
@@ -37,6 +42,9 @@ export default async function ListeningTestsPage() {
         </div>
       </div>
 
+      <ContentTabs base="/listening" tab={tab} counts={{ practice: all.filter((t) => !t.for_mock).length, mock: all.filter((t) => t.for_mock).length }} />
+
+      {tab === "practice" && (
       <Card>
         <CardHeader>
           <CardTitle>Who can open which test</CardTitle>
@@ -48,16 +56,25 @@ export default async function ListeningTestsPage() {
           <TestAccessForm module="listening" freeTests={access?.free_tests ?? 2} goldTests={access ? access.gold_tests : 30} />
         </CardContent>
       </Card>
+      )}
 
       <Card>
         <CardHeader>
-          <CardTitle>New test</CardTitle>
+          <CardTitle>{tab === "mock" ? "New mock test" : "New test"}</CardTitle>
           <CardDescription>
+            {tab === "mock" ? (
+              <>
+                For mock tests only (Mock Test 1, 2…): students never see it in practice. Build and publish it here, then choose it on the Mock tests page.
+              </>
+            ) : (
+              <>
             It&rsquo;s numbered and named for you (Academic Test 1, 2…) and starts as a draft. Students see it only once you publish it.
+              </>
+            )}
           </CardDescription>
         </CardHeader>
         <CardContent>
-          <NewTestForm module="listening" />
+          <NewTestForm module="listening" forMock={tab === "mock"} />
         </CardContent>
       </Card>
 
@@ -65,11 +82,11 @@ export default async function ListeningTestsPage() {
         <h2 id="tests-heading" className="text-h3">
           Tests
         </h2>
-        {(tests ?? []).length === 0 ? (
-          <p className="text-muted-foreground">No tests yet.</p>
+        {shown.length === 0 ? (
+          <p className="text-muted-foreground">{tab === "mock" ? "No mock tests yet." : "No tests yet."}</p>
         ) : (
           <ul className="divide-y divide-border rounded-2xl border border-border" data-testid="listening-tests">
-            {(tests ?? []).map((t) => (
+            {shown.map((t) => (
               <li key={t.id}>
                 <Link
                   href={`/listening/${t.id}`}
@@ -84,7 +101,7 @@ export default async function ListeningTestsPage() {
                   </span>
                   <span className="flex flex-wrap gap-2">
                     {t.source === "ai" && <Badge variant="outline">AI</Badge>}
-                    {t.plan_override ? (
+                    {t.for_mock ? null : t.plan_override ? (
                       <Badge variant="outline" title="Plan picked by hand for this test">
                         {titleCase(t.min_plan)} · set by hand
                       </Badge>

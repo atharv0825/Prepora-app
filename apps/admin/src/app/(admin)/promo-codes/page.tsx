@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { Ticket } from "lucide-react";
 import { Badge } from "@prepora/ui/components/badge";
 import { promoSummary } from "@prepora/shared/api/promo";
-import { PromoActiveButton, PromoCodeForm, type PromoFormValues } from "@/components/promo-forms";
+import { PromoActiveButton, PromoCodeForm, type PromoCountry, type PromoFormValues } from "@/components/promo-forms";
 import { createClient } from "@/lib/supabase/server";
 
 export const metadata: Metadata = { title: "Promo codes" };
@@ -26,9 +26,10 @@ function status(r: Row): { label: string; variant: "secondary" | "destructive" |
 
 export default async function PromoCodesPage() {
   const supabase = await createClient();
-  const [{ data, error }, { data: plans }] = await Promise.all([
+  const [{ data, error }, { data: plans }, { data: regions }] = await Promise.all([
     supabase.rpc("admin_list_promo_codes"),
     supabase.from("plans").select("id, name").neq("id", "free").order("id"),
+    supabase.from("country_regions").select("country_code, is_enabled"),
   ]);
   if (error) {
     return (
@@ -40,6 +41,11 @@ export default async function PromoCodesPage() {
   }
   const rows = (data ?? []) as unknown as Row[];
   const planList = (plans ?? []).map((p) => ({ id: p.id as string, name: p.name as string }));
+  // The Countries dropdown: every country we know, by name (open ones first in the picker).
+  const names = new Intl.DisplayNames(["en"], { type: "region" });
+  const countryList: PromoCountry[] = (regions ?? [])
+    .map((r) => ({ code: r.country_code, name: names.of(r.country_code) ?? r.country_code, open: r.is_enabled }))
+    .sort((a, b) => a.name.localeCompare(b.name));
 
   return (
     <div className="flex flex-col gap-8">
@@ -60,7 +66,7 @@ export default async function PromoCodesPage() {
         <h2 id="new-code" className="text-h3">
           New code
         </h2>
-        <PromoCodeForm plans={planList} />
+        <PromoCodeForm plans={planList} countries={countryList} />
       </section>
 
       <section aria-labelledby="codes" className="flex flex-col gap-3">
@@ -98,7 +104,7 @@ export default async function PromoCodesPage() {
                   <details>
                     <summary className="cursor-pointer text-sm font-medium">Edit</summary>
                     <div className="pt-4">
-                      <PromoCodeForm initial={r} plans={planList} />
+                      <PromoCodeForm initial={r} plans={planList} countries={countryList} />
                     </div>
                   </details>
                 </li>

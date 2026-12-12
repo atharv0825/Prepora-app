@@ -7,6 +7,7 @@ import type { ScoreSpeakingResponse } from "@prepora/shared/api/score-speaking";
 import { QUESTIONS_PER_PART } from "@prepora/shared/ielts/speaking-session";
 import { useCredits } from "@/components/credits/credits-provider";
 import { createClient } from "@/lib/supabase/client";
+import { track } from "@/lib/analytics";
 import { getSupabaseEnv } from "@/lib/supabase/env";
 import { examinerTurn, scoreSpeaking } from "@/lib/speaking/api";
 import { answerPath, type ExaminerQA, examinerTurns, MAX_ANSWER_SECONDS, pickExaminerVoice, scoreAnswers, TTS_FALLBACK_MS } from "@/lib/speaking/examiner";
@@ -262,7 +263,10 @@ export function ExaminerPart({
     setPhase("scoring");
     const result = await run(() => scoreSpeaking(createClient(), { session_id: sessionId, topic_id: topic.id, part, answers: scoreAnswers(qa.current) }));
     if (!live.current) return;
-    if (result.data) return scored.current(result.data);
+    if (result.data) {
+      track("test_finished", { module: "speaking", band: result.data.band });
+      return scored.current(result.data);
+    }
     const refused = CREDIT_REFUSALS.includes(result.error.code);
     fail(refused ? "Your answers are saved. Top up or wait for tomorrow's allowance, then try again." : `Your answers couldn't be scored: ${result.error.message} No credits were kept; try again.`, result.error.code === "conflict" ? null : { kind: "score" });
   }

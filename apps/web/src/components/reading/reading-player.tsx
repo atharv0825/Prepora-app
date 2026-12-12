@@ -34,6 +34,7 @@ import { testTypeLabel } from "@/lib/dashboard";
 import { readingAttemptPath, routes } from "@/lib/routes";
 import { createClient } from "@/lib/supabase/client";
 import { invokeFunction } from "@/lib/supabase/functions";
+import { track as trackEvent } from "@/lib/analytics";
 import { PassageView } from "./passage-view";
 import { useLeaveGuard } from "@/components/leave-guard";
 
@@ -57,8 +58,8 @@ type Question = ReadingTestPayload["questions"][number];
 export function ReadingPlayer({ payload }: { payload: ReadingTestPayload }) {
   const router = useRouter();
   const { run, credits } = useCredits();
-  // The monthly Reading allowance (Free and Gold), shown on the start screen.
-  const allowance = credits?.allowances.find((a) => a.type === "reading_tests") ?? null;
+  // The monthly Reading cap, shown on the start screen: Free only (paid plans have none).
+  const allowance = credits?.plan === "free" ? (credits.allowances.find((a) => a.type === "reading_tests") ?? null) : null;
   const key = readingDraftKey(payload.test.id);
   const passages = useMemo(() => [...payload.passages].sort((a, b) => a.order_no - b.order_no), [payload.passages]);
 
@@ -94,6 +95,7 @@ export function ReadingPlayer({ payload }: { payload: ReadingTestPayload }) {
     const saved = parseReadingDraft(localStorage.getItem(key), t);
     const next = saved && secondsLeft(saved.startedAt, t) > 0 ? saved : { startedAt: t, answers: {}, highlights: {} };
     setResumed(next === saved);
+    if (next !== saved) trackEvent("test_started", { module: "reading" });
     setNow(t);
     save(next);
   }
@@ -118,6 +120,7 @@ export function ReadingPlayer({ payload }: { payload: ReadingTestPayload }) {
       }),
     );
     if (result.data) {
+      trackEvent("test_finished", { module: "reading", band: result.data.band });
       localStorage.removeItem(key);
       router.push(readingAttemptPath(result.data.attempt_id));
       return;

@@ -50,8 +50,9 @@ test("M5-F1 practice mode: play, pause, seek, choose a part, replay", async ({ p
   await player(page).getByRole("button", { name: "Back 10 seconds" }).click();
   expect(await audioTime(page)).toBe(0);
 
-  // Any part, and the answer sheet follows the recording.
-  await player(page).getByRole("button", { name: "Part 3" }).click();
+  // Any part: the answer sheet's part cards choose it (the player has no part buttons).
+  await expect(player(page).getByRole("button", { name: "Part 3" })).toHaveCount(0);
+  await page.getByRole("tab", { name: /Part 3/ }).click();
   await expect(player(page)).toHaveAttribute("data-section", "3");
   await expect(page.getByRole("tab", { name: /Part 3/ })).toHaveAttribute("aria-selected", "true");
 

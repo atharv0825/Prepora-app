@@ -6,7 +6,7 @@
 //      If a provider refuses, nothing is deleted and the student is told to contact support (409).
 //   2. account_delete_prepare: the plans still running here are ended, their payment webhooks
 //      anonymised, their waitlist entry removed.
-//   3. Their files: speaking-audio/{user_id}/… and writing-photos/{user_id}/….
+//   3. Their files: speaking-audio/, writing-photos/ and feedback-screenshots/ {user_id}/….
 //   4. The auth user is deleted; the database removes the rest (on delete cascade) and keeps the
 //      payment records without the user (on delete set null). See 20261222090000_account_deletion_export.sql.
 //
@@ -24,7 +24,7 @@ import { cancelProviderPlans } from "../_shared/billing_end.ts";
 const Input = z.object({ confirm: z.literal("DELETE") }).strict();
 
 /** The private buckets that hold a student's own files, one folder per user. */
-export const USER_BUCKETS = ["speaking-audio", "writing-photos"] as const;
+export const USER_BUCKETS = ["speaking-audio", "writing-photos", "feedback-screenshots"] as const;
 const PAGE = 1000;
 
 /** Removes every file in {bucket}/{userId}/; returns how many. */

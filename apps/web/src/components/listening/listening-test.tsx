@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState, useTransition } from "react";
 import Link from "next/link";
-import { ArrowRight, CalendarCheck, Headphones, Repeat } from "lucide-react";
+import { ArrowLeft, ArrowRight, CalendarCheck, Headphones, Repeat } from "lucide-react";
 import { cn } from "cn";
 import { Button } from "@prepora/ui/components/button";
 import { useCredits } from "@/components/credits/credits-provider";
@@ -21,7 +21,7 @@ import { type Answers, draftKey, type ListeningResultsData, parseDraft, setAnswe
 import { formatTime } from "@/lib/listening/player";
 import { ModeOption } from "@/components/practice/mode-option";
 import { AnswerSheet } from "./answer-sheet";
-import { AudioPlayer, type PlayerProgress } from "./audio-player";
+import { AudioPlayer, type PlayerControls, type PlayerProgress } from "./audio-player";
 import { ListeningResults } from "./listening-results";
 import { useLeaveGuard } from "@/components/leave-guard";
 
@@ -39,7 +39,7 @@ export const EXAM_CHECK_SEC = 120;
  * sheet → submit → results with transcripts. Answers are saved in this browser as they're
  * typed, so a reload doesn't lose them; they're cleared once the test is graded.
  */
-export function ListeningTest({ payload, grade }: { payload: ListeningTestPayload; grade: GradeListening }) {
+export function ListeningTest({ payload, grade, onBegin }: { payload: ListeningTestPayload; grade: GradeListening; onBegin?: () => void }) {
   const [mode, setMode] = useState<ListeningMode | null>(null);
   const [choice, setChoice] = useState<ListeningMode>("exam"); // the mode picked on the start screen
   const [answers, setAnswers] = useState<Answers>({});
@@ -54,6 +54,7 @@ export function ListeningTest({ payload, grade }: { payload: ListeningTestPayloa
   const [pending, startTransition] = useTransition();
   const startedAt = useRef(0);
   const lastPlayed = useRef(0);
+  const playerControls = useRef<PlayerControls>(null);
 
   function answer(qNo: number, value: string | string[]) {
     setAnswers((prev) => {
@@ -108,6 +109,7 @@ export function ListeningTest({ payload, grade }: { payload: ListeningTestPayloa
 
   function begin(m: ListeningMode) {
     startedAt.current = Date.now();
+    onBegin?.();
     lastPlayed.current = 0;
     setPart(1);
     // Answers saved in this browser from an unfinished go in the same mode.
@@ -168,28 +170,49 @@ export function ListeningTest({ payload, grade }: { payload: ListeningTestPayloa
   const unanswered = payload.questions.filter((q) => !(String(q.q_no) in toGradeAnswers(answers))).length;
 
   return (
-    <div className="flex flex-col gap-6">
-      {/* No background of its own: the player card is solid, so no square box shows around it. */}
-      <div className="sticky top-16 z-30 -mx-1 px-1 pt-2 pb-1">
-        <AudioPlayer sections={payload.sections} mode={mode} onProgress={onProgress} />
-        {checkLeft !== null && (
-          <p className="mt-2 rounded-2xl bg-secondary px-4 py-2 text-sm" role="status" data-testid="check-time">
-            The recording has finished. Check your answers: they&apos;re sent in {formatTime(checkLeft)}.
-          </p>
-        )}
+    // Desktop: like the Reading test, fixed below the 4rem app header; the page doesn't scroll,
+    // only the question pane does. Phones: a normal page.
+    <div className="flex flex-col gap-6 lg:fixed lg:inset-x-0 lg:top-16 lg:bottom-0 lg:z-30 lg:bg-background" data-testid="listening-player">
+      <div className="flex flex-col gap-4 lg:mx-auto lg:min-h-0 lg:w-full lg:max-w-7xl lg:flex-1 lg:px-6 lg:pt-3 lg:pb-4">
+      {/* Top bar: back and title, submit on the right. */}
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div className="hidden min-w-0 items-center gap-4 lg:flex">
+          <Link href={routes.listening} className="inline-flex shrink-0 items-center gap-1 text-sm text-muted-foreground underline-offset-4 hover:underline">
+            <ArrowLeft className="size-4" aria-hidden /> Listening tests
+          </Link>
+          <p className="truncate font-medium">{payload.test.title}</p>
+        </div>
+        <div className="ml-auto flex flex-col items-end gap-1">
+          <Button onClick={() => (unanswered > 0 ? setConfirming(true) : submit())} disabled={pending}>
+            {pending ? "Marking…" : "Submit answers"}
+          </Button>
+          {error && (
+            <p role="alert" className="text-sm text-destructive">
+              {error}
+            </p>
+          )}
+        </div>
       </div>
-
-      <AnswerSheet questions={payload.questions} answers={answers} onAnswer={answer} part={part} onPartChange={setPart} />
-
-      {error && (
-        <p role="alert" className="text-sm text-destructive">
-          {error}
-        </p>
-      )}
-      <div className="flex justify-end border-t border-foreground/5 pt-6">
-        <Button size="lg" onClick={() => (unanswered > 0 ? setConfirming(true) : submit())} disabled={pending}>
-          {pending ? "Marking…" : "Submit answers"}
-        </Button>
+      <AnswerSheet
+        questions={payload.questions}
+        answers={answers}
+        onAnswer={answer}
+        part={part}
+        onPartChange={setPart}
+        onPartTab={(p) => playerControls.current?.playPart(p)}
+        player={
+          // Phones: pinned under the header. Desktop: top of the left column. No background of
+          // its own: the player card is solid, so no square box shows around it.
+          <div className="sticky top-16 z-30 -mx-1 px-1 pt-2 pb-1 lg:static lg:m-0 lg:p-0">
+            <AudioPlayer sections={payload.sections} mode={mode} onProgress={onProgress} controls={playerControls} />
+            {checkLeft !== null && (
+              <p className="mt-2 rounded-2xl bg-secondary px-4 py-2 text-sm" role="status" data-testid="check-time">
+                The recording has finished. Check your answers: they&apos;re sent in {formatTime(checkLeft)}.
+              </p>
+            )}
+          </div>
+        }
+      />
       </div>
 
       <Dialog open={confirming} onOpenChange={setConfirming}>
@@ -212,7 +235,8 @@ export function ListeningTest({ payload, grade }: { payload: ListeningTestPayloa
 /** "Listening tests this month: 1 of 2 used" (moved here from the list), with the used-up notice. */
 function MonthlyAllowance() {
   const { credits } = useCredits();
-  const allowance = credits?.allowances.find((a) => a.type === "listening_tests") ?? null;
+  // Free only: paid plans have no monthly cap.
+  const allowance = credits?.plan === "free" ? (credits.allowances.find((a) => a.type === "listening_tests") ?? null) : null;
   if (!allowance) return null;
   return (
     <p className="flex flex-wrap items-center gap-2 text-sm text-muted-foreground">

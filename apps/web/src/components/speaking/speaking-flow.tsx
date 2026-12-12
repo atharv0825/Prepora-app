@@ -13,6 +13,7 @@ import { CreditTag } from "@/components/credits/credit-tag";
 import { useCredits } from "@/components/credits/credits-provider";
 import { speakingResponsePath } from "@/lib/routes";
 import { createClient } from "@/lib/supabase/client";
+import { track } from "@/lib/analytics";
 import { getSupabaseEnv } from "@/lib/supabase/env";
 import { scoreSpeaking } from "@/lib/speaking/api";
 import { pickExaminerVoice } from "@/lib/speaking/examiner";
@@ -187,6 +188,7 @@ export function SpeakingFlow({
         sessionId = crypto.randomUUID();
         const { error: e } = await supabase.from("speaking_sessions").insert({ id: sessionId, user_id: userId, mode: "part2" });
         if (e) throw new Error(`We couldn't start your session (${e.message}).`);
+        track("test_started", { module: "speaking" });
         rec = { ...rec, sessionId };
         await store.save(rec);
       }
@@ -217,6 +219,7 @@ export function SpeakingFlow({
         scoreSpeaking(supabase, { session_id: sessionId, topic_id: topic.id, part: 2, audio_path: audioPath, duration_sec: Math.max(1, rec.durationSec) }),
       );
       if (result.data) {
+        track("test_finished", { module: "speaking", band: result.data.band });
         await store.clear();
         if (onScored) onScored(result.data);
         else router.push(speakingResponsePath(result.data.response_id));

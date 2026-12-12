@@ -12,7 +12,7 @@
 // section doesn't stall in the middle of an exam. On a fast connection the browser's own
 // buffering is enough and only metadata is loaded ahead. A stall during playback ("waiting")
 // marks the network slow for the rest of the test.
-import type { ListeningMode } from "@prepora/shared/api/listening-test";
+import type { ListeningMode, SectionPause } from "@prepora/shared/api/listening-test";
 
 export type PlaybackRules = {
   canPause: boolean;
@@ -31,6 +31,45 @@ export function playbackRules(mode: ListeningMode): PlaybackRules {
 
 /** Seconds between sections in exam mode (the recording's own pause stands in on test day). */
 export const EXAM_SECTION_GAP_SEC = 3;
+/**
+ * After a generated part the announcer says "you now have 30 seconds to check your answers", so
+ * the exam gap is that long. Uploaded recordings carry their own pauses: the short gap stays.
+ */
+export const GENERATED_SECTION_GAP_SEC = 30;
+
+export function sectionGapSec(pauses: readonly SectionPause[] | undefined): number {
+  return pauses && pauses.length > 0 ? GENERATED_SECTION_GAP_SEC : EXAM_SECTION_GAP_SEC;
+}
+
+// ── Reading pauses (generated recordings) ─────────────────────────────────────────────────
+// The player stops at each pause for its reading time, then carries on. Each pause is taken
+// once per play-through; seeking (practice) re-arms the ones ahead and drops the ones skipped.
+
+/** The pause to stop at now: the first one reached and not yet taken. */
+export function duePause(
+  pauses: readonly SectionPause[] | undefined,
+  done: ReadonlySet<number>,
+  time: number,
+): number | null {
+  if (!pauses) return null;
+  for (let i = 0; i < pauses.length; i++) if (!done.has(i) && time >= pauses[i]!.at_sec) return i;
+  return null;
+}
+
+/** The pauses already behind a position: starting or seeking there doesn't stop for them. */
+export function pausesBefore(pauses: readonly SectionPause[] | undefined, time: number): Set<number> {
+  const done = new Set<number>();
+  pauses?.forEach((p, i) => {
+    if (p.at_sec < time) done.add(i);
+  });
+  return done;
+}
+
+/** "Look at questions 1–5" (or "question 7" for one). */
+export function pauseLabel(pause: SectionPause): string {
+  return pause.from_q === pause.to_q ? `Look at question ${pause.from_q}` : `Look at questions ${pause.from_q}–${pause.to_q}`;
+}
+
 /** The skip buttons in practice mode. */
 export const SKIP_SEC = 10;
 

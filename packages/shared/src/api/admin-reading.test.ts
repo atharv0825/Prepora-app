@@ -30,10 +30,11 @@ describe("builder inputs (M4-A1)", () => {
   });
 
   it("creating a test needs no title (the database names it)", () => {
-    expect(ReadingTestCreate.parse({ title: "ignored", test_type: "academic", plan_override: "free" })).toEqual({ test_type: "academic", plan_override: "free" });
+    expect(ReadingTestCreate.parse({ title: "ignored", test_type: "academic", plan_override: "free" })).toEqual({ test_type: "academic", plan_override: "free", for_mock: false });
     // "" (the form's "By test number") and nothing at all: no override.
-    expect(ReadingTestCreate.parse({ test_type: "academic", plan_override: "" })).toEqual({ test_type: "academic", plan_override: null });
-    expect(ReadingTestCreate.parse({ test_type: "academic" })).toEqual({ test_type: "academic", plan_override: null });
+    expect(ReadingTestCreate.parse({ test_type: "academic", plan_override: "" })).toEqual({ test_type: "academic", plan_override: null, for_mock: false });
+    expect(ReadingTestCreate.parse({ test_type: "academic" })).toEqual({ test_type: "academic", plan_override: null, for_mock: false });
+    expect(ReadingTestCreate.parse({ test_type: "academic", for_mock: "1" })).toMatchObject({ for_mock: true });
     expect(ReadingTestCreate.safeParse({ test_type: "ielts", plan_override: "" }).success).toBe(false);
   });
 

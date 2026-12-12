@@ -19,8 +19,8 @@ select results_eq(
   $$ select id::text, (limits->>'reading_tests')::int, (limits->>'listening_tests')::int,
             (limits->>'practice_sessions')::int, (limits->>'mock_tests')::int
      from public.plans order by id $$,
-  $$ values ('free', 2, 2, 5, 0), ('gold', 15, 15, 30, 2), ('platinum', 30, 30, 60, 4) $$,
-  'allowances: reading, listening, practice sessions, mock tests');
+  $$ values ('free', 2, 2, 0, 0), ('gold', 30, 30, 0, 2), ('platinum', 50, 50, 0, 4) $$,
+  'allowances: reading, listening (Gold 30, Platinum 50), practice sessions 0, mock tests');
 
 select results_eq(
   $$ select id::text, (limits->>'ocr')::bool, (limits->>'premium_voice')::bool, (limits->>'detailed_feedback')::bool

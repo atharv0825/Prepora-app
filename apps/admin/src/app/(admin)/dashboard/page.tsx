@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { ArrowUpRight } from "lucide-react";
+import { z } from "zod";
 import { conversionRate, DashboardMetrics } from "@prepora/shared/api/app-config";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@prepora/ui/components/card";
 import { dashboard, sectionModules } from "@/lib/nav";
@@ -39,9 +40,40 @@ function Kpi({ label, value, note }: { label: string; value: string; note?: stri
   );
 }
 
+// M12-B4 (c): the Free plan's limits (admin_storage_usage). Warns from 70 %.
+const StorageUsage = z.object({
+  db_bytes: z.number(),
+  db_limit_bytes: z.number(),
+  storage_bytes: z.number(),
+  storage_limit_bytes: z.number(),
+});
+const WARN_AT = 0.7;
+const mb = (bytes: number) => `${(bytes / 1024 / 1024).toLocaleString("en-IN", { maximumFractionDigits: bytes < 100 * 1024 * 1024 ? 1 : 0 })} MB`;
+
+function UsageKpi({ label, used, limit, testId }: { label: string; used: number; limit: number; testId: string }) {
+  const share = limit > 0 ? used / limit : 0;
+  const warn = share >= WARN_AT;
+  return (
+    <Card size="sm" data-testid={testId} data-warn={warn || undefined} className={warn ? "ring-2 ring-destructive" : undefined}>
+      <CardContent className="flex flex-col gap-2">
+        <p className="text-sm text-muted-foreground">{label}</p>
+        <p className="font-heading text-3xl font-light tracking-tight tabular-nums">{Math.round(share * 100)}%</p>
+        <div className="h-1.5 overflow-hidden rounded-full bg-muted" aria-hidden>
+          <div className={warn ? "h-full bg-destructive" : "h-full bg-primary"} style={{ width: `${Math.min(100, share * 100)}%` }} />
+        </div>
+        <p className={warn ? "text-xs font-medium text-destructive" : "text-xs text-muted-foreground"}>
+          {mb(used)} of {mb(limit)}
+          {warn ? " · nearly full: time to move to Supabase Pro" : ""}
+        </p>
+      </CardContent>
+    </Card>
+  );
+}
+
 export default async function DashboardPage() {
   const supabase = await createClient();
-  const { data, error } = await supabase.rpc("admin_dashboard_metrics");
+  const [{ data, error }, usageResult] = await Promise.all([supabase.rpc("admin_dashboard_metrics"), supabase.rpc("admin_storage_usage", {})]);
+  const usage = usageResult.error ? null : StorageUsage.safeParse(usageResult.data).data ?? null;
   const parsed = error ? null : DashboardMetrics.safeParse(data);
   const m = parsed?.success ? parsed.data : null;
   if (error) console.error("admin_dashboard_metrics failed", error.code);
@@ -73,6 +105,13 @@ export default async function DashboardPage() {
             <Kpi label="Waitlist" value={String(m.waitlist.waiting)} note={`waiting · ${m.waitlist.total} in total`} />
             <Kpi label="Plans" value={`${m.plans.gold ?? 0} Gold · ${m.plans.platinum ?? 0} Plat.`} note={`${m.plans.free ?? 0} on Free`} />
           </section>
+
+          {usage && (
+            <section aria-label="Supabase Free plan usage" className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4" data-testid="dashboard-usage">
+              <UsageKpi label="Database (Free plan)" used={usage.db_bytes} limit={usage.db_limit_bytes} testId="usage-db" />
+              <UsageKpi label="Files: recordings, images (Free plan)" used={usage.storage_bytes} limit={usage.storage_limit_bytes} testId="usage-storage" />
+            </section>
+          )}
 
           <section className="grid gap-4 lg:grid-cols-[1fr_1.4fr]">
             <Card>

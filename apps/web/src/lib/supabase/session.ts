@@ -22,7 +22,11 @@ import { createClient } from "./server";
 export const getCurrentUser = cache(async (): Promise<User | null> => {
   try {
     const supabase = await createClient();
-    const { data } = await supabase.auth.getUser();
+    const { data, error } = await supabase.auth.getUser();
+    // Auth unreachable (network or 5xx): an error page to retry, not "signed out". Treating it as
+    // signed out would send the student to /login, and the middleware (whose token check still
+    // passes) straight back to /app, round and round.
+    if (error && (error.status === undefined || error.status >= 500)) throw error;
     return data.user;
   } catch (err) {
     if (err instanceof SupabaseConfigError) return null;

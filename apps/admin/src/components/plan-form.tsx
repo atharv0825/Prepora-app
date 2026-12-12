@@ -26,6 +26,8 @@ export function PlanForm({ id, name, limits }: { id: string; name: string; limit
   return (
     <form onSubmit={submitKeepingInput(action)} className="flex flex-col gap-6" aria-label={`${name} plan limits`}>
       <input type="hidden" name="plan_id" value={id} />
+      {/* Practice sessions: no longer used or shown; the value is kept as it is. */}
+      <input type="hidden" name="practice_sessions" value={limits.practice_sessions} />
       {planCountFields.map((group) => (
         <fieldset key={group.title} className="flex flex-col gap-3">
           <legend className="mb-1 font-medium">{group.title}</legend>

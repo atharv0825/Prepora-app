@@ -30,7 +30,7 @@ export default async function WritingListPage({ searchParams }: PageProps<"/app/
   const supabase = await createClient();
 
   const [{ data: tasks }, { data: submissions }] = await Promise.all([
-    supabase.from("writing_tasks").select("id, task_no, test_type, title").eq("status", "published").order("created_at"),
+    supabase.from("writing_tasks").select("id, task_no, test_type, title").eq("status", "published").eq("for_mock", false).order("created_at"),
     supabase.from("writing_submissions").select("id, task_id, band, word_count, input_mode, created_at").order("created_at", { ascending: false }).limit(50),
   ]);
 

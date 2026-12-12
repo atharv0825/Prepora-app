@@ -581,6 +581,7 @@ export type Database = {
         Row: {
           created_at: string
           created_by: string | null
+          difficulty: Database["public"]["Enums"]["content_difficulty"]
           for_mock: boolean
           id: string
           min_plan: Database["public"]["Enums"]["plan_tier"]
@@ -590,11 +591,13 @@ export type Database = {
           status: Database["public"]["Enums"]["content_status"]
           test_no: number
           title: string
+          topic: string | null
           updated_at: string
         }
         Insert: {
           created_at?: string
           created_by?: string | null
+          difficulty?: Database["public"]["Enums"]["content_difficulty"]
           for_mock?: boolean
           id?: string
           min_plan?: Database["public"]["Enums"]["plan_tier"]
@@ -604,11 +607,13 @@ export type Database = {
           status?: Database["public"]["Enums"]["content_status"]
           test_no?: number
           title?: string
+          topic?: string | null
           updated_at?: string
         }
         Update: {
           created_at?: string
           created_by?: string | null
+          difficulty?: Database["public"]["Enums"]["content_difficulty"]
           for_mock?: boolean
           id?: string
           min_plan?: Database["public"]["Enums"]["plan_tier"]
@@ -618,6 +623,7 @@ export type Database = {
           status?: Database["public"]["Enums"]["content_status"]
           test_no?: number
           title?: string
+          topic?: string | null
           updated_at?: string
         }
         Relationships: []
@@ -1250,6 +1256,7 @@ export type Database = {
         Row: {
           created_at: string
           created_by: string | null
+          difficulty: Database["public"]["Enums"]["content_difficulty"]
           for_mock: boolean
           id: string
           min_plan: Database["public"]["Enums"]["plan_tier"]
@@ -1260,11 +1267,13 @@ export type Database = {
           test_no: number
           test_type: Database["public"]["Enums"]["ielts_test_type"]
           title: string
+          topic: string | null
           updated_at: string
         }
         Insert: {
           created_at?: string
           created_by?: string | null
+          difficulty?: Database["public"]["Enums"]["content_difficulty"]
           for_mock?: boolean
           id?: string
           min_plan?: Database["public"]["Enums"]["plan_tier"]
@@ -1275,11 +1284,13 @@ export type Database = {
           test_no?: number
           test_type: Database["public"]["Enums"]["ielts_test_type"]
           title?: string
+          topic?: string | null
           updated_at?: string
         }
         Update: {
           created_at?: string
           created_by?: string | null
+          difficulty?: Database["public"]["Enums"]["content_difficulty"]
           for_mock?: boolean
           id?: string
           min_plan?: Database["public"]["Enums"]["plan_tier"]
@@ -1290,6 +1301,7 @@ export type Database = {
           test_no?: number
           test_type?: Database["public"]["Enums"]["ielts_test_type"]
           title?: string
+          topic?: string | null
           updated_at?: string
         }
         Relationships: []
@@ -1581,6 +1593,7 @@ export type Database = {
           created_at: string
           created_by: string | null
           cue_card_points: string[] | null
+          difficulty: Database["public"]["Enums"]["content_difficulty"]
           id: string
           parent_topic_id: string | null
           part: number
@@ -1589,12 +1602,14 @@ export type Database = {
           source: Database["public"]["Enums"]["content_source"]
           status: Database["public"]["Enums"]["content_status"]
           title: string
+          topic: string | null
           updated_at: string
         }
         Insert: {
           created_at?: string
           created_by?: string | null
           cue_card_points?: string[] | null
+          difficulty?: Database["public"]["Enums"]["content_difficulty"]
           id?: string
           parent_topic_id?: string | null
           part: number
@@ -1603,12 +1618,14 @@ export type Database = {
           source?: Database["public"]["Enums"]["content_source"]
           status?: Database["public"]["Enums"]["content_status"]
           title: string
+          topic?: string | null
           updated_at?: string
         }
         Update: {
           created_at?: string
           created_by?: string | null
           cue_card_points?: string[] | null
+          difficulty?: Database["public"]["Enums"]["content_difficulty"]
           id?: string
           parent_topic_id?: string | null
           part?: number
@@ -1617,6 +1634,7 @@ export type Database = {
           source?: Database["public"]["Enums"]["content_source"]
           status?: Database["public"]["Enums"]["content_status"]
           title?: string
+          topic?: string | null
           updated_at?: string
         }
         Relationships: [
@@ -2048,6 +2066,7 @@ export type Database = {
         Row: {
           created_at: string
           created_by: string | null
+          difficulty: Database["public"]["Enums"]["content_difficulty"]
           for_mock: boolean
           id: string
           image_alt: string | null
@@ -2059,11 +2078,13 @@ export type Database = {
           task_no: number
           test_type: Database["public"]["Enums"]["ielts_test_type"] | null
           title: string
+          topic: string | null
           updated_at: string
         }
         Insert: {
           created_at?: string
           created_by?: string | null
+          difficulty?: Database["public"]["Enums"]["content_difficulty"]
           for_mock?: boolean
           id?: string
           image_alt?: string | null
@@ -2075,11 +2096,13 @@ export type Database = {
           task_no: number
           test_type?: Database["public"]["Enums"]["ielts_test_type"] | null
           title: string
+          topic?: string | null
           updated_at?: string
         }
         Update: {
           created_at?: string
           created_by?: string | null
+          difficulty?: Database["public"]["Enums"]["content_difficulty"]
           for_mock?: boolean
           id?: string
           image_alt?: string | null
@@ -2091,6 +2114,7 @@ export type Database = {
           task_no?: number
           test_type?: Database["public"]["Enums"]["ielts_test_type"] | null
           title?: string
+          topic?: string | null
           updated_at?: string
         }
         Relationships: []
@@ -2787,6 +2811,7 @@ export type Database = {
     Enums: {
       app_role: "user" | "admin" | "content_editor"
       billing_period: "month" | "quarter"
+      content_difficulty: "normal" | "medium" | "hard"
       content_source: "admin" | "ai"
       content_status: "draft" | "review" | "published" | "archived"
       credit_ledger_reason:
@@ -2984,6 +3009,7 @@ export const Constants = {
     Enums: {
       app_role: ["user", "admin", "content_editor"],
       billing_period: ["month", "quarter"],
+      content_difficulty: ["normal", "medium", "hard"],
       content_source: ["admin", "ai"],
       content_status: ["draft", "review", "published", "archived"],
       credit_ledger_reason: [

@@ -7,7 +7,9 @@ import { PracticeHeader } from "@/components/practice/page-header";
 import { PracticeCard } from "@/components/practice/practice-card";
 import { PickCard } from "@/components/practice/pick-card";
 import { RowScroller } from "@/components/practice/row-scroller";
-import { routes, speakingExaminerPath, speakingTopicPath } from "@/lib/routes";
+import { filterByTags } from "@prepora/shared/api/content-tags";
+import { FilterRow, readTagFilter, TagFilters, withLevel } from "@/components/practice/tag-filters";
+import { routes, speakingExaminerPath, speakingPartPath, speakingTopicPath } from "@/lib/routes";
 import { createClient } from "@/lib/supabase/server";
 import { getAccount } from "@/lib/supabase/session";
 import { speakingPartNote } from "@/lib/speaking/speaking";
@@ -17,20 +19,23 @@ export const metadata: Metadata = { title: "Speaking practice · Prepora", robot
 // Speaking Part 1 question sets (/app/speaking/parts/1) or Part 2 cue cards (/parts/2), opened from
 // the Part 1 / Part 2 tiles on the Speaking home. The items as 3D cards (green until answered, then
 // mint); a cue card keeps its Part 3 discussion link. Read through RLS: published topics, own answers.
-export default async function SpeakingPartPage({ params }: PageProps<"/app/speaking/parts/[no]">) {
+export default async function SpeakingPartPage({ params, searchParams }: PageProps<"/app/speaking/parts/[no]">) {
   const { no } = await params;
   if (no !== "1" && no !== "2") notFound();
   const part = Number(no) as 1 | 2;
   const account = await getAccount();
   if (!account) return null; // the layout redirects first
+  const query = await searchParams;
   const supabase = await createClient();
 
   const [{ data: topics }, { data: responses }] = await Promise.all([
-    supabase.from("speaking_topics").select("id, part, title, parent_topic_id").eq("status", "published").order("published_at", { ascending: false }),
+    supabase.from("speaking_topics").select("id, part, title, parent_topic_id, difficulty, topic").eq("status", "published").order("published_at", { ascending: false }),
     supabase.from("speaking_responses").select("topic_id, band").order("created_at", { ascending: false }).limit(200),
   ]);
   const all = topics ?? [];
-  const items = all.filter((t) => t.part === part);
+  const ofPart = all.filter((t) => t.part === part);
+  const tags = readTagFilter(query, ofPart);
+  const items = filterByTags(ofPart, tags.level, tags.topic);
   const discussionOf = new Map(all.filter((t) => t.part === 3 && t.parent_topic_id).map((t) => [t.parent_topic_id!, t.id]));
   const best = new Map<string, number>();
   for (const r of responses ?? []) best.set(r.topic_id, Math.max(best.get(r.topic_id) ?? 0, Number(r.band)));
@@ -44,6 +49,11 @@ export default async function SpeakingPartPage({ params }: PageProps<"/app/speak
 
       <PracticeHeader
         title={part === 1 ? "Part 1: about you" : "Part 2: cue cards"}
+        controls={
+          <FilterRow>
+            <TagFilters base={speakingPartPath(part)} params={query} items={ofPart} value={tags} />
+          </FilterRow>
+        }
         progress={
           <CompletionBar
             module="speaking"
@@ -59,8 +69,10 @@ export default async function SpeakingPartPage({ params }: PageProps<"/app/speak
       </PracticeHeader>
 
       <section aria-label={part === 1 ? "Part 1 questions" : "Cue cards"}>
-        {items.length === 0 ? (
+        {ofPart.length === 0 ? (
           <p className="text-muted-foreground">No {noun[1]} yet. New ones are added regularly.</p>
+        ) : items.length === 0 ? (
+          <p className="text-muted-foreground">No {noun[1]} match these filters. Try another level or topic.</p>
         ) : (
           <RowScroller>
             <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
@@ -74,7 +86,7 @@ export default async function SpeakingPartPage({ params }: PageProps<"/app/speak
                       module="speaking"
                       href={speakingExaminerPath(t.id)}
                       title={t.title}
-                      kindLabel="Part 1"
+                      kindLabel={withLevel("Part 1", t.difficulty, t.topic)}
                       icon={MessageCircle}
                       status={best.has(t.id) ? `Best band ${best.get(t.id)!.toFixed(1)}` : "Not answered yet"}
                       done={best.has(t.id)}
@@ -87,7 +99,7 @@ export default async function SpeakingPartPage({ params }: PageProps<"/app/speak
                       module="speaking"
                       href={speakingTopicPath(t.id)}
                       title={t.title}
-                      kindLabel="Part 2"
+                      kindLabel={withLevel("Part 2", t.difficulty, t.topic)}
                       icon={Mic}
                       status={best.has(t.id) ? `Best band ${best.get(t.id)!.toFixed(1)}` : "Not answered yet"}
                       done={best.has(t.id)}

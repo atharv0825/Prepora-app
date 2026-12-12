@@ -44,14 +44,16 @@ declare global {
   }
 }
 
-export type CheckoutOutcome = "paid" | "closed";
+/** "failed": a payment was tried and declined, then the window was closed. */
+export type CheckoutOutcome = "paid" | "closed" | "failed";
 
-/** Opens Razorpay Checkout; resolves "paid" when the payment (or mandate) succeeds, "closed" if dismissed. */
+/** Opens Razorpay Checkout; resolves "paid" when the payment (or mandate) succeeds, "failed" if closed after a declined payment, "closed" otherwise. */
 export async function openRazorpay(c: RazorpayCheckout, opts: { brandColor?: string } = {}): Promise<CheckoutOutcome> {
   await loadScript(RAZORPAY_JS);
   if (!window.Razorpay) throw new Error("Razorpay didn't load");
   const Razorpay = window.Razorpay;
   return new Promise((resolve) => {
+    let failed = false;
     const rzp = new Razorpay({
       key: c.key_id,
       name: "Prepora",
@@ -60,7 +62,11 @@ export async function openRazorpay(c: RazorpayCheckout, opts: { brandColor?: str
       prefill: c.prefill,
       theme: { color: opts.brandColor ?? "#0f766e" },
       handler: () => resolve("paid"),
-      modal: { ondismiss: () => resolve("closed"), confirm_close: true },
+      modal: { ondismiss: () => resolve(failed ? "failed" : "closed"), confirm_close: true },
+    });
+    // Razorpay keeps its window open after a declined payment so the student can retry.
+    rzp.on("payment.failed", () => {
+      failed = true;
     });
     rzp.open();
   });
@@ -70,7 +76,11 @@ export async function openRazorpay(c: RazorpayCheckout, opts: { brandColor?: str
 let paddleReady: string | null = null;
 let paddleListener: ((name: string) => void) | null = null;
 
-/** Opens Paddle's overlay checkout; resolves "paid" on checkout.completed, "closed" if closed first. */
+/**
+ * Opens Paddle's overlay checkout; resolves "paid" on checkout.completed (the overlay stays open:
+ * the caller covers the page first, then calls closePaddle(), so the plans page never flashes),
+ * "failed" if closed after a declined payment, "closed" otherwise.
+ */
 export async function openPaddle(c: PaddleCheckout, opts: { email?: string | null } = {}): Promise<CheckoutOutcome> {
   await loadScript(PADDLE_JS);
   const Paddle = window.Paddle;
@@ -82,13 +92,13 @@ export async function openPaddle(c: PaddleCheckout, opts: { email?: string | nul
   }
   return new Promise((resolve) => {
     let paid = false;
+    let failed = false;
     paddleListener = (name) => {
       if (name === "checkout.completed") {
         paid = true;
-        // The overlay is outside React: close it before the app moves to the success page.
-        window.Paddle?.Checkout.close?.();
         resolve("paid");
-      } else if (name === "checkout.closed" && !paid) resolve("closed");
+      } else if (name === "checkout.payment.failed" || name === "checkout.payment.error") failed = true;
+      else if (name === "checkout.closed" && !paid) resolve(failed ? "failed" : "closed");
     };
     Paddle.Checkout.open({
       transactionId: c.transaction_id,
@@ -96,4 +106,9 @@ export async function openPaddle(c: PaddleCheckout, opts: { email?: string | nul
       settings: { displayMode: "overlay", theme: "light", allowLogout: false },
     });
   });
+}
+
+/** Closes Paddle's overlay (it lives outside React). Safe to call when it isn't open. */
+export function closePaddle(): void {
+  window.Paddle?.Checkout.close?.();
 }

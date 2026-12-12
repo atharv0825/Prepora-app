@@ -12,6 +12,20 @@
 --      student's plan opens, as Reading and Listening already do
 -- The Edge Functions that score Writing and Speaking check min_plan (403), like grade-test.
 
+-- ── 0. Normal by default ────────────────────────────────────────────────────────────────────
+-- 20270124090000 made Medium the default, back when difficulty was only a filter. Now Medium means
+-- Gold, so the default is Normal: an item nobody has rated stays open as it was (Free tests 1–2,
+-- the free samples, Writing and Speaking for everyone). Items still on that old default go back to
+-- Normal (staging was set to Normal by hand already; production hasn't had 20270124090000 yet).
+alter table public.reading_tests alter column difficulty set default 'normal';
+alter table public.listening_tests alter column difficulty set default 'normal';
+alter table public.writing_tasks alter column difficulty set default 'normal';
+alter table public.speaking_topics alter column difficulty set default 'normal';
+update public.reading_tests set difficulty = 'normal' where difficulty = 'medium';
+update public.listening_tests set difficulty = 'normal' where difficulty = 'medium';
+update public.writing_tasks set difficulty = 'normal' where difficulty = 'medium';
+update public.speaking_topics set difficulty = 'normal' where difficulty = 'medium';
+
 -- ── 1. plan_for_difficulty ──────────────────────────────────────────────────────────────────
 create function public.plan_for_difficulty(p_difficulty public.content_difficulty)
 returns public.plan_tier

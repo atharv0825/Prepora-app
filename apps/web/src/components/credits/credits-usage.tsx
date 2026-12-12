@@ -58,7 +58,8 @@ export function BucketList({ credits, timeZone }: { credits: CreditBalance; time
       {credits.buckets.length === 0 ? (
         <p className="text-muted-foreground">No credits right now.</p>
       ) : (
-        <ul className="flex flex-col divide-y divide-border">
+        // Three rows show; more scroll inside the card.
+        <ul className="flex max-h-48 flex-col divide-y divide-border overflow-y-auto pr-2" tabIndex={0} aria-label="Your credit buckets">
           {credits.buckets.map((b) => (
             <li key={b.id} className="flex items-center justify-between gap-4 py-3 first:pt-0 last:pb-0">
               <div className="flex flex-col">

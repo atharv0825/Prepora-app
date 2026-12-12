@@ -8,26 +8,24 @@ import type { TestType } from "@prepora/shared/types/profile";
 export type TaskRow = { id: string; task_no: number; test_type: TestType | null; title: string };
 
 /**
- * The tasks for a filter: Task 1 differs by test (Academic report, General letter), so it follows
- * the filter; Task 2 essays with no test type suit both and always show.
+ * The tasks students see: Academic only (Prepora no longer offers General Training). Task 2
+ * essays with no test type are Academic too; old General Training rows are left out.
  */
-export function tasksFor<T extends TaskRow>(tasks: readonly T[], filter: TestType | "all"): { task1: T[]; task2: T[] } {
-  const fits = (t: T) => filter === "all" || t.test_type === null || t.test_type === filter;
+export function tasksFor<T extends TaskRow>(tasks: readonly T[]): { task1: T[]; task2: T[] } {
+  const fits = (t: T) => t.test_type === null || t.test_type === "academic";
   return {
     task1: tasks.filter((t) => t.task_no === 1 && fits(t)),
     task2: tasks.filter((t) => t.task_no === 2 && fits(t)),
   };
 }
 
-/** What each task is, for the chosen test type (Writing home and the task pages). */
-export function taskNote(taskNo: 1 | 2, filter: TestType | "all"): string {
-  if (taskNo === 2) return "An essay, 250 words, 40 minutes. The same for both tests.";
-  if (filter === "general") return "A letter, 150 words, 20 minutes.";
-  if (filter === "academic") return "A report on a chart or diagram, 150 words, 20 minutes.";
-  return "A report (Academic) or a letter (General Training), 150 words, 20 minutes.";
+/** What each task is (Writing home and the task pages). */
+export function taskNote(taskNo: 1 | 2): string {
+  if (taskNo === 2) return "An essay, 250 words, 40 minutes.";
+  return "A report on a chart or diagram, 150 words, 20 minutes.";
 }
 
-/** "Task 1 · Academic report", "Task 1 · General letter", "Task 2 · Essay". */
+/** "Task 1 · Academic report", "Task 2 · Essay" ("Task 1 · General letter" for old letters). */
 export function taskKindLabel(taskNo: number, testType: TestType | null): string {
   if (taskNo === 2) return "Task 2 · Essay";
   return testType === "general" ? "Task 1 · General letter" : "Task 1 · Academic report";

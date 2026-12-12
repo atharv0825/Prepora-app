@@ -11,22 +11,18 @@
 //   The chart below shows …
 //   Summarise the information … Write at least 150 words.
 //
-//   Task 1 General: A letter to your neighbour
-//   You recently moved into a new flat …
-//   - explain who you are
-//   …
-//
 //   Task 2: Working from home
-//   Test: Academic
 //   Some people believe …
 //
-// A "Task 1 / Task 2" heading starts a task (Academic / General Training after "Task 1"; without
-// it, a Task 1 that asks for a letter is General, else Academic). The rest of the heading, or a
-// "Title:" line, is its title (else the prompt's first words). "Difficulty:", "Topic:", "Test:"
-// (Task 2: Academic, General or Both) and "Alt text:" lines set those; "Picture brief:" and "Notes
+// A "Task 1 / Task 2" heading starts a task. The rest of the heading, or a "Title:" line, is its
+// title (else the prompt's first words). "Difficulty:", "Topic:" and "Alt text:" lines set those; "Picture brief:" and "Notes
 // for the builder" are shown in the preview but not saved (they run to a blank line or the next
 // field line, such as "Prompt:"). Every other line is the prompt, as
 // students will see it (line breaks and bullets kept).
+//
+// Prepora is Academic only. General Training is still recognised ("Task 1 General", a Task 1 that
+// asks for a letter, "Test: General") so the preview can say it won't be imported, rather than
+// saving a letter as an Academic report.
 import { z } from "zod";
 import { type WritingTaskKind, WritingTaskForm, writingPublishCheck, writingTaskRow } from "@prepora/shared/api/admin-writing";
 import { type Difficulty, parseTagLine } from "@prepora/shared/api/content-tags";
@@ -146,7 +142,7 @@ export function parseWritingDraft(source: string): WritingDraft {
     if (test) {
       const t = testOf(test[1]!);
       if (t) open.test = t;
-      else warnings.push(`Line ${n}: "Test:" should say Academic, General or Both.`);
+      else warnings.push(`Line ${n}: "Test:" should say Academic (or leave it out).`);
       notes = false;
       return;
     }
@@ -179,7 +175,7 @@ export function parseWritingDraft(source: string): WritingDraft {
   }
 
   if (skipped) warnings.push(`${skipped} line${skipped === 1 ? "" : "s"} before the first "Task 1" or "Task 2" heading ${skipped === 1 ? "was" : "were"} skipped.`);
-  if (!tasks.length) warnings.push('No tasks found. Start each one with a heading such as "Task 1 Academic: Coffee exports", "Task 1 General: A letter to a neighbour" or "Task 2: Working from home".');
+  if (!tasks.length) warnings.push('No tasks found. Start each one with a heading such as "Task 1 Academic: Coffee exports" or "Task 2: Working from home".');
   return { tasks, warnings };
 }
 
@@ -188,8 +184,17 @@ export function draftTaskForm(t: Pick<DraftTask, "kind" | "title" | "prompt" | "
   return { kind: t.kind, t2_test_type: t.test, title: t.title, prompt: t.prompt, image_alt: t.kind === "t1_academic" ? (t.imageAlt ?? "") : "" };
 }
 
+/** Why a draft task can't be imported because it's General Training (Prepora is Academic only). */
+export function generalTrainingError(t: Pick<DraftTask, "kind" | "test">): string | null {
+  if (t.kind === "t1_general") return "General Training letters aren't offered (Prepora is Academic only). Remove this task or write a Task 1 report instead.";
+  if (t.test === "general") return 'General Training essays aren\'t offered (Prepora is Academic only). Remove the "Test:" line.';
+  return null;
+}
+
 /** What blocks importing a task (first problem), and what's worth a look before publishing. */
 export function checkDraftTask(t: Pick<DraftTask, "kind" | "title" | "prompt" | "test" | "imageAlt">): { error: string | null; warnings: string[] } {
+  const general = generalTrainingError(t);
+  if (general) return { error: general, warnings: [] };
   const parsed = WritingTaskForm.safeParse(draftTaskForm(t));
   if (!parsed.success) return { error: parsed.error.issues[0]?.message ?? "Check this task.", warnings: [] };
   const row = writingTaskRow(parsed.data as z.output<typeof WritingTaskForm>);

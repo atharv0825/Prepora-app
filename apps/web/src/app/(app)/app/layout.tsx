@@ -48,8 +48,8 @@ export default async function AppLayout({ children }: LayoutProps<"/app">) {
               person={{
                 plan: account.profile?.plan ?? "free",
                 country_code: account.profile?.country_code ?? undefined,
-                // Onboarding answers (M2-F2), for segmenting by test type / goal.
-                test_type: account.profile?.test_type ?? undefined,
+                // Onboarding answers (M2-F2), for segmenting by weakest skill / goal.
+                weakest_skill: account.profile?.weakest_skill ?? undefined,
                 target_band: account.profile?.target_band ?? undefined,
                 exam_date: account.profile?.exam_date ?? undefined,
               }}

@@ -3,21 +3,21 @@
 // A Platinum student may start 4 NEW full tests a day in each section (plans.limits.
 // daily_full_tests), so published content runs out: days of new tests = pieces ÷ 4, and for a
 // section made of several pieces (Writing: Task 1 + Task 2; Speaking: Parts 1, 2 and 3) the
-// scarcest piece decides. Below 30 days, the section is flagged.
+// scarcest piece decides. Below 30 days, the section is flagged. Academic only: old General
+// Training tests and tasks aren't shown to students, so they aren't counted.
 
 export const STOCK_DAILY = 4;
 export const STOCK_WARN_DAYS = 30;
 
 export type StockCounts = {
-  reading: { academic: number; general: number };
+  reading: number;
   listening: number;
-  writing: { t1Academic: number; t1General: number; t2: number };
+  writing: { t1: number; t2: number };
   speaking: { p1: number; p2: number; p3: number };
 };
 
 export type StockRow = {
   module: "Reading" | "Listening" | "Writing" | "Speaking";
-  testType: "Academic" | "General Training" | "Both";
   pieces: { label: string; count: number }[];
   /** Days of new full tests at STOCK_DAILY a day (the scarcest piece). */
   days: number;
@@ -32,26 +32,21 @@ export function stockDays(counts: readonly number[], daily: number = STOCK_DAILY
   return Math.floor(Math.min(...counts) / daily);
 }
 
-function row(module: StockRow["module"], testType: StockRow["testType"], pieces: StockRow["pieces"]): StockRow {
+function row(module: StockRow["module"], pieces: StockRow["pieces"]): StockRow {
   const days = stockDays(pieces.map((p) => p.count));
   const scarcest = pieces.reduce((a, b) => (b.count < a.count ? b : a));
-  return { module, testType, pieces, days, low: days < STOCK_WARN_DAYS, limitedBy: pieces.length > 1 ? scarcest.label : null };
+  return { module, pieces, days, low: days < STOCK_WARN_DAYS, limitedBy: pieces.length > 1 ? scarcest.label : null };
 }
 
 export function stockRows(c: StockCounts): StockRow[] {
   return [
-    row("Reading", "Academic", [{ label: "Tests", count: c.reading.academic }]),
-    row("Reading", "General Training", [{ label: "Tests", count: c.reading.general }]),
-    row("Listening", "Both", [{ label: "Tests", count: c.listening }]),
-    row("Writing", "Academic", [
-      { label: "Task 1 (Academic)", count: c.writing.t1Academic },
+    row("Reading", [{ label: "Tests", count: c.reading }]),
+    row("Listening", [{ label: "Tests", count: c.listening }]),
+    row("Writing", [
+      { label: "Task 1", count: c.writing.t1 },
       { label: "Task 2", count: c.writing.t2 },
     ]),
-    row("Writing", "General Training", [
-      { label: "Task 1 (General Training)", count: c.writing.t1General },
-      { label: "Task 2", count: c.writing.t2 },
-    ]),
-    row("Speaking", "Both", [
+    row("Speaking", [
       { label: "Part 1 sets", count: c.speaking.p1 },
       { label: "Part 2 cards", count: c.speaking.p2 },
       { label: "Part 3 discussions", count: c.speaking.p3 },
@@ -59,7 +54,7 @@ export function stockRows(c: StockCounts): StockRow[] {
   ];
 }
 
-/** "Writing (Academic): 12 days left" lines for the warning at the top. */
+/** "Writing: 12 days" lines for the warning at the top. */
 export function lowStockSummary(rows: readonly StockRow[]): string[] {
-  return rows.filter((r) => r.low).map((r) => `${r.module}${r.testType === "Both" ? "" : ` (${r.testType})`}: ${r.days} ${r.days === 1 ? "day" : "days"}`);
+  return rows.filter((r) => r.low).map((r) => `${r.module}: ${r.days} ${r.days === 1 ? "day" : "days"}`);
 }

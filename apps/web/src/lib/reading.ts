@@ -1,19 +1,11 @@
 // Reading frontend (M4-F1..F4): the test list, the player's timer, drafts and highlights, and the
 // results page. Pure, unit-tested (reading.test.ts).
 import type { QuestionResult } from "@prepora/shared/api/grade-test";
-import type { TestType } from "@prepora/shared/ielts/bands";
 import { plans } from "@prepora/shared/types/profile";
 import type { Answers } from "@prepora/shared/ielts/questions";
 import { parseDraft } from "@prepora/shared/ielts/questions";
 
 // ── Test list (M4-F1) ───────────────────────────────────────────────────────────────────────
-/** ?type=academic|general|all; anything else falls back to the student's own test type, then all. */
-export function listFilter(param: string | string[] | undefined, profileType: TestType | null | undefined): TestType | "all" {
-  const v = Array.isArray(param) ? param[0] : param;
-  if (v === "academic" || v === "general" || v === "all") return v;
-  return profileType ?? "all";
-}
-
 /** Can this plan take a test that needs `minPlan`? (Same order as plan_rank() in the database.) */
 export function planAllows(plan: string | null | undefined, minPlan: string): boolean {
   const rank = (p: string) => (plans as readonly string[]).indexOf(p);

@@ -2,7 +2,7 @@
 
 import { useActionState, useState } from "react";
 import { ImageUp } from "lucide-react";
-import { type WritingTaskKind, writingTaskKindLabels, writingTaskKinds } from "@prepora/shared/api/admin-writing";
+import { newWritingTaskKinds, type WritingTaskKind, writingTaskKindLabels, writingTaskKinds } from "@prepora/shared/api/admin-writing";
 import { Button } from "@prepora/ui/components/button";
 import { Input } from "@prepora/ui/components/input";
 import { toast } from "@prepora/ui/components/sonner";
@@ -34,8 +34,7 @@ const PLACEHOLDERS: Record<WritingTaskKind, string> = {
 };
 
 /**
- * M6-A1: a Writing task's details. The kind decides the rest: Task 2 can target both tests or one;
- * Task 1 Academic has its visual, uploaded to the public writing-images bucket (or a pasted URL)
+ * M6-A1: a Writing task's details. The kind decides the rest: Task 1 has its visual, uploaded to the public writing-images bucket (or a pasted URL)
  * with a description for screen readers. Without a task id it creates a draft and opens it.
  */
 export function TaskForm({ taskId, values, forMock = false }: { taskId?: string; values?: TaskValues; forMock?: boolean }) {
@@ -76,27 +75,17 @@ export function TaskForm({ taskId, values, forMock = false }: { taskId?: string;
             Task
           </label>
           <select id={id("kind")} name="kind" value={kind} onChange={(e) => setKind(e.target.value as WritingTaskKind)} className={selectClass}>
-            {writingTaskKinds.map((k) => (
+            {/* An old General Training letter keeps its kind; new tasks are Academic only. */}
+            {(values?.kind === "t1_general" ? writingTaskKinds : newWritingTaskKinds).map((k) => (
               <option key={k} value={k}>
                 {writingTaskKindLabels[k]}
               </option>
             ))}
           </select>
         </div>
-        {kind === "t2" ? (
-          <div className="flex flex-col gap-1.5">
-            <label htmlFor={id("t2type")} className="text-sm font-medium">
-              For
-            </label>
-            <select id={id("t2type")} name="t2_test_type" defaultValue={values?.t2_test_type ?? "both"} className={selectClass}>
-              <option value="both">Both tests (usual)</option>
-              <option value="academic">Academic only</option>
-              <option value="general">General Training only</option>
-            </select>
-          </div>
-        ) : (
-          <div />
-        )}
+        {/* Task 2's stored test type is kept as it is (new essays: none, i.e. Academic). */}
+        {kind === "t2" && <input type="hidden" name="t2_test_type" value={values?.t2_test_type ?? "both"} />}
+        <div />
       </div>
 
       <div className="flex flex-col gap-1.5">

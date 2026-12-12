@@ -122,7 +122,7 @@ function StatHeader({
 // ── Stat cards ──────────────────────────────────────────────────────────────────────────────
 export function GoalCard({
   targetBand,
-  testType,
+  focus,
   countdown,
   estimate,
   className,
@@ -132,7 +132,8 @@ export function GoalCard({
   /** Entrance order. */
   index?: number;
   targetBand: string | null;
-  testType: string | null;
+  /** The skill the student finds hardest (onboarding), e.g. "Writing". */
+  focus: string | null;
   countdown: ExamCountdown;
   estimate: number | null;
 }) {
@@ -158,7 +159,7 @@ export function GoalCard({
           <CalendarDays className="size-4" aria-hidden />
           <Countdown countdown={countdown} />
         </p>
-        {testType && <Pill>{testType}</Pill>}
+        {focus && <Pill>Focus: {focus}</Pill>}
       </div>
     </section>
   );

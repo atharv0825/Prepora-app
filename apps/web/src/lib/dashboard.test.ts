@@ -36,6 +36,14 @@ describe("modules", () => {
     const noSpeaking = dashboardModules.map((m) => (m.key === "speaking" ? { ...m, status: "soon" as const, href: undefined } : m));
     expect(recommendedModule(noSpeaking, { reading: 2, listening: 2, writing: 2, speaking: 0 })).toBe("reading");
   });
+  it("puts the weakest skill first until it's been practised a few times", () => {
+    expect(recommendedModule(dashboardModules, undefined, "speaking")).toBe("speaking");
+    expect(recommendedModule(dashboardModules, { reading: 0, listening: 0, writing: 0, speaking: 0 }, "writing")).toBe("writing");
+    expect(recommendedModule(dashboardModules, { reading: 1, listening: 1, writing: 3, speaking: 1 }, "writing")).toBe("writing");
+    // Practised 3 more than the rest: back to the least practised (exam order on a tie).
+    expect(recommendedModule(dashboardModules, { reading: 0, listening: 0, writing: 3, speaking: 0 }, "writing")).toBe("reading");
+    expect(recommendedModule(dashboardModules, { reading: 2, listening: 0, writing: 1, speaking: 4 }, null)).toBe("listening");
+  });
 });
 
 describe("greeting", () => {

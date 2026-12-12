@@ -65,25 +65,21 @@ async function signIn(context: BrowserContext, baseURL: string, testType: "acade
 
 const player = (page: Page) => page.getByTestId("reading-player");
 
-test("M4-F1: list filtered by test type, allowance, locked Gold test; dashboard links here", async ({ page, context, baseURL }) => {
-  await signIn(context, baseURL!, "general");
+test("M4-F1: Academic tests only, allowance, locked Gold test; dashboard links here", async ({ page, context, baseURL }) => {
+  await signIn(context, baseURL!);
   await page.goto("/app");
   await page.getByRole("region", { name: "Practise" }).getByRole("link", { name: /Reading/ }).click();
   await expect(page).toHaveURL(/\/app\/reading$/);
 
-  // The student's own type first.
-  await expect(page.getByRole("button", { name: /^Test type:/ })).toHaveText("General Training");
+  // Academic only: no test-type choice, and the old General Training sample stays hidden.
+  await expect(page.getByRole("button", { name: /^Test type:/ })).toHaveCount(0);
   const cards = page.getByTestId("reading-test");
-  await expect(cards.filter({ hasText: "Sample General Training Test" })).toHaveCount(1);
-  await expect(cards.filter({ hasText: "Sample Academic Test" })).toHaveCount(0);
+  await expect(cards.filter({ hasText: "Sample General Training Test" })).toHaveCount(0);
+  await expect(cards.filter({ hasText: "Sample Academic Test" })).toContainText("Not taken yet");
   // Completion bar (the monthly limit moved to each test's start page): nothing completed yet.
-  await expect(page.getByTestId("reading-progress")).toContainText(/^0 of \d+ General Training tests? completed · 0%$/);
+  await expect(page.getByTestId("reading-progress")).toContainText(/^0 of \d+ Reading tests? completed · 0%$/);
   await expect(page.getByRole("progressbar", { name: "Reading tests completed" })).toHaveAttribute("aria-valuenow", "0");
 
-  await page.getByRole("button", { name: /^Test type:/ }).click();
-  await page.getByRole("menuitemradio", { name: "Academic" }).click();
-  await expect(page).toHaveURL(/type=academic/);
-  await expect(cards.filter({ hasText: "Sample Academic Test" })).toContainText("Not taken yet");
   const gold = cards.filter({ hasText: goldTitle });
   await expect(gold).toContainText("Gold");
   // A locked card opens the upgrade popup, which leads to the plans page.

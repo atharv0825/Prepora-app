@@ -3,8 +3,9 @@ import { readingBand } from "@prepora/shared/ielts/bands";
 import { ONBOARDED, adminClient, createTestUser, deleteTestUser, localSupabase, type TestUser } from "./support/local-supabase";
 import { answer, key, pressSubmit } from "./support/reading";
 
-// M4-I1: a student takes the seeded General Training sample (M4-C3) in the browser, from the test
-// list to the results, and gets the band the General table gives for their score. Every response
+// M4-I1: a student takes the seeded General Training sample (M4-C3) in the browser, from its link
+// to the results, and gets the band the General table gives for their score. (Prepora is Academic
+// only now, so General Training tests aren't listed, but an old one still opens and is marked.) Every response
 // the browser receives before submitting (pages, RSC payloads, API calls) is checked for the
 // answer key: no answer or explanation fields, and none of the test's explanation texts (except
 // those that only quote the passage word for word). After
@@ -67,10 +68,10 @@ test("M4-I1: take the General sample → submit → the right band; no answers r
     (submitted ? after : before).push(body);
   });
 
-  // From the list, like a student.
+  // Not listed any more (Academic only); opened by its link.
   await page.goto("/app/reading");
-  await page.getByTestId("reading-test").filter({ hasText: "Sample General Training Test" }).getByRole("link").first().click();
-  await expect(page).toHaveURL(new RegExp(`/app/reading/${GENERAL}$`));
+  await expect(page.getByTestId("reading-test").filter({ hasText: "Sample General Training Test" })).toHaveCount(0);
+  await page.goto(`/app/reading/${GENERAL}`);
   await page.getByRole("button", { name: "Start the test" }).click();
   await expect(page.getByRole("navigation", { name: "Questions" }).getByRole("button")).toHaveCount(14);
 

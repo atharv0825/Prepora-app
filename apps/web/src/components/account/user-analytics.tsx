@@ -20,15 +20,15 @@ function takeCookie(name: string): string | null {
  *     (the callback route left a 2-minute cookie saying which).
  */
 export function UserAnalytics({ userId, person }: { userId: string; person: AnalyticsPerson }) {
-  const { plan, country_code, test_type, target_band, exam_date } = person;
+  const { plan, country_code, weakest_skill, target_band, exam_date } = person;
 
   useEffect(() => {
-    identifyUser(userId, { plan, country_code, test_type, target_band, exam_date });
+    identifyUser(userId, { plan, country_code, weakest_skill, target_band, exam_date });
 
     const kind = parseAuthEventKind(takeCookie(AUTH_EVENT_COOKIE));
     if (kind === "signup") track("signup_completed", { method: AUTH_PROVIDER, country: country_code });
     if (kind === "login") track("login_completed", { method: AUTH_PROVIDER });
-  }, [userId, plan, country_code, test_type, target_band, exam_date]);
+  }, [userId, plan, country_code, weakest_skill, target_band, exam_date]);
 
   return null;
 }

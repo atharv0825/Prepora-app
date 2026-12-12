@@ -8,7 +8,7 @@ import { OPEN_GRAPH } from "@/lib/site";
 export const metadata: Metadata = {
   title: "IELTS band score calculator: Listening, Reading and overall band · Prepora",
   description:
-    "Free IELTS band score calculator. Turn your Listening and Reading raw scores (Academic or General Training) into bands, add Writing and Speaking, and get your overall band, rounded the IELTS way.",
+    "Free IELTS band score calculator. Turn your Listening and Academic Reading raw scores into bands, add Writing and Speaking, and get your overall band, rounded the IELTS way.",
   alternates: { canonical: routes.bandCalculator },
   openGraph: { ...OPEN_GRAPH, title: "IELTS band score calculator · Prepora", url: routes.bandCalculator },
 };
@@ -39,8 +39,7 @@ export default function BandCalculatorPage() {
           which is reported as 6.5.
         </p>
         <p>
-          Reading is converted differently for Academic and General Training: General Training needs more correct answers for the same
-          band. Listening uses the same table for both.
+          Reading uses the IELTS Academic conversion table, and Listening uses the standard Listening table.
         </p>
       </section>
 

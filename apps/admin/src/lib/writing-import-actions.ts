@@ -5,6 +5,7 @@ import { z } from "zod";
 import { WritingTaskForm, writingTaskKinds, writingTaskRow } from "@prepora/shared/api/admin-writing";
 import { Difficulty, Topic } from "@prepora/shared/api/content-tags";
 import { type BuilderState, failure, SESSION_ENDED, signedIn } from "./builder-server";
+import { generalTrainingError } from "./writing-import";
 
 // Writing import (Paste content / Upload document → preview → Import). Server Functions are public
 // endpoints, so this one checks the caller is staff itself, on top of the writing_tasks staff
@@ -34,6 +35,8 @@ export async function importWritingTasks(raw: WritingImportRequest): Promise<Bui
 
   const rows: (ReturnType<typeof writingTaskRow> & { difficulty?: Difficulty; topic?: string })[] = [];
   for (const [i, t] of request.data.tasks.entries()) {
+    const general = generalTrainingError(t);
+    if (general) return { ok: false, message: `Task ${i + 1}${t.title.trim() ? ` ("${t.title.trim().slice(0, 60)}")` : ""}: ${general}` };
     const p = WritingTaskForm.safeParse({ kind: t.kind, t2_test_type: t.test, title: t.title, prompt: t.prompt, image_alt: t.kind === "t1_academic" ? (t.image_alt ?? "") : "" });
     if (!p.success) return { ok: false, message: `Task ${i + 1}${t.title.trim() ? ` ("${t.title.trim().slice(0, 60)}")` : ""}: ${p.error.issues[0]?.message ?? "invalid"}.` };
     rows.push({ ...writingTaskRow(p.data), ...(t.tags?.difficulty ? { difficulty: t.tags.difficulty } : {}), ...(t.tags?.topic ? { topic: t.tags.topic } : {}) });
@@ -54,7 +57,7 @@ export async function importWritingTasks(raw: WritingImportRequest): Promise<Bui
   const charts = rows.filter((r) => r.task_no === 1 && r.test_type === "academic").length;
   return {
     ok: true,
-    message: `Imported ${rows.length} task${rows.length === 1 ? "" : "s"} as drafts.${charts ? ` Upload the chart for ${charts === 1 ? "the Task 1 Academic one" : `the ${charts} Task 1 Academic ones`} before publishing.` : " Publish them when they're ready."}`,
+    message: `Imported ${rows.length} task${rows.length === 1 ? "" : "s"} as drafts.${charts ? ` Upload the chart for ${charts === 1 ? "the Task 1 one" : `the ${charts} Task 1 ones`} before publishing.` : " Publish them when they're ready."}`,
     savedAt: Date.now(),
   };
 }

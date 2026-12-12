@@ -41,12 +41,13 @@ test.describe("home dashboard", () => {
 
   test("shows the goal, the countdown, credits and the four modules", async ({ page, context, baseURL }) => {
     // UTC time zone, so the test's "today" and the page's agree.
-    await signIn(context, baseURL!, { test_type: "general", target_band: 6.5, exam_date: inDays(30), timezone: "UTC" });
+    await signIn(context, baseURL!, { test_type: "academic", target_band: 6.5, weakest_skill: "speaking", exam_date: inDays(30), timezone: "UTC" });
     await page.goto("/app");
 
     await expect(page.getByRole("heading", { level: 1 })).toHaveText(/^Good (morning|afternoon|evening), Meera$/);
-    // M8.6: "Start practising" goes to the recommended module; the header pills (wide screens) mark Dashboard.
-    await expect(page.getByRole("link", { name: "Start practising" })).toHaveAttribute("href", "/app/reading");
+    // M8.6: "Start practising" goes to the recommended module (the weakest skill from onboarding
+    // first, while nothing's practised); the header pills (wide screens) mark Dashboard.
+    await expect(page.getByRole("link", { name: "Start practising" })).toHaveAttribute("href", "/app/speaking");
     // Live touches: the status, a tip with text, and "Next tip" changes it.
     await expect(page.getByTestId("live-status")).toContainText("Updated just now");
     const tip = page.getByTestId("tip");
@@ -62,7 +63,7 @@ test.describe("home dashboard", () => {
 
     const goal = page.getByRole("region", { name: "Your goal" });
     await expect(goal).toContainText("6.5");
-    await expect(goal).toContainText("General Training");
+    await expect(goal).toContainText("Focus: Speaking");
     await expect(goal).toContainText("30 days to go");
 
     // M8.6: no credits card on home any more; the balance is the header chip.
@@ -86,7 +87,8 @@ test.describe("home dashboard", () => {
     await expect(page.getByRole("heading", { level: 1 })).toHaveText("Welcome back, Meera");
     const goal = page.getByRole("region", { name: "Your goal" });
     await expect(goal).toContainText("7.0");
-    await expect(goal).toContainText("Academic");
+    // No test-type pill (Academic only); no weakest skill answered, so no focus either.
+    await expect(goal).not.toContainText("Focus:");
     await expect(goal).toContainText("Not booked yet");
   });
 

@@ -2,7 +2,7 @@
 // live here so the web app can only send events we've agreed on. Each milestone's contract step
 // adds or adjusts entries; M0-I2 only defines them, nothing is captured yet.
 
-import type { Plan, TestType } from "./types/profile";
+import type { Plan, Skill } from "./types/profile";
 
 /** How someone signed in. Google only (M1-B1); kept as a property so new methods stay comparable. */
 export type AuthMethod = "google";
@@ -19,7 +19,7 @@ export interface AnalyticsEvents {
   login_completed: { method: AuthMethod };
   /** The 3-step onboarding was finished (M2-C2). exam_date null = skipped; days_to_exam for funnels without date maths. */
   onboarding_completed: {
-    test_type: TestType;
+    weakest_skill: Skill;
     target_band: number;
     exam_date: string | null;
     days_to_exam: number | null;
@@ -73,7 +73,7 @@ export type AnalyticsEvent = keyof AnalyticsEvents;
 /** Person properties set with `identify` after login (§7). */
 export interface AnalyticsPerson {
   plan: Plan;
-  test_type?: string;
+  weakest_skill?: string;
   target_band?: number;
   country_code?: string;
   exam_date?: string;

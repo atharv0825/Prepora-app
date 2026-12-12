@@ -51,20 +51,6 @@ export function withLevel(kind: string, difficulty: Difficulty, topic?: string |
   return [kind, difficultyLabels[difficulty], topic].filter(Boolean).join(" · ");
 }
 
-/** Academic / General Training / All links that keep ?level= and ?topic= (type=all stays: no type means the student's own). */
-export function typeHrefs(base: string, params: Params): Record<"academic" | "general" | "all", string> {
-  const href = (t: string) => {
-    const q = new URLSearchParams();
-    for (const [k, v] of Object.entries(params)) {
-      const s = one(v);
-      if (s && k !== "type") q.set(k, s);
-    }
-    q.set("type", t);
-    return `${base}?${q.toString()}`;
-  };
-  return { academic: href("academic"), general: href("general"), all: href("all") };
-}
-
 /**
  * The header's dropdowns side by side on one line. Phones: left-aligned and swipeable sideways
  * when they don't fit (no scrollbar shown); wider screens: centred.

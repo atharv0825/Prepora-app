@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { bandLabel, countryName, formatDate, formatDateTime, isUuid, testTypeLabel, titleCase } from "./users";
+import { bandLabel, countryName, formatDate, formatDateTime, isUuid, titleCase } from "./users";
 
 describe("countryName", () => {
   it("names ISO codes", () => {
@@ -28,12 +28,10 @@ describe("dates", () => {
 });
 
 describe("labels", () => {
-  it("formats plans, roles, test types and bands", () => {
+  it("formats plans, roles and bands", () => {
     expect(titleCase("platinum")).toBe("Platinum");
     expect(titleCase("content_editor")).toBe("Content Editor");
     expect(titleCase(null)).toBe("—");
-    expect(testTypeLabel("general")).toBe("General Training");
-    expect(testTypeLabel(null)).toBe("—");
     expect(bandLabel(7)).toBe("7.0");
     expect(bandLabel(null)).toBe("—");
   });

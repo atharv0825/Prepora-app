@@ -42,11 +42,11 @@ test.describe("M2 journey", () => {
       await expect(page).toHaveURL(/\/app\/onboarding$/);
 
       await expect(page.getByText("Step 1 of 3")).toBeVisible();
-      await page.getByRole("radio", { name: /academic/i }).check();
+      await page.getByText("7.5", { exact: true }).click();
       await page.getByRole("button", { name: /continue/i }).click();
 
       await expect(page.getByText("Step 2 of 3")).toBeVisible();
-      await page.getByText("7.5", { exact: true }).click();
+      await page.getByRole("radio", { name: /reading/i }).check();
       await page.getByRole("button", { name: /continue/i }).click();
 
       await expect(page.getByText("Step 3 of 3")).toBeVisible();
@@ -60,7 +60,7 @@ test.describe("M2 journey", () => {
       await expect(page.getByRole("heading", { level: 1 })).toHaveText(/, Kavya$/);
       const goal = page.getByRole("region", { name: "Your goal" });
       await expect(goal).toContainText("7.5");
-      await expect(goal).toContainText("Academic");
+      await expect(goal).toContainText("Focus: Reading");
       await expect(goal).toContainText("45 days to go");
       // The sign-up grant (M3-B4), in the header chip (M3-F1).
       await expect(page.getByRole("banner").getByRole("link", { name: /credits and usage/i })).toHaveText("18");

@@ -90,7 +90,7 @@ export default async function WritingTaskPage({ params }: PageProps<"/writing/[t
         <CardHeader>
           <CardTitle>Details</CardTitle>
           <CardDescription>
-            {kind === "t2" ? "Task 2 is an essay; it usually suits both tests." : kind === "t1_general" ? "A letter for General Training." : "A report on a visual for Academic."}
+            {kind === "t2" ? "Task 2 is an essay." : kind === "t1_general" ? "An old General Training letter: retired, students don't see it." : "A report on a visual."}
           </CardDescription>
         </CardHeader>
         <CardContent>

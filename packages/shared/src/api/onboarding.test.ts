@@ -6,30 +6,31 @@ const schema = onboardingInput("2026-11-22");
 
 describe("onboardingInput", () => {
   it("accepts a complete answer", () => {
-    expect(schema.parse({ test_type: "general", target_band: 6.5, exam_date: "2027-02-10" })).toEqual({
-      test_type: "general",
+    expect(schema.parse({ target_band: 6.5, weakest_skill: "writing", exam_date: "2027-02-10" })).toEqual({
       target_band: 6.5,
+      weakest_skill: "writing",
       exam_date: "2027-02-10",
     });
   });
 
   it("allows skipping the exam date (null), and today", () => {
-    expect(schema.parse({ test_type: "academic", target_band: 7, exam_date: null }).exam_date).toBeNull();
-    expect(schema.parse({ test_type: "academic", target_band: 7, exam_date: "2026-11-22" }).exam_date).toBe("2026-11-22");
+    expect(schema.parse({ weakest_skill: "speaking", target_band: 7, exam_date: null }).exam_date).toBeNull();
+    expect(schema.parse({ weakest_skill: "speaking", target_band: 7, exam_date: "2026-11-22" }).exam_date).toBe("2026-11-22");
   });
 
   it.each([
-    [{ target_band: 7, exam_date: null }, "test_type"],
-    [{ test_type: "computer", target_band: 7, exam_date: null }, "test_type"],
-    [{ test_type: "academic", exam_date: null }, "target_band"],
-    [{ test_type: "academic", target_band: 3.5, exam_date: null }, "target_band"],
-    [{ test_type: "academic", target_band: 7.25, exam_date: null }, "target_band"],
-    [{ test_type: "academic", target_band: 9.5, exam_date: null }, "target_band"],
-    [{ test_type: "academic", target_band: 7, exam_date: "2026-11-21" }, "exam_date"],
-    [{ test_type: "academic", target_band: 7, exam_date: "2028-11-23" }, "exam_date"],
-    [{ test_type: "academic", target_band: 7, exam_date: "22/12/2026" }, "exam_date"],
-    [{ test_type: "academic", target_band: 7 }, "exam_date"],
-    [{ test_type: "academic", target_band: 7, exam_date: null, role: "admin" }, "role"],
+    [{ target_band: 7, exam_date: null }, "weakest_skill"],
+    [{ weakest_skill: "grammar", target_band: 7, exam_date: null }, "weakest_skill"],
+    [{ weakest_skill: "speaking", exam_date: null }, "target_band"],
+    [{ test_type: "general", weakest_skill: "speaking", target_band: 7, exam_date: null }, "test_type"],
+    [{ weakest_skill: "speaking", target_band: 3.5, exam_date: null }, "target_band"],
+    [{ weakest_skill: "speaking", target_band: 7.25, exam_date: null }, "target_band"],
+    [{ weakest_skill: "speaking", target_band: 9.5, exam_date: null }, "target_band"],
+    [{ weakest_skill: "speaking", target_band: 7, exam_date: "2026-11-21" }, "exam_date"],
+    [{ weakest_skill: "speaking", target_band: 7, exam_date: "2028-11-23" }, "exam_date"],
+    [{ weakest_skill: "speaking", target_band: 7, exam_date: "22/12/2026" }, "exam_date"],
+    [{ weakest_skill: "speaking", target_band: 7 }, "exam_date"],
+    [{ weakest_skill: "speaking", target_band: 7, exam_date: null, role: "admin" }, "role"],
   ])("rejects %o (issue on %s)", (input, path) => {
     const r = schema.safeParse(input);
     expect(r.success).toBe(false);
@@ -37,15 +38,15 @@ describe("onboardingInput", () => {
   });
 
   it("allows exactly two years ahead, clamping Feb 29", () => {
-    expect(schema.safeParse({ test_type: "academic", target_band: 7, exam_date: "2028-11-22" }).success).toBe(true);
+    expect(schema.safeParse({ weakest_skill: "speaking", target_band: 7, exam_date: "2028-11-22" }).success).toBe(true);
     const leap = onboardingInput("2028-02-29");
-    expect(leap.safeParse({ test_type: "academic", target_band: 7, exam_date: "2030-02-28" }).success).toBe(true);
-    expect(leap.safeParse({ test_type: "academic", target_band: 7, exam_date: "2030-03-01" }).success).toBe(false);
+    expect(leap.safeParse({ weakest_skill: "speaking", target_band: 7, exam_date: "2030-02-28" }).success).toBe(true);
+    expect(leap.safeParse({ weakest_skill: "speaking", target_band: 7, exam_date: "2030-03-01" }).success).toBe(false);
   });
 
   it("every valid answer is also a valid profile update (fits the DB rules)", () => {
     for (const band of onboardingBands) {
-      const answer = schema.parse({ test_type: "academic", target_band: band, exam_date: "2027-01-01" });
+      const answer = schema.parse({ weakest_skill: "speaking", target_band: band, exam_date: "2027-01-01" });
       expect(ProfileUpdate.safeParse(answer).success).toBe(true);
     }
   });
@@ -58,10 +59,9 @@ describe("onboardingBands", () => {
 });
 
 describe("needsOnboarding", () => {
-  it("is true until test type and band are set", () => {
+  it("is true until the target band is set (weakest skill is optional)", () => {
     expect(needsOnboarding(null)).toBe(true);
-    expect(needsOnboarding({ test_type: null, target_band: null })).toBe(true);
-    expect(needsOnboarding({ test_type: "academic", target_band: null })).toBe(true);
-    expect(needsOnboarding({ test_type: "academic", target_band: 7 })).toBe(false);
+    expect(needsOnboarding({ target_band: null })).toBe(true);
+    expect(needsOnboarding({ target_band: 7 })).toBe(false);
   });
 });

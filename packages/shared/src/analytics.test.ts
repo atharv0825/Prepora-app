@@ -20,7 +20,7 @@ describe("analytics contract", () => {
   it("has the onboarding and waitlist events from M2-C2", () => {
     expect(onboardingEvents).toEqual(["onboarding_completed", "waitlist_joined"]);
     for (const e of onboardingEvents) expect(analyticsEvents).toContain(e);
-    expectTypeOf<AnalyticsEvents["onboarding_completed"]["test_type"]>().toEqualTypeOf<"academic" | "general">();
+    expectTypeOf<AnalyticsEvents["onboarding_completed"]["weakest_skill"]>().toEqualTypeOf<"listening" | "reading" | "writing" | "speaking">();
     expectTypeOf<AnalyticsEvents["onboarding_completed"]["exam_date"]>().toEqualTypeOf<string | null>();
   });
 

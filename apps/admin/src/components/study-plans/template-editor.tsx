@@ -24,7 +24,8 @@ export function TemplateEditor({ id, values, studentsOn, readOnly }: { id: strin
   const router = useRouter();
   const [name, setName] = useState(values.name);
   const [daysText, setDaysText] = useState(String(values.days));
-  const [testType, setTestType] = useState(values.testType);
+  // Not editable any more (Academic only): a template keeps the test type it was saved with.
+  const testType = values.testType;
   // Kept for all days ever shown, so shortening by mistake doesn't lose a day's items.
   const [dayKinds, setDayKinds] = useState<TemplateKind[][]>(values.dayKinds);
   const [error, setError] = useState<string | null>(null);
@@ -67,7 +68,7 @@ export function TemplateEditor({ id, values, studentsOn, readOnly }: { id: strin
 
   return (
     <div className="flex flex-col gap-6" data-testid="template-editor">
-      <fieldset disabled={readOnly || pending} className="grid gap-4 sm:grid-cols-[minmax(0,1fr)_8rem_12rem]">
+      <fieldset disabled={readOnly || pending} className="grid gap-4 sm:grid-cols-[minmax(0,1fr)_8rem]">
         <label className="flex flex-col gap-1.5 text-sm font-medium">
           Name (staff only; students never see it)
           <Input value={name} onChange={(e) => setName(e.target.value)} maxLength={100} placeholder="Balanced" className="h-11" required />
@@ -75,14 +76,6 @@ export function TemplateEditor({ id, values, studentsOn, readOnly }: { id: strin
         <label className="flex flex-col gap-1.5 text-sm font-medium">
           Days
           <Input type="number" min={1} max={MAX_DAYS} value={daysText} onChange={(e) => setDaysText(e.target.value)} className="h-11" />
-        </label>
-        <label className="flex flex-col gap-1.5 text-sm font-medium">
-          For
-          <select value={testType} onChange={(e) => setTestType(e.target.value as TemplateValues["testType"])} className={`${selectClass} h-11`}>
-            <option value="">Academic and General</option>
-            <option value="academic">Academic only</option>
-            <option value="general">General Training only</option>
-          </select>
         </label>
       </fieldset>
 

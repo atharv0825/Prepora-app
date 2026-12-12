@@ -3,17 +3,21 @@
 //
 // A task is one of three kinds, which map onto writing_tasks' columns:
 //   t1_academic → task_no 1, test_type academic, a chart/graph/table/diagram image (required to publish)
-//   t1_general  → task_no 1, test_type general (a letter, no image)
-//   t2          → task_no 2, test_type null (both tests) or one test
+//   t1_general  → task_no 1, test_type general (a letter, no image). Retired: Prepora is Academic
+//                 only, so no new ones are made; old ones can still be opened and edited.
+//   t2          → task_no 2, test_type null (Academic; old rows may name one test)
 import { z } from "zod";
 import type { PublishCheck } from "./admin-reading";
 
 export const writingTaskKinds = ["t1_academic", "t1_general", "t2"] as const;
 export type WritingTaskKind = (typeof writingTaskKinds)[number];
 
+/** The kinds a new task can be (Academic only: no General Training letters). */
+export const newWritingTaskKinds = ["t1_academic", "t2"] as const satisfies readonly WritingTaskKind[];
+
 export const writingTaskKindLabels: Record<WritingTaskKind, string> = {
-  t1_academic: "Task 1 Academic (report on a visual)",
-  t1_general: "Task 1 General Training (letter)",
+  t1_academic: "Task 1 (report on a visual)",
+  t1_general: "Task 1 General Training letter (retired)",
   t2: "Task 2 (essay)",
 };
 

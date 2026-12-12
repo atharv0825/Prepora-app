@@ -4,7 +4,6 @@ import {
   attemptSummary,
   clock,
   durationText,
-  listFilter,
   parseReadingDraft,
   planAllows,
   removeHighlightAt,
@@ -15,14 +14,6 @@ import {
 } from "./reading";
 
 describe("test list (M4-F1)", () => {
-  it("filters by the chosen type, else the student's own, else all", () => {
-    expect(listFilter("general", "academic")).toBe("general");
-    expect(listFilter("all", "academic")).toBe("all");
-    expect(listFilter(undefined, "academic")).toBe("academic");
-    expect(listFilter("nonsense", null)).toBe("all");
-    expect(listFilter(["general", "academic"], null)).toBe("general");
-  });
-
   it("plans unlock their tier and below", () => {
     expect(planAllows("free", "free")).toBe(true);
     expect(planAllows("free", "gold")).toBe(false);

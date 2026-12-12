@@ -3,11 +3,10 @@ import { Lightbulb } from "lucide-react";
 import { cn } from "@prepora/ui/lib/utils";
 import { MODULE_STYLE } from "@/components/dashboard/module-style";
 import mo from "@/components/dashboard/motion.module.css";
-import { testTypeLabel } from "@/lib/dashboard";
 import { formatBand } from "@/lib/onboarding";
 import { randomTip } from "@/lib/section-tips";
 import "./section-band.css";
-import { getAccount, getMyDashboard } from "@/lib/supabase/session";
+import { getMyDashboard } from "@/lib/supabase/session";
 
 // A section's history in three columns (Reading, Listening, Writing, Speaking pages): the list; a
 // card like the dashboard's "Your goal": the section's band (average of the last 5) with a bar out
@@ -33,12 +32,11 @@ export function HistoryWithBand({ module, children }: { module: DashboardModuleK
 }
 
 export async function SectionBandCard({ module }: { module: DashboardModuleKey }) {
-  const [account, stats] = await Promise.all([getAccount(), getMyDashboard()]);
+  const stats = await getMyDashboard();
   const m = stats?.modules.find((x) => x.module === module);
   const { label, icon: Icon, bg, onBg, ring } = MODULE_STYLE[module];
   const band = m?.recent_band ?? null;
   const count = m?.count ?? 0;
-  const testType = testTypeLabel(account?.profile?.test_type);
 
   return (
     <section
@@ -93,7 +91,6 @@ export async function SectionBandCard({ module }: { module: DashboardModuleKey }
           <span className="font-medium text-foreground tabular-nums">{count}</span> {count === 1 ? UNITS[module][0] : UNITS[module][1]} scored
           {band !== null && count > 1 ? ` · average of the last ${Math.min(count, 5)}` : ""}
         </p>
-        {testType && <span className="rounded-full bg-muted px-3 py-1 text-xs font-medium">{testType}</span>}
       </div>
     </section>
   );

@@ -33,9 +33,9 @@ export const routes = {
   topUp: "/app/plans#top-up",
   checkoutDone: "/app/plans/success", // M9-F2: waits for the payment webhook (?price=&since=)
   subscription: "/app/profile#subscription", // M9-F3: "Manage subscription" in settings
-  reading: "/app/reading", // M4-F1: test list (+ ?type=academic|general|all)
+  reading: "/app/reading", // M4-F1: test list
   listening: "/app/listening", // Listening home: test list, allowance, attempts
-  writing: "/app/writing", // M6-F1/F4: task list (+ ?type=academic|general|all), history and band trend
+  writing: "/app/writing", // M6-F1/F4: task list, history and band trend
   speaking: "/app/speaking", // M7-F2/M8-F3: Parts 1–3 practice and the student's answers
   plan: "/app/plan", // M8.7-F2: the student's study plan
   mock: "/app/mock", // M10-F3: the full mock test (all four sections in order)
@@ -63,8 +63,8 @@ export const listeningAttemptPath = (attemptId: string) => `/app/listening/attem
 
 /** Writing pages with an id: the editor (M6-F1/F2; ?photo=1 opens the photo flow) and one submission's feedback (M6-F3). */
 export const writingTaskPath = (taskId: string, opts: { photo?: boolean } = {}) => `/app/writing/${taskId}${opts.photo ? "?photo=1" : ""}`;
-/** A Writing task's topics: /app/writing/tasks/1 (+ ?type=academic|general|all). */
-export const writingTaskListPath = (taskNo: 1 | 2, type?: string) => `/app/writing/tasks/${taskNo}${type ? `?type=${type}` : ""}`;
+/** A Writing task's topics: /app/writing/tasks/1. */
+export const writingTaskListPath = (taskNo: 1 | 2) => `/app/writing/tasks/${taskNo}`;
 /** M8.7-F1 "Pick for me": redirects to a random item of that kind the student hasn't done. */
 export const pickPath = (kind: string) => `/app/pick/${kind}`;
 export const writingSubmissionPath = (submissionId: string) => `/app/writing/submissions/${submissionId}`;
@@ -126,9 +126,4 @@ export function isActive(pathname: string, href: string): boolean {
   if (href.includes("#")) return false;
   if (href === "/") return pathname === "/";
   return pathname === href || pathname.startsWith(`${href}/`);
-}
-
-/** The test-type dropdown's targets for a list page: ?type=academic | general | all. */
-export function filterHrefs(base: string): Record<"academic" | "general" | "all", string> {
-  return { academic: `${base}?type=academic`, general: `${base}?type=general`, all: `${base}?type=all` };
 }

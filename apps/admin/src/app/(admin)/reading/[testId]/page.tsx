@@ -49,7 +49,7 @@ export default async function ReadingBuilderPage({ params }: PageProps<"/reading
               <Badge variant={statusBadge(test.status)} data-testid="test-status">
                 {contentStatusLabels[test.status]}
               </Badge>
-              {test.test_type === "academic" ? "Academic" : "General Training"} · {questions.length} of 40 questions · updated{" "}
+              {test.test_type === "general" ? "General Training (retired, hidden from students) · " : ""}{questions.length} of 40 questions · updated{" "}
               {formatDateTime(test.updated_at)}
             </p>
           </div>

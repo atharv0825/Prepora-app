@@ -8,6 +8,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@prep
 import { ContentTabs, contentTab } from "@/components/content-tabs";
 import { statusBadge } from "@/components/reading/status";
 import { TaskForm } from "@/components/writing/task-form";
+import { WritingImport } from "@/components/writing/writing-import";
 import { createClient } from "@/lib/supabase/server";
 import { formatDateTime } from "@/lib/users";
 
@@ -40,6 +41,8 @@ export default async function WritingTasksPage({ searchParams }: PageProps<"/wri
       </div>
 
       <ContentTabs base="/writing" tab={tab} counts={{ practice: all.filter((t) => !t.for_mock).length, mock: all.filter((t) => t.for_mock).length }} />
+
+      {tab !== "mock" && <WritingImport />}
 
       <Card>
         <CardHeader>

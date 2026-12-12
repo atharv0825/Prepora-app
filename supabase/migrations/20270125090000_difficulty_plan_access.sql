@@ -117,7 +117,7 @@ comment on column public.listening_tests.min_plan is
 
 -- ── 3. Writing and Speaking: by difficulty ──────────────────────────────────────────────────
 alter table public.writing_tasks
-  add column min_plan public.plan_tier generated always as (
+  add column min_plan public.plan_tier not null generated always as (
     case when for_mock then 'gold'::public.plan_tier
          when difficulty = 'hard' then 'platinum'::public.plan_tier
          when difficulty = 'medium' then 'gold'::public.plan_tier
@@ -125,7 +125,7 @@ alter table public.writing_tasks
   ) stored;
 
 alter table public.speaking_topics
-  add column min_plan public.plan_tier generated always as (
+  add column min_plan public.plan_tier not null generated always as (
     case when difficulty = 'hard' then 'platinum'::public.plan_tier
          when difficulty = 'medium' then 'gold'::public.plan_tier
          else 'free'::public.plan_tier end

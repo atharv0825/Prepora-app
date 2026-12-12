@@ -25,13 +25,19 @@ export function CreditChip() {
   );
 }
 
-/** Two solid coins in the current colour (green, or red when empty) with a white "1". */
+/**
+ * Lucide's Coins layout (front coin top-left, second coin bottom-right) drawn solid in the current
+ * colour (green, or red when empty), with its "1" and tick in white.
+ */
 function SolidCoins({ className }: { className?: string }) {
   return (
     <svg viewBox="0 0 24 24" className={className} aria-hidden>
-      <circle cx="15.5" cy="15.5" r="7" fill="currentColor" />
-      <circle cx="8.5" cy="8.5" r="7" fill="currentColor" stroke="var(--background)" strokeWidth="1.75" />
-      <path d="M7.5 6h1.25v5.25" fill="none" stroke="#fff" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round" />
+      <circle cx="16" cy="16" r="7" fill="currentColor" />
+      <circle cx="8" cy="8" r="7" fill="currentColor" stroke="var(--background)" strokeWidth="1.5" />
+      <g fill="none" stroke="#fff" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+        <path d="M7 6h1v4" />
+        <path d="m16.71 13.88.7.71-2.82 2.82" />
+      </g>
     </svg>
   );
 }

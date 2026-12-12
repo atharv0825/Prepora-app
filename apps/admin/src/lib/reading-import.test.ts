@@ -206,3 +206,27 @@ describe("helpers", () => {
     expect(rulesFromInstructions("Choose TWO letters, A–E.", false, false)).toMatchObject({ q_type: "mcq", select: 2 });
   });
 });
+
+describe("difficulty and topic lines (2026-12)", () => {
+  const body = ["Passage 1: Bees", "A. Bees live in colonies of many thousands.", "", "Questions 1–1", "Do the following statements agree?", "1. Bees live alone.", "", "Answer key", "1. FALSE"].join("\n");
+
+  it("lines at the top set the test's difficulty and topic, and aren't imported as content", () => {
+    const r = parseReadingDraft(`Difficulty: Hard\nTopic: Science\n\n${body}`);
+    expect(r.tags).toEqual({ difficulty: "hard", topic: "Science" });
+    expect(r.passages).toHaveLength(1);
+    expect(r.passages[0]!.body).not.toMatch(/Difficulty|Science/);
+  });
+
+  it("no lines → no tags; an unknown difficulty → a warning", () => {
+    expect(parseReadingDraft(body).tags).toBeUndefined();
+    const r = parseReadingDraft(`Difficulty: tricky\n${body}`);
+    expect(r.tags).toBeUndefined();
+    expect(r.warnings.some((w) => w.kind === "tag")).toBe(true);
+  });
+
+  it("Listening: a 'Level:' line inside the questions stays a question, not a tag", () => {
+    const r = parseReadingDraft(["Topic: Travel", "Questions 1–2", "Complete the form.", "Write ONE WORD ONLY.", "Name: 1 ………", "Level: 2 ………", "Answer key", "1. Smith", "2. beginner"].join("\n"), { module: "listening" });
+    expect(r.tags).toEqual({ topic: "Travel" });
+    expect(r.questions.map((q) => q.number)).toEqual([1, 2]);
+  });
+});

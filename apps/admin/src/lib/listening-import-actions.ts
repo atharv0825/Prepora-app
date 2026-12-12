@@ -2,6 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
+import { Difficulty, Topic } from "@prepora/shared/api/content-tags";
 import { listeningQuestionTypeLabels } from "@prepora/shared/api/admin-listening";
 import { ContentId } from "@prepora/shared/api/admin-reading";
 import { ListeningQuestionTypeSchema, parseListeningQuestion, QUESTIONS_PER_SECTION } from "@prepora/shared/ielts/listening";
@@ -25,11 +26,15 @@ const ImportQuestion = z.object({
   answer: z.unknown(),
   explanation: z.string().trim().max(4000).nullable(),
 });
+/** "Difficulty:" / "Topic:" lines from the top of the draft (2026-12): set on the test after the import. */
+const ImportTags = z.object({ difficulty: Difficulty.optional(), topic: Topic.optional() }).optional();
+
 const ImportRequest = z.object({
   test_id: ContentId,
   order_no: z.number().int().min(1).max(4),
   mode: z.enum(["append", "replace"]),
   questions: z.array(ImportQuestion).min(1).max(QUESTIONS_PER_SECTION),
+  tags: ImportTags,
 });
 export type ListeningImportRequest = z.input<typeof ImportRequest>;
 
@@ -96,6 +101,11 @@ export async function importListeningQuestions(raw: ListeningImportRequest): Pro
     p_questions: rows as never,
   });
   if (error) return failure("import listening questions", error);
+  const tags = request.data.tags;
+  if (tags && (tags.difficulty || tags.topic)) {
+    const { error: tagError } = await session.supabase.from("listening_tests").update(tags).eq("id", test_id);
+    if (tagError) return failure("set imported difficulty and topic", tagError);
+  }
   revalidatePath(`/listening/${test_id}`);
   const r = (data ?? {}) as { questions_imported?: number; section_total?: number };
   const pictures = rows.filter((r) => (r.q_type === "map_labelling" || r.q_type === "diagram_labelling") && !("image_url" in (r.options as object))).length;

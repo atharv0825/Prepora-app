@@ -87,3 +87,21 @@ describe("Speaking import: checkDraftTopic", () => {
     expect(checkDraftTopic({ kind: "part1", title: "Music", items: ["Do you like music?"] }, true).warnings[0]).toMatch(/at least 4 questions/);
   });
 });
+
+describe("Speaking import: difficulty and topic lines (2026-12)", () => {
+  it("per topic, with draft-wide defaults from before the first heading", () => {
+    const d = parseSpeakingDraft(
+      ["Difficulty: Medium", "", "Part 1: Hometown", "Topic: Hometown & Places", "1. Where is your hometown?", "", "Part 2: Describe a trip you enjoyed", "Difficulty: Hard", "Topic: Travel", "You should say:", "- where you went"].join("\n"),
+    );
+    expect(d.topics.map((t) => [t.title, t.difficulty, t.topic, t.items.length])).toEqual([
+      ["Hometown", "medium", "Hometown & Places", 1],
+      ["Describe a trip you enjoyed", "hard", "Travel", 1],
+    ]);
+  });
+
+  it("a 'Topic:' line right under a bare heading is still the title", () => {
+    const d = parseSpeakingDraft(["Part 1", "Topic: Hometown", "1. Where is your hometown?"].join("\n"));
+    expect(d.topics[0]).toMatchObject({ title: "Hometown" });
+    expect(d.topics[0]!.topic).toBeUndefined();
+  });
+});

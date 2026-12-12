@@ -2,6 +2,7 @@
 
 import { useMemo, useRef, useState, useTransition } from "react";
 import { CircleAlert, ClipboardPaste, FileUp, TriangleAlert, X } from "lucide-react";
+import { difficultyLabels } from "@prepora/shared/api/content-tags";
 import { Badge } from "@prepora/ui/components/badge";
 import { Button } from "@prepora/ui/components/button";
 import { toast } from "@prepora/ui/components/sonner";
@@ -104,10 +105,10 @@ export function SpeakingImport({ cards }: Props) {
       const result = await importSpeakingTopics({
         topics: topics.map((t, i) =>
           t.kind === "card"
-            ? { kind: "card", title: t.title, items: t.items, ref: t.ref! }
+            ? { kind: "card", title: t.title, items: t.items, ref: t.ref!, tags: { difficulty: t.difficulty, topic: t.topic } }
             : t.kind === "part1"
-              ? { kind: "part1", title: t.title, items: t.items }
-              : { kind: "part3", title: t.title, items: t.items, parent_ref: t.parentRef ?? null, parent_topic_id: t.parentRef ? null : (parents[i] ?? null) },
+              ? { kind: "part1", title: t.title, items: t.items, tags: { difficulty: t.difficulty, topic: t.topic } }
+              : { kind: "part3", title: t.title, items: t.items, parent_ref: t.parentRef ?? null, parent_topic_id: t.parentRef ? null : (parents[i] ?? null), tags: { difficulty: t.difficulty, topic: t.topic } },
         ),
       });
       if (!result.ok) {
@@ -207,6 +208,8 @@ export function SpeakingImport({ cards }: Props) {
                 <div className="flex flex-wrap items-center gap-2">
                   <Badge variant="outline">{kindLabels[t.kind]}</Badge>
                   <span className="font-medium">{t.title || <span className="text-muted-foreground">(no {t.kind === "card" ? "task" : "theme"})</span>}</span>
+                  {t.difficulty && <Badge variant="secondary">{difficultyLabels[t.difficulty]}</Badge>}
+                  {t.topic && <Badge variant="secondary">{t.topic}</Badge>}
                   <span className="text-xs text-muted-foreground">line {t.line}</span>
                 </div>
                 {t.kind === "part3" &&

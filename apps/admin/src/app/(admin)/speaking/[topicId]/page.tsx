@@ -8,6 +8,7 @@ import { Badge } from "@prepora/ui/components/badge";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@prepora/ui/components/card";
 import { StatusActions } from "@/components/reading/status-actions";
 import { statusBadge } from "@/components/reading/status";
+import { ContentTagsForm } from "@/components/content-tags-form";
 import { TopicForm } from "@/components/speaking/topic-form";
 import { createClient } from "@/lib/supabase/server";
 import { formatDateTime } from "@/lib/users";
@@ -24,7 +25,7 @@ export default async function SpeakingTopicPage({ params }: PageProps<"/speaking
   const supabase = await createClient();
   const { data: topic, error } = await supabase
     .from("speaking_topics")
-    .select("id, part, title, cue_card_points, questions, parent_topic_id, status, updated_at")
+    .select("id, part, title, cue_card_points, questions, parent_topic_id, status, updated_at, difficulty, topic")
     .eq("id", topicId)
     .maybeSingle();
   if (error) throw new Error(`speaking_topics failed: ${error.code}`);
@@ -111,6 +112,16 @@ export default async function SpeakingTopicPage({ params }: PageProps<"/speaking
           ) : (
             <TopicForm kind="part3" topicId={topic.id} parentId={topic.parent_topic_id!} values={{ title: topic.title, items: topic.questions ?? [] }} />
           )}
+        </CardContent>
+      </Card>
+
+      <Card>
+        <CardHeader>
+          <CardTitle>Difficulty and topic</CardTitle>
+          <CardDescription>What students filter by. An imported draft can set them too: &ldquo;Difficulty: Hard&rdquo;, &ldquo;Topic: Environment&rdquo;.</CardDescription>
+        </CardHeader>
+        <CardContent>
+          <ContentTagsForm table="speaking_topics" id={topic.id} difficulty={topic?.difficulty ?? "medium"} topic={topic?.topic ?? null} />
         </CardContent>
       </Card>
 

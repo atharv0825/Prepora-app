@@ -9,6 +9,7 @@ import { Badge } from "@prepora/ui/components/badge";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@prepora/ui/components/card";
 import { StatusActions } from "@/components/reading/status-actions";
 import { statusBadge } from "@/components/reading/status";
+import { ContentTagsForm } from "@/components/content-tags-form";
 import { TaskForm } from "@/components/writing/task-form";
 import { createClient } from "@/lib/supabase/server";
 import { formatDateTime } from "@/lib/users";
@@ -23,7 +24,7 @@ export default async function WritingTaskPage({ params }: PageProps<"/writing/[t
   const supabase = await createClient();
   const { data: task, error } = await supabase
     .from("writing_tasks")
-    .select("id, task_no, test_type, title, prompt, image_url, image_alt, status, updated_at, for_mock")
+    .select("id, task_no, test_type, title, prompt, image_url, image_alt, status, updated_at, for_mock, difficulty, topic")
     .eq("id", taskId)
     .maybeSingle();
   if (error) throw new Error(`writing_tasks failed: ${error.code}`);
@@ -104,6 +105,16 @@ export default async function WritingTaskPage({ params }: PageProps<"/writing/[t
               image_alt: task.image_alt ?? "",
             }}
           />
+        </CardContent>
+      </Card>
+
+      <Card>
+        <CardHeader>
+          <CardTitle>Difficulty and topic</CardTitle>
+          <CardDescription>What students filter by.</CardDescription>
+        </CardHeader>
+        <CardContent>
+          <ContentTagsForm table="writing_tasks" id={task.id} difficulty={task?.difficulty ?? "medium"} topic={task?.topic ?? null} />
         </CardContent>
       </Card>
 

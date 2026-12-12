@@ -31,7 +31,7 @@ test.describe("Writing schema (M6-C1)", () => {
     const { data, error: tError } = await db
       .from("writing_tasks")
       .insert([
-        { task_no: 2, title: `E2E essay ${stamp}`, prompt: "Some people think…", status: "published" },
+        { task_no: 2, title: `E2E essay ${stamp}`, prompt: "Some people think…", status: "published", plan_override: "free" },
         { task_no: 1, test_type: "general", title: `E2E draft letter ${stamp}`, prompt: "Write a letter…" },
       ], { defaultToNull: false })
       .select("id");

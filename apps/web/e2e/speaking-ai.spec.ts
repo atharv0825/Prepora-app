@@ -72,7 +72,7 @@ test.describe("score-speaking (API)", () => {
       .from("speaking_topics")
       .insert(
         [
-          { part: 2, title: `E2E describe a place ${stamp}`, cue_card_points: ["where it is", "how often you go", "what you do there", "and explain why"], status: "published" },
+          { part: 2, title: `E2E describe a place ${stamp}`, cue_card_points: ["where it is", "how often you go", "what you do there", "and explain why"], status: "published", plan_override: "free" },
           { part: 2, title: `E2E draft card ${stamp}`, cue_card_points: ["a", "b"] },
         ],
         { defaultToNull: false },
@@ -175,8 +175,8 @@ test.describe("score-speaking (API)", () => {
       .from("speaking_topics")
       .insert(
         [
-          { part: 1, title: `E2E hometown ${stamp}`, questions: ["Where is your hometown?", "What do you like about it?", "Has it changed much?", "Would you live there in future?", "Do you often go back?"], status: "published" },
-          { part: 3, title: `E2E places ${stamp}`, questions: ["Why do people travel?", "Is tourism good for local people?", "How will travel change?", "Should places limit visitors?"], parent_topic_id: topics.card, status: "published" },
+          { part: 1, title: `E2E hometown ${stamp}`, questions: ["Where is your hometown?", "What do you like about it?", "Has it changed much?", "Would you live there in future?", "Do you often go back?"], status: "published", plan_override: "free" },
+          { part: 3, title: `E2E places ${stamp}`, questions: ["Why do people travel?", "Is tourism good for local people?", "How will travel change?", "Should places limit visitors?"], parent_topic_id: topics.card, status: "published", plan_override: "free" },
         ],
         { defaultToNull: false },
       )

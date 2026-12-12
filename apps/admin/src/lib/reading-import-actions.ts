@@ -2,6 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
+import { Difficulty, Topic } from "@prepora/shared/api/content-tags";
 import { ContentId, MAX_QUESTIONS, ReadingPassageInput, ReadingQuestionInput } from "@prepora/shared/api/admin-reading";
 import { readingQuestionTypeLabels } from "@prepora/shared/ielts/reading";
 import { type BuilderState, failure, SESSION_ENDED, signedIn, type Supabase } from "./builder-server";
@@ -79,11 +80,15 @@ const ImportQuestion = z.object({
   answer: z.unknown(),
   explanation: z.string().nullable(),
 });
+/** "Difficulty:" / "Topic:" lines from the top of the draft (2026-12): set on the test after the import. */
+const ImportTags = z.object({ difficulty: Difficulty.optional(), topic: Topic.optional() }).optional();
+
 const ImportRequest = z.object({
   test_id: ContentId,
   mode: z.enum(["append", "replace"]),
   passages: z.array(ImportPassage).max(3),
   questions: z.array(ImportQuestion).max(MAX_QUESTIONS),
+  tags: ImportTags,
 });
 export type ImportRequest = z.input<typeof ImportRequest>;
 
@@ -91,7 +96,7 @@ export type ImportRequest = z.input<typeof ImportRequest>;
 export async function importReadingContent(raw: ImportRequest): Promise<BuilderState> {
   const request = ImportRequest.safeParse(raw);
   if (!request.success) return { ok: false, message: "Invalid import. Reload the page and try again." };
-  const { test_id, mode, passages, questions } = request.data;
+  const { test_id, mode, passages, questions, tags } = request.data;
   if (!passages.length && !questions.length) return { ok: false, message: "Nothing to import." };
   if (new Set(passages.map((p) => p.order_no)).size !== passages.length) {
     return { ok: false, message: "Two passages go to the same place. Choose a different passage number for one of them." };
@@ -125,6 +130,10 @@ export async function importReadingContent(raw: ImportRequest): Promise<BuilderS
     p_questions: cleanQuestions as never,
   });
   if (error) return failure("import reading content", error);
+  if (tags && (tags.difficulty || tags.topic)) {
+    const { error: tagError } = await staff.supabase.from("reading_tests").update(tags).eq("id", test_id);
+    if (tagError) return failure("set imported difficulty and topic", tagError);
+  }
   revalidatePath(`/reading/${test_id}`);
   const r = (data ?? {}) as { passages_created?: number; passages_replaced?: number; questions_imported?: number; questions_total?: number };
   const parts = [

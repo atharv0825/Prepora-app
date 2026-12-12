@@ -23,6 +23,8 @@
 import { CueCardForm, Part1Form, speakingPublishCheck } from "@prepora/shared/api/admin-speaking";
 import { z } from "zod";
 
+import { type Difficulty, parseTagLine } from "@prepora/shared/api/content-tags";
+
 export type DraftKind = "part1" | "card" | "part3";
 
 export type DraftTopic = {
@@ -35,6 +37,10 @@ export type DraftTopic = {
   ref?: string;
   /** A Part 3's cue card in this draft (its ref), or null when the draft has none above it. */
   parentRef?: string | null;
+  /** "Difficulty: Hard" under the topic, or before the first heading for all of them. */
+  difficulty?: Difficulty;
+  /** "Topic: Travel" once the topic has its title (before that, the line is the title). */
+  topic?: string;
 };
 
 export type SpeakingDraft = { topics: DraftTopic[]; warnings: string[] };
@@ -70,6 +76,8 @@ export function parseSpeakingDraft(source: string): SpeakingDraft {
   let cards = 0;
   let skipped = 0;
   let lastCard: string | null = null;
+  /** Tag lines before the first heading: for every topic that doesn't set its own. */
+  const defaults: { difficulty?: Difficulty; topic?: string } = {};
 
   const begin = (kind: DraftKind, title: string, line: number) => {
     current = { kind, title: "", items: [], line };
@@ -114,6 +122,12 @@ export function parseSpeakingDraft(source: string): SpeakingDraft {
       else begin("card", line, n);
       return;
     }
+    const tag = parseTagLine(line);
+    if (tag && !("topic" in tag && current && !(current as DraftTopic).title)) {
+      if ("invalid" in tag) warnings.push(`Line ${n}: ${tag.invalid}`);
+      else Object.assign((current as DraftTopic | null) ?? defaults, tag);
+      return;
+    }
     if (!current) {
       skipped++;
       return;
@@ -137,6 +151,12 @@ export function parseSpeakingDraft(source: string): SpeakingDraft {
 
   if (skipped) warnings.push(`${skipped} line${skipped === 1 ? "" : "s"} before the first "Part 1", "Part 2" or "Part 3" heading ${skipped === 1 ? "was" : "were"} skipped.`);
   if (!topics.length) warnings.push('No topics found. Start each one with a heading such as "Part 1: Hometown", "Part 2: Describe…" or "Part 3: Tourism".');
+  for (const t of topics) {
+    t.difficulty ??= defaults.difficulty;
+    t.topic ??= defaults.topic;
+    if (!t.difficulty) delete t.difficulty;
+    if (!t.topic) delete t.topic;
+  }
   return { topics, warnings };
 }
 

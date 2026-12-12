@@ -27,6 +27,7 @@
 //   * transcripts skipped, never read as questions: a "Transcript" / "Audioscript" heading, or
 //     speaker lines ("Man: …") found among the questions;
 //   * map and diagram questions flagged "needs image": they're imported without the picture.
+import { type Difficulty, parseTagLine } from "@prepora/shared/api/content-tags";
 import { type ListeningQuestionType, parseListeningQuestion } from "@prepora/shared/ielts/listening";
 import { parseReadingQuestion } from "@prepora/shared/ielts/reading";
 import { speakerLabel } from "../../../../supabase/functions/_shared/listening_tts";
@@ -93,7 +94,8 @@ export type ImportWarningKind =
   | "group_count"
   | "builder_note"
   | "too_many"
-  | "transcript";
+  | "transcript"
+  | "tag";
 
 export type ImportWarning = { kind: ImportWarningKind; message: string; number?: number };
 
@@ -103,6 +105,8 @@ export type ImportResult = {
   warnings: ImportWarning[];
   /** "Notes for the builder": shown, never imported. */
   notes: string[];
+  /** "Difficulty: Hard" / "Topic: Environment" lines at the top of the draft: set on the test. */
+  tags?: { difficulty?: Difficulty; topic?: string };
 };
 
 // ── Line patterns ───────────────────────────────────────────────────────────────────────────
@@ -485,6 +489,7 @@ export function parseReadingDraft(text: string, opts: ParseOptions = {}): Import
   let warnedOrphan = false;
   /** Answer key as table cells on separate lines: the number waiting for its answer. */
   let pendingNumber: number | null = null;
+  const tags: { difficulty?: Difficulty; topic?: string } = {};
 
   const startPassage = (n: number | null, title: string) => {
     passage = { order_no: n ?? passages.length + 1, title, paragraphs: [] };
@@ -499,6 +504,17 @@ export function parseReadingDraft(text: string, opts: ParseOptions = {}): Import
     if (!line) {
       blank = true;
       continue;
+    }
+
+    // "Difficulty: Hard" / "Topic: Environment": only at the top, before any passage or question
+    // (lower down, "Level: 4 ……" can be a form question).
+    if (section === "preamble") {
+      const tag = parseTagLine(line);
+      if (tag) {
+        if ("invalid" in tag) warnings.push({ kind: "tag", message: tag.invalid });
+        else Object.assign(tags, tag);
+        continue;
+      }
     }
 
     // Section headings win wherever they appear.
@@ -777,7 +793,7 @@ export function parseReadingDraft(text: string, opts: ParseOptions = {}): Import
   for (const note of notes) warnings.push({ kind: "builder_note", message: `Note for the builder: ${note}` });
 
   questions.sort((a, b) => a.passage - b.passage || a.number - b.number);
-  return { passages: outPassages, questions, warnings, notes };
+  return { passages: outPassages, questions, warnings, notes, ...(tags.difficulty || tags.topic ? { tags } : {}) };
 }
 
 function addParagraphLine(pd: PassageDraft, line: string, startsParagraph: boolean) {

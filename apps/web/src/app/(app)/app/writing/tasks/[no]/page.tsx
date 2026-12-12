@@ -8,8 +8,10 @@ import { PracticeHeader } from "@/components/practice/page-header";
 import { PracticeCard } from "@/components/practice/practice-card";
 import { PickCard } from "@/components/practice/pick-card";
 import { RowScroller } from "@/components/practice/row-scroller";
-import { testTypeLabel } from "@/lib/dashboard";
-import { listFilter } from "@/lib/reading";
+import { type Difficulty, filterByTags } from "@prepora/shared/api/content-tags";
+import { FilterRow, readTagFilter, TagFilters, typeHrefs, withLevel } from "@/components/practice/tag-filters";
+import { planLabel, testTypeLabel } from "@/lib/dashboard";
+import { listFilter, planAllows } from "@/lib/reading";
 import { routes, writingTaskListPath, writingTaskPath } from "@/lib/routes";
 import { createClient } from "@/lib/supabase/server";
 import { getAccount } from "@/lib/supabase/session";
@@ -32,15 +34,19 @@ export default async function WritingTaskListPage({ params, searchParams }: Page
   const taskNo = Number(no) as 1 | 2;
   const account = await getAccount();
   if (!account) return null; // the layout redirects first
-  const filter = listFilter((await searchParams).type, account.profile?.test_type);
+  const query = await searchParams;
+  const filter = listFilter(query.type, account.profile?.test_type);
+  const plan = account.profile?.plan ?? "free";
   const supabase = await createClient();
 
   const [{ data: tasks }, { data: submissions }] = await Promise.all([
-    supabase.from("writing_tasks").select("id, task_no, test_type, title").eq("status", "published").eq("for_mock", false).eq("task_no", taskNo).order("created_at"),
+    supabase.from("writing_tasks").select("id, task_no, test_type, title, difficulty, topic, min_plan").eq("status", "published").eq("for_mock", false).eq("task_no", taskNo).order("created_at"),
     supabase.from("writing_submissions").select("id, task_id, band, created_at").order("created_at", { ascending: false }).limit(200),
   ]);
-  const { task1, task2 } = tasksFor((tasks ?? []) as TaskRow[], filter);
-  const items = taskNo === 1 ? task1 : task2;
+  const { task1, task2 } = tasksFor((tasks ?? []) as (TaskRow & { difficulty: Difficulty; topic: string | null; min_plan: "free" | "gold" | "platinum" })[], filter);
+  const all = taskNo === 1 ? task1 : task2;
+  const tags = readTagFilter(query, all);
+  const items = filterByTags(all, tags.level, tags.topic);
   const summary = taskSummary(submissions ?? []);
   const scope = taskNo === 2 || filter === "all" ? "" : `${testTypeLabel(filter)} `;
 
@@ -53,8 +59,10 @@ export default async function WritingTaskListPage({ params, searchParams }: Page
       <PracticeHeader
         title={`Task ${taskNo}`}
         controls={
-          <Dropdown label="Test type" options={FILTERS} value={filter} hrefs={{ academic: writingTaskListPath(taskNo, "academic"), general: writingTaskListPath(taskNo, "general"), all: writingTaskListPath(taskNo, "all") }}
-          />
+          <FilterRow>
+            <Dropdown label="Test type" options={FILTERS} value={filter} hrefs={typeHrefs(writingTaskListPath(taskNo), query)} />
+            <TagFilters base={writingTaskListPath(taskNo)} params={query} items={all} value={tags} />
+          </FilterRow>
         }
         progress={
           <CompletionBar
@@ -72,8 +80,10 @@ export default async function WritingTaskListPage({ params, searchParams }: Page
 
 
       <section aria-label={`Task ${taskNo} topics`}>
-        {items.length === 0 ? (
+        {all.length === 0 ? (
           <p className="text-muted-foreground">No {scope}Task {taskNo} topics yet. New ones are added regularly.</p>
+        ) : items.length === 0 ? (
+          <p className="text-muted-foreground">No topics match these filters. Try another level or topic.</p>
         ) : (
           <RowScroller>
             <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
@@ -82,13 +92,16 @@ export default async function WritingTaskListPage({ params, searchParams }: Page
               </li>
               {items.map((t) => {
                 const s = summary.get(t.id);
+                const open = planAllows(plan, t.min_plan);
                 return (
                   <li key={t.id} data-testid="writing-task">
                     <PracticeCard
                       module="writing"
-                      href={writingTaskPath(t.id)}
+                      href={open ? writingTaskPath(t.id) : routes.upgrade}
+                      lockedPlan={open ? null : planLabel(t.min_plan)}
+                      planTag={t.min_plan !== "free" ? planLabel(t.min_plan) : null}
                       title={t.title}
-                      kindLabel={taskKindLabel(t.task_no, t.test_type)}
+                      kindLabel={withLevel(taskKindLabel(t.task_no, t.test_type), t.difficulty, t.topic)}
                       icon={taskNo === 1 ? FileText : PenLine}
                       status={s ? `Written ${s.count} ${s.count === 1 ? "time" : "times"} · best band ${s.best.toFixed(1)}` : "Not written yet"}
                       done={!!s}

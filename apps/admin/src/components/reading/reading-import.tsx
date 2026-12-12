@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useRef, useState, useTransition } from "react";
 import { ClipboardPaste, FileUp, ImageOff, TriangleAlert, Upload, X } from "lucide-react";
 import { listeningQuestionTypeLabels } from "@prepora/shared/api/admin-listening";
+import { difficultyLabels } from "@prepora/shared/api/content-tags";
 import { MAX_QUESTIONS } from "@prepora/shared/api/admin-reading";
 import { type ListeningQuestionType, listeningQuestionTypes, QUESTIONS_PER_SECTION } from "@prepora/shared/ielts/listening";
 import { readingQuestionTypeLabels, readingQuestionTypes } from "@prepora/shared/ielts/reading";
@@ -18,6 +19,7 @@ import {
   type ImportedPassage,
   type ImportedQuestion,
   type ImportModule,
+  type ImportResult,
   type ImportWarning,
   judgementLabel,
   judgementValue,
@@ -104,6 +106,7 @@ export function ReadingImport({ testId, testType = "academic", existingQuestions
   const [text, setText] = useState("");
   const [fileName, setFileName] = useState<string | null>(null);
   const [warnings, setWarnings] = useState<ImportWarning[]>([]);
+  const [tags, setTags] = useState<ImportResult["tags"]>(undefined);
   const [passages, setPassages] = useState<ImportedPassage[] | null>(null);
   /** Draft passage number → the slot (1–3) it's saved to. */
   const [slots, setSlots] = useState<Record<number, number>>({});
@@ -134,6 +137,7 @@ export function ReadingImport({ testId, testType = "academic", existingQuestions
     setPassages(null);
     setItems([]);
     setWarnings([]);
+    setTags(undefined);
     setSlots({});
   }
 
@@ -147,6 +151,7 @@ export function ReadingImport({ testId, testType = "academic", existingQuestions
   function preview(source = text) {
     const result = parseReadingDraft(source, { testType, module });
     setWarnings(result.warnings);
+    setTags(result.tags);
     setPassages(result.passages);
     // A single passage (or questions only) goes where the button said, else where the draft says.
     const target = opened?.passage;
@@ -197,12 +202,14 @@ export function ReadingImport({ testId, testType = "academic", existingQuestions
             order_no: section!,
             mode,
             questions: checked.map(({ item, content }) => ({ number: item.number, ...content!, explanation: item.explanation || null })),
+            tags,
           })
         : await importReadingContent({
             test_id: testId,
             mode,
             passages: passages.map((p) => ({ order_no: slotOf(p.order_no), title: p.title, body: p.body })),
             questions: checked.map(({ item, content }) => ({ passage_order_no: slotOf(item.passage), number: item.number, ...content!, explanation: item.explanation || null })),
+            tags,
           });
       if (!result.ok) {
         toast.error(result.message);
@@ -311,6 +318,14 @@ export function ReadingImport({ testId, testType = "academic", existingQuestions
               </span>
             )}
           </p>
+
+          {tags && (
+            <p className="text-sm" data-testid="import-tags">
+              Sets the test&apos;s{tags.difficulty ? <> difficulty to <strong>{difficultyLabels[tags.difficulty]}</strong></> : null}
+              {tags.difficulty && tags.topic ? " and" : null}
+              {tags.topic ? <> topic to <strong>{tags.topic}</strong></> : null}.
+            </p>
+          )}
 
           {warnings.length > 0 && (
             <ul className="flex flex-col gap-1.5 rounded-2xl bg-amber-50 px-4 py-3 text-sm text-amber-900" aria-label="Warnings" data-testid="import-warnings">

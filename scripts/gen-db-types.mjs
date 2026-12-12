@@ -77,6 +77,18 @@ for (const rel of TARGETS) {
   const current = existsSync(file) ? readFileSync(file, "utf8").replace(/\r\n/g, "\n") : null;
   if (current === content) continue;
   stale.push(rel);
+  if (check && current !== null) {
+    // Where it differs, so a hand-edited file can be fixed without a local database.
+    const want = content.split("\n");
+    const have = current.split("\n");
+    let i = 0;
+    while (i < want.length && want[i] === have[i]) i++;
+    console.error(`gen-db-types: ${rel} differs from line ${i + 1}:`);
+    for (let j = Math.max(0, i - 3); j < Math.min(Math.max(want.length, have.length), i + 12); j++) {
+      if (want[j] === have[j]) console.error(`    ${want[j] ?? ""}`);
+      else console.error(`  - ${have[j] ?? "(end)"}\n  + ${want[j] ?? "(end)"}`);
+    }
+  }
   if (!check) {
     mkdirSync(dirname(file), { recursive: true });
     writeFileSync(file, content);

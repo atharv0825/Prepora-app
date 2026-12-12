@@ -11,6 +11,7 @@ import { QuestionList } from "@/components/reading/question-list";
 import { ImportButtons, ReadingImport } from "@/components/reading/reading-import";
 import { StatusActions } from "@/components/reading/status-actions";
 import { statusBadge } from "@/components/reading/status";
+import { ContentTagsForm } from "@/components/content-tags-form";
 import { TestDetailsForm } from "@/components/reading/test-details-form";
 import { createClient } from "@/lib/supabase/server";
 import { formatDateTime } from "@/lib/users";
@@ -27,7 +28,7 @@ export default async function ReadingBuilderPage({ params }: PageProps<"/reading
   const supabase = await createClient();
   const [{ data, error }, { data: access }] = await Promise.all([
     supabase.rpc("admin_get_reading_test", { p_test_id: testId }),
-    supabase.from("reading_tests").select("plan_override, for_mock").eq("id", testId).maybeSingle(),
+    supabase.from("reading_tests").select("plan_override, for_mock, difficulty, topic").eq("id", testId).maybeSingle(),
   ]);
   if (error?.code === "P0002") notFound();
   if (error) throw new Error(`admin_get_reading_test failed: ${error.code}`);
@@ -100,6 +101,16 @@ export default async function ReadingBuilderPage({ params }: PageProps<"/reading
         </CardHeader>
         <CardContent>
           <TestDetailsForm testId={test.id} details={{ title: test.title, test_type: test.test_type, min_plan: test.min_plan, plan_override: access?.plan_override ?? null }} forMock={access?.for_mock ?? false} />
+        </CardContent>
+      </Card>
+
+      <Card>
+        <CardHeader>
+          <CardTitle>Difficulty and topic</CardTitle>
+          <CardDescription>What students filter by. It also decides the plan with the test&apos;s number: Normal Free, Medium Gold, Hard Platinum, unless a plan is picked above. An imported draft can set them too: &ldquo;Difficulty: Hard&rdquo;, &ldquo;Topic: Environment&rdquo;.</CardDescription>
+        </CardHeader>
+        <CardContent>
+          <ContentTagsForm table="reading_tests" id={test.id} difficulty={access?.difficulty ?? "normal"} topic={access?.topic ?? null} />
         </CardContent>
       </Card>
 

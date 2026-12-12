@@ -15,6 +15,7 @@
 // action key, so the real cost of a part is visible.
 
 import { errors } from "../_shared/errors.ts";
+import { requirePlan } from "../_shared/plan_access.ts";
 import type { DbClient } from "../_shared/auth.ts";
 import { createHandler } from "../_shared/handler.ts";
 import { RATE_LIMITS } from "../_shared/rate_limit.ts";
@@ -71,9 +72,10 @@ Deno.serve(
       if (session.status !== "in_progress" || stage !== `part${input.part}`) {
         throw errors.conflict(stage === "finished" ? "This session is finished. Start a new one." : `This session is at ${stage.replace("part", "Part ")}, not Part ${input.part}.`);
       }
-      const { data: topic, error: tError } = await db.from("speaking_topics").select("id, part, title, questions, parent_topic_id, status").eq("id", input.topic_id).maybeSingle();
+      const { data: topic, error: tError } = await db.from("speaking_topics").select("id, part, title, questions, parent_topic_id, status, min_plan").eq("id", input.topic_id).maybeSingle();
       if (tError) throw new Error(`speaking_topics: ${tError.code} ${tError.message}`);
       if (!topic || topic.status !== "published" || topic.part !== input.part) throw errors.notFound("Topic not found");
+      await requirePlan(db, userId, topic.min_plan);
       let card: { title: string; points: string[] } | null = null;
       if (input.part === 3) {
         const part2 = (scored ?? []).find((r) => r.part === 2);

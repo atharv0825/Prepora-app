@@ -59,4 +59,16 @@ describe("filters", () => {
     ] as const;
     expect(filterByTags(mixed, "all", "all").map((i) => i.id)).toEqual(["n1", "n2", "m1", "h1", "h2"]);
   });
+
+  it("filterByTags: what Free opens comes first, then Gold, then Platinum, each easiest first", () => {
+    const planned = [
+      { id: "gold-normal", difficulty: "normal", topic: null, min_plan: "gold" },
+      { id: "plat-hard", difficulty: "hard", topic: null, min_plan: "platinum" },
+      { id: "gold-medium", difficulty: "medium", topic: null, min_plan: "gold" },
+      { id: "free-1", difficulty: "normal", topic: null, min_plan: "free" },
+      { id: "gold-normal-2", difficulty: "normal", topic: null, min_plan: "gold" },
+      { id: "free-2", difficulty: "normal", topic: null, min_plan: "free" },
+    ] as const;
+    expect(filterByTags(planned, "all", "all").map((i) => i.id)).toEqual(["free-1", "free-2", "gold-normal", "gold-normal-2", "gold-medium", "plat-hard"]);
+  });
 });

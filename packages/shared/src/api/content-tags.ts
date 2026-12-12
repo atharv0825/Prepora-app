@@ -81,10 +81,14 @@ export function topicsOf(items: readonly { topic: string | null }[]): string[] {
   return [...new Set(items.map((i) => i.topic).filter((t): t is string => !!t))].sort((a, b) => a.localeCompare(b));
 }
 
-/** A list filtered by ?level= and ?topic= ("all" or missing = no filter), easiest first: Normal,
- *  Medium, Hard. Within a level the list keeps its own order (the sort is stable). */
-export function filterByTags<T extends { difficulty: Difficulty; topic: string | null }>(items: readonly T[], level: string, topic: string): T[] {
+const PLAN_ORDER = ["free", "gold", "platinum"];
+
+/** A list filtered by ?level= and ?topic= ("all" or missing = no filter). Items open to Free come
+ *  first, then Gold, then Platinum (when the items say: min_plan), and inside each plan the easiest
+ *  first: Normal, Medium, Hard. Otherwise the list keeps its own order (the sort is stable). */
+export function filterByTags<T extends { difficulty: Difficulty; topic: string | null; min_plan?: string }>(items: readonly T[], level: string, topic: string): T[] {
+  const plan = (i: T) => (i.min_plan ? PLAN_ORDER.indexOf(i.min_plan) : 0);
   return items
     .filter((i) => (level === "all" || i.difficulty === level) && (topic === "all" || i.topic === topic))
-    .sort((a, b) => DIFFICULTIES.indexOf(a.difficulty) - DIFFICULTIES.indexOf(b.difficulty));
+    .sort((a, b) => plan(a) - plan(b) || DIFFICULTIES.indexOf(a.difficulty) - DIFFICULTIES.indexOf(b.difficulty));
 }

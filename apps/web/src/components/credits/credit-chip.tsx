@@ -1,7 +1,6 @@
 "use client";
 
 import Link from "next/link";
-import { Coins } from "lucide-react";
 import { cn } from "@prepora/ui/lib/utils";
 import { routes } from "@/lib/routes";
 import { useCredits } from "./credits-provider";
@@ -20,8 +19,19 @@ export function CreditChip() {
         empty ? "text-destructive" : "text-foreground/80 hover:text-foreground",
       )}
     >
-      <Coins className={cn("size-4", !empty && "fill-accent-green/20 text-accent-green")} aria-hidden />
+      <SolidCoins className={cn("size-4", !empty && "text-accent-green")} />
       {credits ? credits.balance : <span>Credits</span>}
     </Link>
+  );
+}
+
+/** Two solid coins in the current colour (green, or red when empty) with a white "1". */
+function SolidCoins({ className }: { className?: string }) {
+  return (
+    <svg viewBox="0 0 24 24" className={className} aria-hidden>
+      <circle cx="15.5" cy="15.5" r="7" fill="currentColor" />
+      <circle cx="8.5" cy="8.5" r="7" fill="currentColor" stroke="var(--background)" strokeWidth="1.75" />
+      <path d="M7.5 6h1.25v5.25" fill="none" stroke="#fff" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round" />
+    </svg>
   );
 }

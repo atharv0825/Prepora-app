@@ -20,7 +20,7 @@ test.use({ permissions: ["microphone"] });
 test.beforeAll(async () => {
   const { data, error } = await adminClient()
     .from("speaking_topics")
-    .insert({ part: 2, title: `E2E describe a place ${stamp}`, cue_card_points: ["where it is", "how often you go there", "what you do there", "and explain why you like it"], status: "published" })
+    .insert({ part: 2, title: `E2E describe a place ${stamp}`, cue_card_points: ["where it is", "how often you go there", "what you do there", "and explain why you like it"], status: "published", plan_override: "free" })
     .select("id")
     .single();
   if (error) throw error;

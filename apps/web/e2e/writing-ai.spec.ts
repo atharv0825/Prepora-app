@@ -64,8 +64,8 @@ test.describe("Writing AI functions (API)", () => {
       .from("writing_tasks")
       .insert(
         [
-          { task_no: 2, title: `E2E essay ${stamp}`, prompt: "Some people believe that working from home benefits both employees and employers. Others think it causes more problems than it solves. Discuss both views and give your own opinion.", status: "published" },
-          { task_no: 1, test_type: "general", title: `E2E letter ${stamp}`, prompt: "Write a letter to your neighbour about noise.", status: "published" },
+          { task_no: 2, title: `E2E essay ${stamp}`, prompt: "Some people believe that working from home benefits both employees and employers. Others think it causes more problems than it solves. Discuss both views and give your own opinion.", status: "published", plan_override: "free" },
+          { task_no: 1, test_type: "general", title: `E2E letter ${stamp}`, prompt: "Write a letter to your neighbour about noise.", status: "published", plan_override: "free" },
           { task_no: 2, title: `E2E draft ${stamp}`, prompt: "Draft.", status: "draft" },
         ],
         { defaultToNull: false },

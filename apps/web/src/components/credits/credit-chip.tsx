@@ -20,7 +20,7 @@ export function CreditChip() {
         empty ? "text-destructive" : "text-foreground/80 hover:text-foreground",
       )}
     >
-      <Coins className="size-4" aria-hidden />
+      <Coins className={cn("size-4", !empty && "text-accent-green")} aria-hidden />
       {credits ? credits.balance : <span>Credits</span>}
     </Link>
   );

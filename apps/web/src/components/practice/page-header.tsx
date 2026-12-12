@@ -22,7 +22,8 @@ export function PracticeHeader({
       </div>
       {/* The space between the text and the bar, with the control in its middle. Inline styles, so a
           stale dev stylesheet can't drop the centring. */}
-      {controls && <div style={{ display: "flex", flex: "1 0 auto", justifyContent: "center" }}>{controls}</div>}
+      {/* Phones: a full-width row under the text, left-aligned. Wider: centred between text and bar. */}
+      {controls && <div className="flex w-full min-w-0 justify-start sm:w-auto sm:flex-[1_0_auto] sm:justify-center">{controls}</div>}
       <div className="shrink-0">{progress}</div>
     </div>
   );

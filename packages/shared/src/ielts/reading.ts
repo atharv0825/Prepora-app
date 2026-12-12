@@ -321,11 +321,19 @@ export function normalizeText(value: string): string {
     .replace(/^[\s"'.,;:!?()]+|[\s"'.,;:!?()]+$/g, "");
 }
 
-/** Words in an answer; a hyphenated word counts as one (IELTS rule). */
+/** Words in an answer; a hyphenated word counts as one, and a spaced-out number (a phone number) as one number (IELTS rules). */
 export function countWords(value: string): { words: number; numbers: number } {
   const tokens = normalizeText(value).split(" ").filter(Boolean);
-  const numbers = tokens.filter((t) => /^\d+([.,:/]\d+)*$/.test(t)).length;
-  return { words: tokens.length - numbers, numbers };
+  const isNumber = (t: string) => /^\d+([.,:/-]\d+)*$/.test(t);
+  let words = 0;
+  let numbers = 0;
+  tokens.forEach((t, i) => {
+    if (!isNumber(t)) words++;
+    // Digit groups of one number count once: "07733 519264", "0161 496 0000", "1 500". A group of
+    // 3+ digits right after a number joins it; "15 20" stays two numbers.
+    else if (!(i > 0 && isNumber(tokens[i - 1]!) && /^\d{3,}$/.test(t))) numbers++;
+  });
+  return { words, numbers };
 }
 
 /** Over the word limit = wrong, even if the right words are in it. */

@@ -16,6 +16,7 @@
 // and is saved to their history instead of being thrown away.
 
 import { errors } from "../_shared/errors.ts";
+import { requirePlan } from "../_shared/plan_access.ts";
 import type { DbClient } from "../_shared/auth.ts";
 import type { Json } from "../_shared/db.ts";
 import { createHandler } from "../_shared/handler.ts";
@@ -83,11 +84,12 @@ Deno.serve(
       // 1. The task, and the photos' folder.
       const { data: task, error: taskError } = await db
         .from("writing_tasks")
-        .select("id, task_no, test_type, prompt, image_url, status")
+        .select("id, task_no, test_type, prompt, image_url, status, min_plan")
         .eq("id", input.task_id)
         .maybeSingle();
       if (taskError) throw new Error(`writing_tasks: ${taskError.code} ${taskError.message}`);
       if (!task || task.status !== "published") throw errors.notFound("Task not found");
+      await requirePlan(db, userId, task.min_plan, "This task");
       const bad = (input.photo_paths ?? []).filter((p) => !isOwnPhotoPath(userId, p));
       if (bad.length) {
         throw errors.validation(bad.map((p) => ({ path: "photo_paths", message: `Not one of your photos: ${p}`, code: "custom" })));

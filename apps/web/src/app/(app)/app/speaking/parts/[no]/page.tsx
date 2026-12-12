@@ -12,6 +12,8 @@ import { FilterRow, readTagFilter, TagFilters, withLevel } from "@/components/pr
 import { routes, speakingExaminerPath, speakingPartPath, speakingTopicPath } from "@/lib/routes";
 import { createClient } from "@/lib/supabase/server";
 import { getAccount } from "@/lib/supabase/session";
+import { planLabel } from "@/lib/dashboard";
+import { planAllows } from "@/lib/reading";
 import { speakingPartNote } from "@/lib/speaking/speaking";
 
 export const metadata: Metadata = { title: "Speaking practice · Prepora", robots: { index: false } };
@@ -26,17 +28,18 @@ export default async function SpeakingPartPage({ params, searchParams }: PagePro
   const account = await getAccount();
   if (!account) return null; // the layout redirects first
   const query = await searchParams;
+  const plan = account.profile?.plan ?? "free";
   const supabase = await createClient();
 
   const [{ data: topics }, { data: responses }] = await Promise.all([
-    supabase.from("speaking_topics").select("id, part, title, parent_topic_id, difficulty, topic").eq("status", "published").order("published_at", { ascending: false }),
+    supabase.from("speaking_topics").select("id, part, title, parent_topic_id, difficulty, topic, min_plan").eq("status", "published").order("published_at", { ascending: false }),
     supabase.from("speaking_responses").select("topic_id, band").order("created_at", { ascending: false }).limit(200),
   ]);
   const all = topics ?? [];
   const ofPart = all.filter((t) => t.part === part);
   const tags = readTagFilter(query, ofPart);
   const items = filterByTags(ofPart, tags.level, tags.topic);
-  const discussionOf = new Map(all.filter((t) => t.part === 3 && t.parent_topic_id).map((t) => [t.parent_topic_id!, t.id]));
+  const discussionOf = new Map(all.filter((t) => t.part === 3 && t.parent_topic_id && planAllows(plan, t.min_plan)).map((t) => [t.parent_topic_id!, t.id]));
   const best = new Map<string, number>();
   for (const r of responses ?? []) best.set(r.topic_id, Math.max(best.get(r.topic_id) ?? 0, Number(r.band)));
   const noun: [string, string] = part === 1 ? ["Part 1 topic", "Part 1 topics"] : ["cue card", "cue cards"];
@@ -84,7 +87,9 @@ export default async function SpeakingPartPage({ params, searchParams }: PagePro
                   <li key={t.id} data-testid="part1-item">
                     <PracticeCard
                       module="speaking"
-                      href={speakingExaminerPath(t.id)}
+                      href={planAllows(plan, t.min_plan) ? speakingExaminerPath(t.id) : routes.upgrade}
+                      lockedPlan={planAllows(plan, t.min_plan) ? null : planLabel(t.min_plan)}
+                      planTag={t.min_plan !== "free" ? planLabel(t.min_plan) : null}
                       title={t.title}
                       kindLabel={withLevel("Part 1", t.difficulty, t.topic)}
                       icon={MessageCircle}
@@ -97,7 +102,9 @@ export default async function SpeakingPartPage({ params, searchParams }: PagePro
                   <li key={t.id} data-testid="cue-card-item">
                     <PracticeCard
                       module="speaking"
-                      href={speakingTopicPath(t.id)}
+                      href={planAllows(plan, t.min_plan) ? speakingTopicPath(t.id) : routes.upgrade}
+                      lockedPlan={planAllows(plan, t.min_plan) ? null : planLabel(t.min_plan)}
+                      planTag={t.min_plan !== "free" ? planLabel(t.min_plan) : null}
                       title={t.title}
                       kindLabel={withLevel("Part 2", t.difficulty, t.topic)}
                       icon={Mic}
@@ -105,7 +112,7 @@ export default async function SpeakingPartPage({ params, searchParams }: PagePro
                       done={best.has(t.id)}
                       verbs={{ start: "Start", again: "Answer again" }}
                       extraLink={
-                        discussionOf.has(t.id)
+                        discussionOf.has(t.id) && planAllows(plan, t.min_plan)
                           ? { href: speakingExaminerPath(discussionOf.get(t.id)!), label: "Part 3", icon: MessagesSquare, testId: "part3-link" }
                           : undefined
                       }

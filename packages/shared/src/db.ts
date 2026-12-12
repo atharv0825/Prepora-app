@@ -1595,6 +1595,7 @@ export type Database = {
           cue_card_points: string[] | null
           difficulty: Database["public"]["Enums"]["content_difficulty"]
           id: string
+          min_plan: Database["public"]["Enums"]["plan_tier"]
           parent_topic_id: string | null
           part: number
           published_at: string | null
@@ -1611,6 +1612,7 @@ export type Database = {
           cue_card_points?: string[] | null
           difficulty?: Database["public"]["Enums"]["content_difficulty"]
           id?: string
+          min_plan?: never
           parent_topic_id?: string | null
           part: number
           published_at?: string | null
@@ -1627,6 +1629,7 @@ export type Database = {
           cue_card_points?: string[] | null
           difficulty?: Database["public"]["Enums"]["content_difficulty"]
           id?: string
+          min_plan?: never
           parent_topic_id?: string | null
           part?: number
           published_at?: string | null
@@ -2071,6 +2074,7 @@ export type Database = {
           id: string
           image_alt: string | null
           image_url: string | null
+          min_plan: Database["public"]["Enums"]["plan_tier"]
           prompt: string
           published_at: string | null
           source: Database["public"]["Enums"]["content_source"]
@@ -2089,6 +2093,7 @@ export type Database = {
           id?: string
           image_alt?: string | null
           image_url?: string | null
+          min_plan?: never
           prompt: string
           published_at?: string | null
           source?: Database["public"]["Enums"]["content_source"]
@@ -2107,6 +2112,7 @@ export type Database = {
           id?: string
           image_alt?: string | null
           image_url?: string | null
+          min_plan?: never
           prompt?: string
           published_at?: string | null
           source?: Database["public"]["Enums"]["content_source"]
@@ -2585,6 +2591,12 @@ export type Database = {
           p_kind: Database["public"]["Enums"]["study_item_kind"]
         }
         Returns: Json
+      }
+      plan_for_difficulty: {
+        Args: {
+          p_difficulty: Database["public"]["Enums"]["content_difficulty"]
+        }
+        Returns: Database["public"]["Enums"]["plan_tier"]
       }
       plan_for_test_no: {
         Args: { p_module: string; p_no: number }

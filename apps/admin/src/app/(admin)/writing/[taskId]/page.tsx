@@ -111,7 +111,7 @@ export default async function WritingTaskPage({ params }: PageProps<"/writing/[t
       <Card>
         <CardHeader>
           <CardTitle>Difficulty and topic</CardTitle>
-          <CardDescription>What students filter by.</CardDescription>
+          <CardDescription>What students filter by. It also decides the plan: Normal Free, Medium Gold, Hard Platinum.</CardDescription>
         </CardHeader>
         <CardContent>
           <ContentTagsForm table="writing_tasks" id={task.id} difficulty={task?.difficulty ?? "medium"} topic={task?.topic ?? null} />

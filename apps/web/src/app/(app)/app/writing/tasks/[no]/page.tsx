@@ -10,8 +10,8 @@ import { PickCard } from "@/components/practice/pick-card";
 import { RowScroller } from "@/components/practice/row-scroller";
 import { type Difficulty, filterByTags } from "@prepora/shared/api/content-tags";
 import { FilterRow, readTagFilter, TagFilters, typeHrefs, withLevel } from "@/components/practice/tag-filters";
-import { testTypeLabel } from "@/lib/dashboard";
-import { listFilter } from "@/lib/reading";
+import { planLabel, testTypeLabel } from "@/lib/dashboard";
+import { listFilter, planAllows } from "@/lib/reading";
 import { routes, writingTaskListPath, writingTaskPath } from "@/lib/routes";
 import { createClient } from "@/lib/supabase/server";
 import { getAccount } from "@/lib/supabase/session";
@@ -36,13 +36,14 @@ export default async function WritingTaskListPage({ params, searchParams }: Page
   if (!account) return null; // the layout redirects first
   const query = await searchParams;
   const filter = listFilter(query.type, account.profile?.test_type);
+  const plan = account.profile?.plan ?? "free";
   const supabase = await createClient();
 
   const [{ data: tasks }, { data: submissions }] = await Promise.all([
-    supabase.from("writing_tasks").select("id, task_no, test_type, title, difficulty, topic").eq("status", "published").eq("for_mock", false).eq("task_no", taskNo).order("created_at"),
+    supabase.from("writing_tasks").select("id, task_no, test_type, title, difficulty, topic, min_plan").eq("status", "published").eq("for_mock", false).eq("task_no", taskNo).order("created_at"),
     supabase.from("writing_submissions").select("id, task_id, band, created_at").order("created_at", { ascending: false }).limit(200),
   ]);
-  const { task1, task2 } = tasksFor((tasks ?? []) as (TaskRow & { difficulty: Difficulty; topic: string | null })[], filter);
+  const { task1, task2 } = tasksFor((tasks ?? []) as (TaskRow & { difficulty: Difficulty; topic: string | null; min_plan: "free" | "gold" | "platinum" })[], filter);
   const all = taskNo === 1 ? task1 : task2;
   const tags = readTagFilter(query, all);
   const items = filterByTags(all, tags.level, tags.topic);
@@ -91,11 +92,14 @@ export default async function WritingTaskListPage({ params, searchParams }: Page
               </li>
               {items.map((t) => {
                 const s = summary.get(t.id);
+                const open = planAllows(plan, t.min_plan);
                 return (
                   <li key={t.id} data-testid="writing-task">
                     <PracticeCard
                       module="writing"
-                      href={writingTaskPath(t.id)}
+                      href={open ? writingTaskPath(t.id) : routes.upgrade}
+                      lockedPlan={open ? null : planLabel(t.min_plan)}
+                      planTag={t.min_plan !== "free" ? planLabel(t.min_plan) : null}
                       title={t.title}
                       kindLabel={withLevel(taskKindLabel(t.task_no, t.test_type), t.difficulty, t.topic)}
                       icon={taskNo === 1 ? FileText : PenLine}

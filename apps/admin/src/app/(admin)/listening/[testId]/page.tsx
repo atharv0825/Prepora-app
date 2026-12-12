@@ -102,7 +102,7 @@ export default async function ListeningBuilderPage({ params }: PageProps<"/liste
       <Card>
         <CardHeader>
           <CardTitle>Difficulty and topic</CardTitle>
-          <CardDescription>What students filter by. An imported draft can set them too: &ldquo;Difficulty: Hard&rdquo;, &ldquo;Topic: Environment&rdquo;.</CardDescription>
+          <CardDescription>What students filter by. It also decides the plan with the test&apos;s number: Normal Free, Medium Gold, Hard Platinum, unless a plan is picked above. An imported draft can set them too: &ldquo;Difficulty: Hard&rdquo;, &ldquo;Topic: Environment&rdquo;.</CardDescription>
         </CardHeader>
         <CardContent>
           <ContentTagsForm table="listening_tests" id={test.id} difficulty={access?.difficulty ?? "medium"} topic={access?.topic ?? null} />

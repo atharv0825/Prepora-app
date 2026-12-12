@@ -1612,7 +1612,7 @@ export type Database = {
           cue_card_points?: string[] | null
           difficulty?: Database["public"]["Enums"]["content_difficulty"]
           id?: string
-          min_plan?: never
+          min_plan?: Database["public"]["Enums"]["plan_tier"]
           parent_topic_id?: string | null
           part: number
           published_at?: string | null
@@ -1629,7 +1629,7 @@ export type Database = {
           cue_card_points?: string[] | null
           difficulty?: Database["public"]["Enums"]["content_difficulty"]
           id?: string
-          min_plan?: never
+          min_plan?: Database["public"]["Enums"]["plan_tier"]
           parent_topic_id?: string | null
           part?: number
           published_at?: string | null
@@ -2093,7 +2093,7 @@ export type Database = {
           id?: string
           image_alt?: string | null
           image_url?: string | null
-          min_plan?: never
+          min_plan?: Database["public"]["Enums"]["plan_tier"]
           prompt: string
           published_at?: string | null
           source?: Database["public"]["Enums"]["content_source"]
@@ -2112,7 +2112,7 @@ export type Database = {
           id?: string
           image_alt?: string | null
           image_url?: string | null
-          min_plan?: never
+          min_plan?: Database["public"]["Enums"]["plan_tier"]
           prompt?: string
           published_at?: string | null
           source?: Database["public"]["Enums"]["content_source"]

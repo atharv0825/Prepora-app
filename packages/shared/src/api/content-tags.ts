@@ -81,7 +81,10 @@ export function topicsOf(items: readonly { topic: string | null }[]): string[] {
   return [...new Set(items.map((i) => i.topic).filter((t): t is string => !!t))].sort((a, b) => a.localeCompare(b));
 }
 
-/** A list filtered by ?level= and ?topic= ("all" or missing = no filter). */
+/** A list filtered by ?level= and ?topic= ("all" or missing = no filter), easiest first: Normal,
+ *  Medium, Hard. Within a level the list keeps its own order (the sort is stable). */
 export function filterByTags<T extends { difficulty: Difficulty; topic: string | null }>(items: readonly T[], level: string, topic: string): T[] {
-  return items.filter((i) => (level === "all" || i.difficulty === level) && (topic === "all" || i.topic === topic));
+  return items
+    .filter((i) => (level === "all" || i.difficulty === level) && (topic === "all" || i.topic === topic))
+    .sort((a, b) => DIFFICULTIES.indexOf(a.difficulty) - DIFFICULTIES.indexOf(b.difficulty));
 }

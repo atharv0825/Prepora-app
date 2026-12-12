@@ -48,4 +48,15 @@ describe("filters", () => {
     expect(filterByTags(items, "hard", "Science").map((i) => i.id)).toEqual([1]);
     expect(filterByTags(items, "all", "all")).toHaveLength(3);
   });
+
+  it("filterByTags: Normal first, then Medium, then Hard; same level keeps its order", () => {
+    const mixed = [
+      { id: "h1", difficulty: "hard", topic: null },
+      { id: "n1", difficulty: "normal", topic: null },
+      { id: "m1", difficulty: "medium", topic: null },
+      { id: "n2", difficulty: "normal", topic: null },
+      { id: "h2", difficulty: "hard", topic: null },
+    ] as const;
+    expect(filterByTags(mixed, "all", "all").map((i) => i.id)).toEqual(["n1", "n2", "m1", "h1", "h2"]);
+  });
 });

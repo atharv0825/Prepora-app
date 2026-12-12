@@ -28,9 +28,9 @@ test.beforeAll(async () => {
     .from("writing_tasks")
     .insert(
       [
-        { task_no: 1, test_type: "academic", title: `E2E chart ${stamp}`, prompt: "The chart below shows rainfall in three cities.\nSummarise the information.", image_url: `${BASE}/logo.png`, status: "published" },
-        { task_no: 1, test_type: "general", title: `E2E letter ${stamp}`, prompt: "Write a letter to your neighbour about noise.", status: "published" },
-        { task_no: 2, title: `E2E essay ${stamp}`, prompt: "Some people believe that working from home benefits both employees and employers. Discuss both views.", status: "published" },
+        { task_no: 1, test_type: "academic", title: `E2E chart ${stamp}`, prompt: "The chart below shows rainfall in three cities.\nSummarise the information.", image_url: `${BASE}/logo.png`, status: "published", plan_override: "free" },
+        { task_no: 1, test_type: "general", title: `E2E letter ${stamp}`, prompt: "Write a letter to your neighbour about noise.", status: "published", plan_override: "free" },
+        { task_no: 2, title: `E2E essay ${stamp}`, prompt: "Some people believe that working from home benefits both employees and employers. Discuss both views.", status: "published", plan_override: "free" },
       ],
       { defaultToNull: false },
     )

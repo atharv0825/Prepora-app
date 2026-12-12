@@ -12,7 +12,7 @@ let taskId: string;
 test.beforeAll(async () => {
   const { data, error } = await adminClient()
     .from("writing_tasks")
-    .insert({ task_no: 2, title: `E2E feedback essay ${stamp}`, prompt: "Discuss both views.", status: "published" as const }, { defaultToNull: false })
+    .insert({ task_no: 2, title: `E2E feedback essay ${stamp}`, prompt: "Discuss both views.", status: "published" as const, plan_override: "free" as const }, { defaultToNull: false })
     .select("id")
     .single();
   if (error) throw error;

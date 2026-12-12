@@ -1598,6 +1598,7 @@ export type Database = {
           min_plan: Database["public"]["Enums"]["plan_tier"]
           parent_topic_id: string | null
           part: number
+          plan_override: Database["public"]["Enums"]["plan_tier"] | null
           published_at: string | null
           questions: string[] | null
           source: Database["public"]["Enums"]["content_source"]
@@ -1615,6 +1616,7 @@ export type Database = {
           min_plan?: Database["public"]["Enums"]["plan_tier"]
           parent_topic_id?: string | null
           part: number
+          plan_override?: Database["public"]["Enums"]["plan_tier"] | null
           published_at?: string | null
           questions?: string[] | null
           source?: Database["public"]["Enums"]["content_source"]
@@ -1632,6 +1634,7 @@ export type Database = {
           min_plan?: Database["public"]["Enums"]["plan_tier"]
           parent_topic_id?: string | null
           part?: number
+          plan_override?: Database["public"]["Enums"]["plan_tier"] | null
           published_at?: string | null
           questions?: string[] | null
           source?: Database["public"]["Enums"]["content_source"]
@@ -2075,6 +2078,7 @@ export type Database = {
           image_alt: string | null
           image_url: string | null
           min_plan: Database["public"]["Enums"]["plan_tier"]
+          plan_override: Database["public"]["Enums"]["plan_tier"] | null
           prompt: string
           published_at: string | null
           source: Database["public"]["Enums"]["content_source"]
@@ -2094,6 +2098,7 @@ export type Database = {
           image_alt?: string | null
           image_url?: string | null
           min_plan?: Database["public"]["Enums"]["plan_tier"]
+          plan_override?: Database["public"]["Enums"]["plan_tier"] | null
           prompt: string
           published_at?: string | null
           source?: Database["public"]["Enums"]["content_source"]
@@ -2113,6 +2118,7 @@ export type Database = {
           image_alt?: string | null
           image_url?: string | null
           min_plan?: Database["public"]["Enums"]["plan_tier"]
+          plan_override?: Database["public"]["Enums"]["plan_tier"] | null
           prompt?: string
           published_at?: string | null
           source?: Database["public"]["Enums"]["content_source"]

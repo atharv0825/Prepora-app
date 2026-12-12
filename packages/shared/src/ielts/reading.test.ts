@@ -104,6 +104,11 @@ describe("typed answers", () => {
     expect(countWords("well-known writer")).toEqual({ words: 2, numbers: 0 });
     expect(countWords("15 March")).toEqual({ words: 1, numbers: 1 });
     expect(countWords("")).toEqual({ words: 0, numbers: 0 });
+    expect(countWords("07733 519264")).toEqual({ words: 0, numbers: 1 });
+    expect(countWords("0161 496 0000")).toEqual({ words: 0, numbers: 1 });
+    expect(countWords("07733-519264")).toEqual({ words: 0, numbers: 1 });
+    expect(countWords("1 500 pounds")).toEqual({ words: 1, numbers: 1 });
+    expect(countWords("15 20")).toEqual({ words: 0, numbers: 2 });
   });
 
   it("word limits, with and without AND/OR A NUMBER", () => {
@@ -112,5 +117,6 @@ describe("typed answers", () => {
     expect(withinWordLimit("15 March", { max_words: 1, number_allowed: false })).toBe(false);
     expect(withinWordLimit("15 March", { max_words: 1, number_allowed: true })).toBe(true);
     expect(withinWordLimit("15 20", { max_words: 1, number_allowed: true })).toBe(false);
+    expect(withinWordLimit("07733 519264", { max_words: 1, number_allowed: true })).toBe(true);
   });
 });

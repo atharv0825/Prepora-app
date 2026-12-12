@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { flushSync } from "react-dom";
 import { useRouter } from "next/navigation";
 import { Ticket } from "lucide-react";
 import { CreateCheckoutResponse, billingErrorMessages, formatMoney } from "@prepora/shared/api/billing";
@@ -8,7 +9,8 @@ import { parsePromoCode, PROMO_CHECKOUT_MESSAGES, PromoQuote } from "@prepora/sh
 import { Button } from "@prepora/ui/components/button";
 import { toast } from "@prepora/ui/components/sonner";
 import { useCredits } from "@/components/credits/credits-provider";
-import { openPaddle, openRazorpay } from "@/lib/checkout-providers";
+import { closePaddle, openPaddle, openRazorpay } from "@/lib/checkout-providers";
+import { PaymentOverlay } from "./payment-overlay";
 import { routes } from "@/lib/routes";
 import { createClient } from "@/lib/supabase/client";
 import { invokeFunction } from "@/lib/supabase/functions";
@@ -40,6 +42,7 @@ export function BuyButton({
   const router = useRouter();
   const { refresh } = useCredits();
   const [busy, setBusy] = useState(false);
+  const [after, setAfter] = useState<"confirming" | "failed" | null>(null);
   // The discount code applied to THIS price (cleared when the price changes, e.g. the top-up slider).
   const [applied, setApplied] = useState<{ priceId: string; code: string; quote: Extract<PromoQuote, { status: "ok" }> } | null>(null);
   const promo = applied?.priceId === priceId ? applied : null;
@@ -80,7 +83,12 @@ export function BuyButton({
         return;
       }
       const outcome = checkout.provider === "razorpay" ? await openRazorpay(checkout) : await openPaddle(checkout, { email });
-      if (outcome === "paid") router.push(`${routes.checkoutDone}?price=${encodeURIComponent(priceId)}&since=${since}`);
+      if (outcome === "paid") {
+        // Cover the page first, then shut the payment window: no flash of the plans page.
+        flushSync(() => setAfter("confirming"));
+        closePaddle();
+        router.push(`${routes.checkoutDone}?price=${encodeURIComponent(priceId)}&since=${since}`);
+      } else if (outcome === "failed") setAfter("failed");
     } catch (err) {
       console.error("checkout failed", err);
       toast.error("Couldn't open the payment window. Check your connection and try again.");
@@ -94,11 +102,28 @@ export function BuyButton({
       {busy ? "Opening checkout…" : promo?.quote.free ? "Get it free" : label}
     </Button>
   );
-  if (!discountable) return button;
+  const overlay = after && (
+    <PaymentOverlay
+      state={after}
+      onRetry={() => {
+        setAfter(null);
+        void buy();
+      }}
+      onClose={() => setAfter(null)}
+    />
+  );
+  if (!discountable)
+    return (
+      <>
+        {button}
+        {overlay}
+      </>
+    );
   return (
     <div className="flex flex-col items-stretch gap-2">
       {button}
       <DiscountCode priceId={priceId} applied={promo} onApply={setApplied} />
+      {overlay}
     </div>
   );
 }

@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { flushSync } from "react-dom";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { ExternalLink } from "lucide-react";
@@ -18,10 +19,11 @@ import {
 } from "@prepora/ui/components/dialog";
 import { toast } from "@prepora/ui/components/sonner";
 import type { MySubscription } from "@/lib/billing";
-import { openPaddle, openRazorpay } from "@/lib/checkout-providers";
+import { closePaddle, openPaddle, openRazorpay } from "@/lib/checkout-providers";
 import { routes } from "@/lib/routes";
 import { createClient } from "@/lib/supabase/client";
 import { invokeFunction } from "@/lib/supabase/functions";
+import { PaymentOverlay } from "./payment-overlay";
 
 const NAME = { free: "Free", gold: "Gold", platinum: "Platinum" } as const;
 const RANK = { free: 0, gold: 1, platinum: 2 } as const;
@@ -56,6 +58,7 @@ export function SubscriptionSettings({
   const router = useRouter();
   const [busy, setBusy] = useState(false);
   const [confirm, setConfirm] = useState<Confirm>(null);
+  const [after, setAfter] = useState<"confirming" | "failed" | null>(null);
 
   /** Paddle's billing portal (invoices). */
   async function portal() {
@@ -82,7 +85,11 @@ export function SubscriptionSettings({
       const checkout = ProviderCheckout.parse(res.data?.checkout);
       setConfirm(null);
       const outcome = checkout.provider === "razorpay" ? await openRazorpay(checkout) : await openPaddle(checkout);
-      if (outcome === "paid") router.push(`${routes.checkoutDone}?price=${encodeURIComponent(offer.id)}&since=${since}`);
+      if (outcome === "paid") {
+        flushSync(() => setAfter("confirming"));
+        closePaddle();
+        router.push(`${routes.checkoutDone}?price=${encodeURIComponent(offer.id)}&since=${since}`);
+      } else if (outcome === "failed") setAfter("failed");
     } catch (err) {
       console.error("pack upgrade failed", err);
       toast.error("Couldn't open the payment window. Check your connection and try again.");
@@ -290,6 +297,7 @@ export function SubscriptionSettings({
           )}
         </DialogContent>
       </Dialog>
+      {after && <PaymentOverlay state={after} onClose={() => setAfter(null)} />}
     </Shell>
   );
 }

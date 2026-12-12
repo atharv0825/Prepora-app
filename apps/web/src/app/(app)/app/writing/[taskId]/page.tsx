@@ -1,6 +1,8 @@
 import type { Metadata } from "next";
-import { notFound } from "next/navigation";
+import { notFound, redirect } from "next/navigation";
 import { WritingEditor, type EditorTask } from "@/components/writing/writing-editor";
+import { routes } from "@/lib/routes";
+import { planAllows } from "@/lib/reading";
 import { createClient } from "@/lib/supabase/server";
 import { getAccount } from "@/lib/supabase/session";
 
@@ -18,11 +20,12 @@ export default async function WritingTaskPage({ params, searchParams }: PageProp
   const supabase = await createClient();
   const { data: task } = await supabase
     .from("writing_tasks")
-    .select("id, task_no, test_type, title, prompt, image_url, image_alt")
+    .select("id, task_no, test_type, title, prompt, image_url, image_alt, min_plan")
     .eq("id", taskId)
     .eq("status", "published")
     .maybeSingle();
   if (!task) notFound();
+  if (!planAllows(account?.profile?.plan ?? "free", task.min_plan)) redirect(routes.upgrade);
   const openPhoto = (await searchParams).photo === "1";
   return <WritingEditor task={task as EditorTask} userId={account.user.id} openPhoto={openPhoto} />;
 }

@@ -118,10 +118,10 @@ export default async function SpeakingTopicPage({ params }: PageProps<"/speaking
       <Card>
         <CardHeader>
           <CardTitle>Difficulty and topic</CardTitle>
-          <CardDescription>What students filter by. An imported draft can set them too: &ldquo;Difficulty: Hard&rdquo;, &ldquo;Topic: Environment&rdquo;.</CardDescription>
+          <CardDescription>What students filter by. It also decides the plan: Normal Free, Medium Gold, Hard Platinum. An imported draft can set them too: &ldquo;Difficulty: Hard&rdquo;, &ldquo;Topic: Environment&rdquo;.</CardDescription>
         </CardHeader>
         <CardContent>
-          <ContentTagsForm table="speaking_topics" id={topic.id} difficulty={topic?.difficulty ?? "medium"} topic={topic?.topic ?? null} />
+          <ContentTagsForm table="speaking_topics" id={topic.id} difficulty={topic?.difficulty ?? "normal"} topic={topic?.topic ?? null} />
         </CardContent>
       </Card>
 

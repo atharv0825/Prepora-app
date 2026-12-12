@@ -13,6 +13,7 @@
 //      the text and sends it to score-writing with input_mode "photo".
 
 import { errors, HttpError } from "../_shared/errors.ts";
+import { requirePlan } from "../_shared/plan_access.ts";
 import type { DbClient } from "../_shared/auth.ts";
 import { createHandler } from "../_shared/handler.ts";
 import { RATE_LIMITS } from "../_shared/rate_limit.ts";
@@ -78,9 +79,10 @@ Deno.serve(
       // 2. Task (optional context), photos, key: before spending.
       let taskPrompt: string | undefined;
       if (input.task_id) {
-        const { data: task, error } = await db.from("writing_tasks").select("prompt, status").eq("id", input.task_id).maybeSingle();
+        const { data: task, error } = await db.from("writing_tasks").select("prompt, status, min_plan").eq("id", input.task_id).maybeSingle();
         if (error) throw new Error(`writing_tasks: ${error.code} ${error.message}`);
         if (!task || task.status !== "published") throw errors.notFound("Task not found");
+        await requirePlan(db, userId, task.min_plan, "This task");
         taskPrompt = task.prompt;
       }
       const photos = await Promise.all(input.photo_paths.map((p) => download(db, p)));

@@ -5,13 +5,13 @@ select plan(13);
 select enum_has_labels('public', 'content_difficulty', array['normal', 'medium', 'hard'], 'difficulty: Normal, Medium, Hard');
 
 select col_not_null('public', 'reading_tests', 'difficulty', 'reading: difficulty required');
-select col_default_is('public', 'reading_tests', 'difficulty', 'medium', 'reading: Medium by default');
+select col_default_is('public', 'reading_tests', 'difficulty', 'normal', 'reading: Normal by default');
 select col_is_null('public', 'reading_tests', 'topic', 'reading: topic optional');
-select col_default_is('public', 'listening_tests', 'difficulty', 'medium', 'listening: Medium by default');
+select col_default_is('public', 'listening_tests', 'difficulty', 'normal', 'listening: Normal by default');
 select col_is_null('public', 'listening_tests', 'topic', 'listening: topic optional');
-select col_default_is('public', 'writing_tasks', 'difficulty', 'medium', 'writing: Medium by default');
+select col_default_is('public', 'writing_tasks', 'difficulty', 'normal', 'writing: Normal by default');
 select col_is_null('public', 'writing_tasks', 'topic', 'writing: topic optional');
-select col_default_is('public', 'speaking_topics', 'difficulty', 'medium', 'speaking: Medium by default');
+select col_default_is('public', 'speaking_topics', 'difficulty', 'normal', 'speaking: Normal by default');
 select col_is_null('public', 'speaking_topics', 'topic', 'speaking: topic optional');
 
 -- Students read them (table-level select covers the new columns).

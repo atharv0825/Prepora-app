@@ -1,9 +1,10 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { notFound } from "next/navigation";
+import { notFound, redirect } from "next/navigation";
 import { ArrowLeft } from "lucide-react";
 import { ExaminerPractice } from "@/components/speaking/examiner-practice";
 import { routes } from "@/lib/routes";
+import { planAllows } from "@/lib/reading";
 import { createClient } from "@/lib/supabase/server";
 import { getAccount } from "@/lib/supabase/session";
 
@@ -19,8 +20,9 @@ export default async function SpeakingExaminerPage({ params }: PageProps<"/app/s
   const { topicId } = await params;
   if (!UUID.test(topicId)) notFound();
   const supabase = await createClient();
-  const { data: topic } = await supabase.from("speaking_topics").select("id, part, title, parent_topic_id").eq("id", topicId).in("part", [1, 3]).eq("status", "published").maybeSingle();
+  const { data: topic } = await supabase.from("speaking_topics").select("id, part, title, parent_topic_id, min_plan").eq("id", topicId).in("part", [1, 3]).eq("status", "published").maybeSingle();
   if (!topic) notFound();
+  if (!planAllows(account?.profile?.plan ?? "free", topic.min_plan)) redirect(routes.upgrade);
   const part = topic.part as 1 | 3;
   const { data: card } = topic.parent_topic_id
     ? await supabase.from("speaking_topics").select("title").eq("id", topic.parent_topic_id).maybeSingle()

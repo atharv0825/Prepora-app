@@ -58,11 +58,10 @@ describe("expiryText", () => {
 });
 
 describe("summary helpers", () => {
-  it("allowance meters: remaining, and limit 0 means not in the plan", () => {
+  it("allowance meters: remaining, limit 0 means not in the plan, practice sessions hidden", () => {
     expect(allowanceMeters(balance).map((a) => [a.type, a.remaining, a.included])).toEqual([
       ["reading_tests", 1, true],
       ["listening_tests", 0, true],
-      ["practice_sessions", 5, true],
       ["mock_tests", 0, false],
     ]);
   });

@@ -109,7 +109,8 @@ export function AllowanceList({
               // Mock tests are the ones built in the admin panel, each taken once (not per month).
               <Meter label={a.title} used={mockTaken.taken} limit={mockTaken.total} caption={`${mockTaken.taken} of ${mockTaken.total} taken`} />
             ) : a.included ? (
-              <Meter label={a.title} used={a.used} limit={a.limit} caption={`${a.used} of ${a.limit} used`} />
+              // Paid plans: the tests in the plan, no cap (done this month). Free: a monthly cap.
+              <Meter label={a.title} used={a.used} limit={a.limit} caption={`${a.used} of ${a.limit} ${credits.plan === "free" ? "used" : "done"}`} />
             ) : (
               <div className="flex items-center justify-between gap-3">
                 <span className="text-sm font-medium">{a.title}</span>

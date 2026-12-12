@@ -19,11 +19,10 @@ export const planCountFields: { title: string; note: string; fields: { key: Plan
   },
   {
     title: "Monthly allowances",
-    note: "Tests and sessions without AI. 0 = not in this plan. Applies at once.",
+    note: "Free: a monthly cap. Gold and Platinum: the tests in the plan, shown to students as done this month; no cap. 0 = not in this plan. Applies at once.",
     fields: [
-      { key: "reading_tests", label: "Reading tests", hint: "Per month" },
-      { key: "listening_tests", label: "Listening tests", hint: "Per month" },
-      { key: "practice_sessions", label: "Practice sessions", hint: "Per month" },
+      { key: "reading_tests", label: "Reading tests", hint: "Free 2 · Gold 30 · Platinum 50" },
+      { key: "listening_tests", label: "Listening tests", hint: "Free 2 · Gold 30 · Platinum 50" },
       { key: "mock_tests", label: "Full mock tests", hint: "Per week (Monday, student's time zone)" },
     ],
   },

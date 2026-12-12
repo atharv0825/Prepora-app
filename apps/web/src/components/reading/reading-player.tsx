@@ -58,8 +58,8 @@ type Question = ReadingTestPayload["questions"][number];
 export function ReadingPlayer({ payload }: { payload: ReadingTestPayload }) {
   const router = useRouter();
   const { run, credits } = useCredits();
-  // The monthly Reading allowance (Free and Gold), shown on the start screen.
-  const allowance = credits?.allowances.find((a) => a.type === "reading_tests") ?? null;
+  // The monthly Reading cap, shown on the start screen: Free only (paid plans have none).
+  const allowance = credits?.plan === "free" ? (credits.allowances.find((a) => a.type === "reading_tests") ?? null) : null;
   const key = readingDraftKey(payload.test.id);
   const passages = useMemo(() => [...payload.passages].sort((a, b) => a.order_no - b.order_no), [payload.passages]);
 

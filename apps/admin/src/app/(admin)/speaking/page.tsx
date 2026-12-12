@@ -64,7 +64,7 @@ export default async function SpeakingTopicsPage() {
         {sets.length === 0 ? (
           <p className="text-muted-foreground">No question sets yet.</p>
         ) : (
-          <ul className="divide-y divide-border rounded-2xl border border-border" data-testid="speaking-sets">
+          <ul className="max-h-[25rem] divide-y divide-border overflow-y-auto rounded-2xl border border-border" tabIndex={0} aria-label="Part 1 question sets" data-testid="speaking-sets">
             {sets.map((t) => (
               <li key={t.id} className="flex items-center gap-3 pr-4 hover:bg-secondary/40">
                 <Link href={`/speaking/${t.id}`} className="flex min-w-0 flex-1 flex-col gap-1.5 px-4 py-4 sm:flex-row sm:items-center sm:justify-between">
@@ -112,7 +112,7 @@ export default async function SpeakingTopicsPage() {
         {cards.length === 0 ? (
           <p className="text-muted-foreground">No cue cards yet.</p>
         ) : (
-          <ul className="divide-y divide-border rounded-2xl border border-border" data-testid="speaking-cards">
+          <ul className="max-h-[25rem] divide-y divide-border overflow-y-auto rounded-2xl border border-border" tabIndex={0} aria-label="Cue cards" data-testid="speaking-cards">
             {cards.map((t) => {
               const p3 = part3.get(t.id);
               return (
